@@ -12,6 +12,12 @@ Para usarlo con un agente que pueda leer ambos repositorios, desde el proyecto d
 
 Para otra tarea cambiá el objetivo y el permiso. Con la coordinadora, reemplazá la ruta por `C:\dev\dev-harness\skills\dev-harness\SKILL.md`. En un chat sin disco usá el [fragmento para ChatGPT](adapters/chatgpt.md) y los textos revisados que elijas compartir. Si el proyecto es nuevo, la [plantilla mínima](method/continuity.md) permite empezar a mano.
 
+## Pasar acuerdos de ChatGPT al repositorio
+
+1. Con [continuity.md](method/continuity.md) disponible en el chat, pedí «Consolidá los acuerdos de esta rama en Markdown. Conservá las condiciones y separá lo pendiente».
+2. Revisá el bloque y pegalo en el agente del proyecto junto con «Usá el método de continuidad. Contrastá este bloque con el árbol actual y mostrame los cambios propuestos por archivo. Solo lectura».
+3. Revisá las diferencias y autorizá únicamente las que quieras guardar. Podés ensayar con el [caso C1](evals/cases.md).
+
 ## Consultar según necesidad
 
 - [Etapas y decisiones abiertas](method/route.md) · [Memoria y traspasos](method/continuity.md) · [Riesgo y corrección](method/checks.md) · [Estándares](method/standards.md).

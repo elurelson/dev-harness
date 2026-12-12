@@ -8,7 +8,7 @@ description: Usar al pedir el harness o dev-harness, retomar una iniciativa, pre
 Resolvé los enlaces desde esta carpeta en la distribución completa. La raíz del harness y el proyecto de trabajo pueden ser distintos. Si falta la guía, buscá la copia versionada indicada por el usuario o informá la ruta faltante. No sustituyas por una skill homónima.
 
 1. Respetá las instrucciones y lecturas del proyecto. Consultá la tabla de [entrada](../../method/route.md) por intención. Para una consulta concreta, respondé con la fuente local y terminá. La invocación manual conserva el mismo alcance.
-2. Al retomar o entregar, seguí [continuidad](../../method/continuity.md). Para incertidumbre de producto usá el apartado de criterio humano de la entrada. Para fallos, ejecución o riesgo consultá [controles](../../method/checks.md). Para cambios de dominio, diseño, implementación o revisión aplicá [estándares](../../method/standards.md).
+2. Al retomar, consolidar acuerdos o entregar, seguí [continuidad](../../method/continuity.md). Para incertidumbre de producto usá el apartado de criterio humano de la entrada. Para fallos, ejecución o riesgo consultá [controles](../../method/checks.md). Para cambios de dominio, diseño, implementación o revisión aplicá [estándares](../../method/standards.md).
 3. Elegí una especialidad solo si aporta a la tarea. Verificá disponibilidad efectiva en la herramienta, ubicación, versión y derivaciones antes de invocarla. Consultá la [revisión de compatibilidad](../../docs/origins.md) si hay dudas. Si falta, está desactivada, contradice el encargo o requiere permisos ausentes, aplicá la alternativa documental.
 
 | Necesidad | Especialidad opcional | Alternativa ya disponible |

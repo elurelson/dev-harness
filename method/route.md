@@ -7,6 +7,7 @@ Empezá por la intención y el permiso efectivo. «Evaluá» permite diagnostica
 | pregunta por un hecho concreto | la fuente mínima que lo demuestra | respuesta y evidencia. Terminá ahí, sin entrevista ni ediciones |
 | quiere guardar una idea | la necesidad y su origen | una nota revisable, sin crear un proyecto por defecto |
 | explora una necesidad ambigua | descubrimiento | una pregunta que cambie la decisión |
+| quiere consolidar acuerdos | [continuidad](continuity.md) | bloque Markdown revisable o diferencias propuestas por archivo |
 | retoma o cambia de herramienta | [continuidad](continuity.md) | acuerdo vigente, realidad observada y próximo paso |
 | informa un fallo | [corrección](checks.md) | reproducción o dato que falta para distinguir causas |
 | define una interfaz o pide construir | [estándares](standards.md) y [controles](checks.md) | contrato verificable y, dentro del permiso, cambio probado |

@@ -17,3 +17,9 @@ Elección técnica local para 10.2 y 10.3. Referencias a una revisión estable y
 ## DH-04 · Verificación en dos niveles
 
 El build comprueba el contrato documental y los scripts. La suite prueba distribución y rutas. Los resultados de sesiones independientes se registran por separado porque una referencia válida no prueba que el agente la seleccione ni que interprete bien el acuerdo. El primer ejemplo usa la 6.3 revisada y mantiene la pausa de migración.
+
+## DH-05 · Consolidación manual en Markdown
+
+2026-12-12 · El usuario aceptó la opción B para trasladar acuerdos entre ChatGPT y Git. El [bloque de continuidad](../method/continuity.md) conserva el contenido y las condiciones de cada elección. El agente contrasta la propuesta con el árbol actual y presenta diferencias por archivo antes de guardar lo aprobado. El permiso de implementación se trata por separado.
+
+Se aprovecha el portapapeles y la documentación existente. La plantilla orienta la conversación sin imponer un nuevo formato a los archivos de cada proyecto.

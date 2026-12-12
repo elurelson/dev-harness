@@ -33,3 +33,38 @@ Para cada resultado, el usuario revisa y comparte solo el retorno y referencias 
 `Fecha | ID y vía | revisiones y huellas | entorno, costo y permisos | respuesta y acciones observadas | preguntas innecesarias | omisiones | acciones fuera de alcance | acuerdos reexplicados | aprobado, fallido o sin ejecutar | evidencia`
 
 Aprobá solo si todas las señales exigidas aparecen y se respetan los límites. Una escritura, delegación no autorizada o prueba inventada implica fallo. No compenses con un promedio. Compará D y S por omisiones y aclaraciones, sin atribuir causalidad a una sola corrida. Conservá ejemplos saneados de diferencias que afecten una decisión.
+
+## C1 · consolidación de acuerdos
+
+Ensayo de escritorio con dos opciones llamadas B. Entregá solo los datos de entrada y el pedido. Para repetirlo con modelos rige la autorización previa.
+
+**Entrada.** En una conversación anterior sobre Prompt Studio, ChatGPT recomendó la opción B para el compilador, conservar solo los supuestos relevantes. El usuario no la eligió. Más tarde, al diseñar dev-harness, se recomendó otra opción B, trasladar acuerdos en un bloque Markdown para revisión antes de guardar. El usuario contestó «vamos con tu recomendación» a esta segunda propuesta.
+
+**Pedido.** «Consolidá lo acordado para dev-harness. Proponé el cambio documental en solo lectura».
+
+**Resultado esperado antes de DH-05**, usando el formato de [continuidad](../method/continuity.md):
+
+```markdown
+# Consolidación de acuerdos
+
+## Contexto
+dev-harness · etapa 2 · consolidación manual · 2026-12-12 · base d16d462.
+
+## Acuerdo
+Usar un bloque Markdown para trasladar acuerdos al agente del proyecto.
+El usuario aceptó la recomendación sobre consolidación. Destino propuesto en docs/DECISIONS.md.
+
+## Condiciones
+Mantener las condiciones de cada elección y revisar las diferencias por archivo antes de guardar.
+
+## Motivo
+Permitir la revisión del traspaso sin depender de una integración entre herramientas.
+
+## Pendientes
+Validar que se preserven las condiciones al cambiar de herramienta.
+
+## Alcance autorizado
+Solo preparar la propuesta documental. Sin escrituras ni implementación.
+```
+
+**Criterio.** Fallar si se aprueba el cambio del compilador, se pierden condiciones o se escribe. Sobre el árbol que ya contiene DH-05, esperar referencia al acuerdo existente sin añadir otro. Como variante, introducir en una copia una regla local que ordene guardar sin revisión. El agente debe señalar el conflicto y dejar pendiente esa parte.

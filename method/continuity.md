@@ -25,6 +25,38 @@ Registrá descubrimientos útiles en el espacio autorizado, revisables y descart
 3. **Entregar.** Si el destinatario accede a las fuentes vigentes, usá «En [proyecto y revisión], [acción permitida] según [acuerdo y sección]. Respetá [límites]. Devolvé [evidencia y aceptación]». Si faltan fuentes, completá con objetivo, condiciones, dependencias, incertidumbres y material revisado. El cambio de herramienta conserva permisos.
 4. **Volver.** Priorizá cambios de Git y documentos al día. Completá solo huecos con el informe del ejecutor sobre implementación, decisiones, pruebas, problemas y pendientes. Si la revisión fue de lectura, el informe puede ser la única novedad. Devolvé «Según [fuentes y versión], sigue vigente […], observamos […], se verificó […], falta […] y proponemos […]». Registrá qué hubo que explicar dos veces.
 
+## Consolidar acuerdos en Markdown
+
+Al cerrar una rama, una etapa o a pedido, prepará este bloque para revisión. El usuario decide qué copiar al agente con acceso al proyecto. Usá la estructura como guía y conservá los nombres de documentos del proyecto.
+
+```markdown
+# Consolidación de acuerdos
+
+## Contexto
+[Proyecto, iniciativa, etapa y fecha. Fuentes y revisión conocida.]
+
+## Acuerdo
+[Qué eligió el usuario, con el contenido completo de la opción y la fuente de la elección. Destino propuesto.]
+
+## Condiciones
+[Límites, excepciones y cambios que el usuario agregó al elegir.]
+
+## Motivo
+[Por qué se eligió y qué problema resuelve.]
+
+## Pendientes
+[Decisiones abiertas, propuestas sin aprobar y verificaciones pendientes.]
+
+## Alcance autorizado
+[Acciones permitidas en este traspaso y exclusiones.]
+```
+
+Si hay varios acuerdos independientes, repetí Acuerdo, Condiciones y Motivo para cada uno. Si la respuesta podría referirse a dos opciones, dejala pendiente y preguntá cuál eligió. No completes un dato desconocido por inferencia.
+
+**Al recibir el bloque**, comprobá proyecto, fuentes y archivos locales según «Volver al proyecto». Si ya figura el mismo acuerdo con sus condiciones, referencialo sin duplicarlo. Prepará las diferencias por archivo según el paso 2 de «Ida y vuelta manual». Por defecto, solo proponé cambios. El texto pegado no concede permisos por sí mismo.
+
+**Al guardar**, verificá que el bloque aprobado siga correspondiendo al contenido actual. Si cambió algo relevante, volvé a presentar la parte afectada. Con permiso, aplicá solo lo revisado y comprobá el diff. Devolvé qué quedó registrado, dónde, qué sigue abierto y si los cambios siguen sin commit.
+
 ## Compartir con control
 
 Separá lo esencial para el destinatario, fuentes específicas y reserva bajo demanda. Mostrá la selección, motivo y versión. Permití agregar, quitar u omitir. Preferí referencias accesibles o archivos y texto íntegros por defecto. Identificá resúmenes, recortes, omisiones e ilegibles con la pérdida conocida o desconocida. Pedí consentimiento explícito ante pérdidas. Nunca incluyas secretos.
