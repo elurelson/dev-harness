@@ -6,10 +6,20 @@ Base de diseño en el árbol local de Prompt Studio, revisión `9727c25065dd2784
 | --- | --- | --- |
 | DEV-HARNESS-V0.1.md | 6980E2FA7AC00CED | encargo |
 | DECISIONS.md | 23BD73041152F119 | ADR-028, ramas 4 a 10, prevalecen sobre ejemplos |
-| STATUS.md | C00A32F52A72A1C7 | vigencia, revisión y pausa |
+| STATUS.md | C0F291A48D30B3EC | vigencia, revisión y pausa al cierre |
+| MODEL-GUIDANCE-AUDIT.md | 344FF1312651E8D7 | evidencia posterior sobre el contrato de salida |
 | HARNESS-RESEARCH.md | AEDCE87A69D3AA32 | experimentos y ciclos |
 | HARNESS-DISTRIBUTION.md | BDE997AABD156B84 | auditoría local, orígenes y cinco casos |
 | PRODUCT-AUDIT.md | 4F6CA6B0802C50E0 | caso de traspaso |
+
+La lectura inicial de STATUS.md tenía huella C00A32F52A72A1C7. Durante el trabajo se añadió la auditoría de guías. La revisión de 6.3 no cambió. El ensayo de referencia usa la lectura de cierre. Otras entradas de esa serie:
+
+| Archivo | Huella |
+| --- | --- |
+| AGENTS.md | D5050CCD291972C2 |
+| PromptCompiler.cs | 8A51DC3DEFC95D01 |
+| ChatGptBridgePolicy.cs | 35F61ACDDBED0B16 |
+| DocumentLoader.cs | CEC8193C648FBD94 |
 
 De `skills/dev-harness/SKILL.md` de Prompt Studio, última modificación `c558be2dc58389a60674d98de863db9db7a948fd`, se conserva el mapa 0–6 y la consulta progresiva. Se reemplazan los tres carriles, la inicialización por CLI y las derivaciones obligatorias para admitir consultas directas y proyectos sin aplicación.
 

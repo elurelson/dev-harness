@@ -11,6 +11,8 @@ Resumen de la [base local](../docs/origins.md). La rama 6.3 es una sección de A
 - En `src/PromptStudio.Core/Services/PromptCompiler.cs`, línea 167, se agrega `BuildOutputContractDirective`. Desde la línea 262 exige un bloque Markdown y una ficha con modelo y esfuerzo recomendados, modo y supuestos.
 - En ese mismo directorio, `ChatGptBridgePolicy.cs`, líneas 156–191, prioriza bloques de código sustanciales y tiene una ruta alternativa para el mensaje completo. `CleanExtractedCodeBlock` llama a `StripTrailingMetaCard`, línea 220. Busca cerca del final un encabezado de modelo y esfuerzo y requiere además modo o supuestos. Si no encuentra la combinación, conserva el texto recortando blancos exteriores.
 
+Evidencia adicional de otra revisión local durante el trabajo. MODEL-GUIDANCE-AUDIT.md registra 12 de 12 solicitudes compiladas con la exigencia de recomendación. Las seis con «Sin grill» también conservaban instrucciones de entrevista. Esto respalda revisar la composición completa antes de reutilizar perfiles. Son resultados informados sobre texto generado por el compilador, sin medir respuestas de modelos. Las recomendaciones de esa auditoría siguen siendo propuestas.
+
 ## 1. Pedido y preparación
 
 «Sigamos con la selección del modelo».

@@ -66,16 +66,25 @@ if ($PromptStudio) {
         'AGENTS.md' = 'Prompt Studio'
         'docs/DECISIONS.md' = '2026-12-12 · Revisión aprobada.'
         'docs/STATUS.md' = 'Rama 6.3 revisada'
+        'docs/MODEL-GUIDANCE-AUDIT.md' = 'Las 12 salidas'
+        'docs/HARNESS-RESEARCH.md' = 'Dos ciclos de corrección'
+        'docs/DEV-HARNESS-V0.1.md' = 'C:\dev\dev-harness'
         'docs/PRODUCT-AUDIT.md' = $request
         'docs/HARNESS-DISTRIBUTION.md' = 'Prueba de activación progresiva'
         'src/PromptStudio.Core/Services/PromptCompiler.cs' = 'Modelo y esfuerzo recomendados:'
         'src/PromptStudio.Core/Services/ChatGptBridgePolicy.cs' = 'StripTrailingMetaCard'
         'src/PromptStudio.Core/Services/DocumentLoader.cs' = 'CountLines'
     }
+    $origins = Join-Path $root 'docs/origins.md'
+    $base = git -C $PromptStudio rev-parse --verify HEAD
+    if ($LASTEXITCODE) { throw 'No se pudo identificar el proyecto de referencia' }
+    Assert-Contains $origins $base
     foreach ($file in $sources.Keys) {
         $path = Join-Path $PromptStudio $file
         Assert-Contains $path $sources[$file]
-        "$file $((Get-FileHash -LiteralPath $path).Hash)"
+        $hash = (Get-FileHash -LiteralPath $path).Hash
+        "$file $hash"
+        Assert-Contains $origins "| $(Split-Path $file -Leaf) | $($hash.Substring(0,16)) |"
     }
     'OK - referencias externas del caso, solo lectura'
 }

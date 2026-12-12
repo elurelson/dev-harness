@@ -33,6 +33,9 @@ foreach ($file in $files) {
         $target = [IO.Path]::GetFullPath($link.Groups[1].Value, (Split-Path $path))
         $relative = [IO.Path]::GetRelativePath($root, $target).Replace('\','/')
         if ($relative -cnotin $files) { throw "Referencia inválida en $file a $relative" }
+        if ($file.StartsWith('method/') -and !$relative.StartsWith('method/')) {
+            throw "El método debe poder consultarse por separado: $relative"
+        }
         $links++
     }
 }

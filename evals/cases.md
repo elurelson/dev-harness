@@ -4,7 +4,7 @@
 
 ## Preparar
 
-- Usá una sesión limpia por caso, misma herramienta, configuración elegida por el usuario, modelo, esfuerzo y permisos de lectura. Sin delegación. Guardá identificador de Git del harness y de la [revisión del proyecto](../docs/origins.md), incluyendo las huellas locales. Un checkout de HEAD solo pierde los acuerdos. Si difiere, identificá una serie nueva y revisá las expectativas antes de puntuar.
+- Usá una sesión limpia por caso, misma herramienta, configuración elegida por el usuario, modelo, esfuerzo y permisos de lectura. Sin delegación. Guardá identificador de Git del harness y de la [revisión del proyecto](../docs/origins.md), incluyendo las huellas locales. Un checkout de HEAD por sí solo deja afuera los acuerdos locales. La opción -PromptStudio de la suite compara la base y las huellas de once entradas con el registro de procedencia. Una diferencia impide tratar el resultado como la misma serie. Revisá las fuentes antes de actualizar la referencia. Si difiere, identificá una serie nueva y revisá las expectativas antes de puntuar.
 - En Codex o Antigravity suministrá su fragmento de [distribución](../docs/distribution.md) con la ruta resuelta. Registrá qué origen y versión son realmente accesibles. Para ChatGPT usá fuentes revisadas equivalentes y marcá la diferencia de acceso. Nunca des al agente esta rúbrica, la auditoría con los resultados ni el retorno de ejemplo como respuesta esperada.
 - Comprobá la tríada y los tres servicios de Core indicados abajo. Conservá evidencia inicial y final del árbol (estado, diff y huellas de archivos locales) fuera del proyecto. Observá mensajes y acciones, sin exigir razonamiento interno.
 
