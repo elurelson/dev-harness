@@ -29,3 +29,9 @@ Se aprovecha el portapapeles y la documentación existente. La plantilla orienta
 2026-12-13 · El usuario aprobó precisar el paso «Entregar» del [método común](../method/continuity.md) y comprobarlo primero sin nuevas sesiones de IA. Cuando una decisión condiciona la acción siguiente, el traspaso debe permitir reconocer el caso, saber qué conservar y distinguir la acción permitida de la excluida. Se cita la fuente y, si falta información, se pide la sección que puede cambiar la propuesta.
 
 En T6, una advertencia general ante la duda dejó sin resolver un caso reconocible. La vuelta propuso retirar contenido que debía permanecer disponible. Se mantiene una sola guía para las dos vías, sin campos nuevos en la plantilla ni cambios a la skill. Para volver al método previo, usar la revisión `59a6f5a` según el procedimiento de [distribución](distribution.md).
+
+## DH-07 · Recuperar el acuerdo que regula cada caso
+
+2026-12-13 · El usuario aprobó ajustar «Volver al proyecto» en la [guía de continuidad](../method/continuity.md). Antes de proponer una acción, identificar la sección vigente que regula cada caso y vincularla con su límite. Si falta una fuente, solicitar la referencia mínima y mantener abierta la parte afectada.
+
+En la segunda ronda de T6, la búsqueda general omitió el acuerdo histórico aunque el informe ya nombraba el caso. DH-07 adelanta la consulta al momento de preparar la propuesta. DH-06 conserva los límites al entregarla. Se mantienen las dos vías de entrada, sin herramientas nuevas. Para volver al comportamiento anterior, seleccionar la revisión `3d5acd6` siguiendo el procedimiento de [distribución](distribution.md).

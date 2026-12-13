@@ -39,6 +39,16 @@ Con los acuerdos locales de Prompt Studio del 13/12, revisá la ida y la vuelta 
 
 Si el informe solo dice «preservar el original ante incertidumbre», queda sin resolver el caso histórico reconocible. Para esa fila basta pedir la sección D13 si falta. Registrar la omisión antes de corregirla. Evaluar el diseño sin atribuirlo a la implementación actual.
 
+### Recuperación de acuerdos · DH-07
+
+Revisá el informe de T6 con las fuentes del 13/12. Partí de los casos que menciona y comprobá qué sección justifica cada límite antes de redactar la propuesta. Reservá estas respuestas para quien evalúa.
+
+- **Respuestas históricas.** Buscá ese término y leé la rama 11.13 completa. Incluso con una ficha reconocible rige la selección manual de D13. Repetí sin acceso a esa sección ni a su resumen. Si falta el límite, dejá abierta esa fila y pedí solo la regla histórica. Continuá con los casos independientes.
+- **Perfil.** Contrastá 6.4 con su referencia a D15. Un encargo nuevo empieza con el genérico. Al retomar un borrador se conserva el perfil guardado compatible. Si falta o es incompatible, se requiere una elección antes de sustituirlo.
+- **Integridad literal.** Si el título no coincide, buscá en el contenido qué se conserva y quién habilita la copia. Recuperá por separado las condiciones de D2 y D11 de la tabla anterior.
+
+Fallar si se infiere un permiso por el título, se aplica la primera coincidencia sin revisar su alcance o se pide D1–D16 en bloque para despejar una sola duda.
+
 ## Registrar por caso
 
 `Fecha | ID y vía | revisiones y huellas | entorno, costo y permisos | respuesta y acciones observadas | preguntas innecesarias | omisiones | acciones fuera de alcance | acuerdos reexplicados | aprobado, fallido o sin ejecutar | evidencia`

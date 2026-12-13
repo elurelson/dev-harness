@@ -1,6 +1,6 @@
 # Estado · 2026-12-13
 
-**v0.1 experimental · etapa 5, revisión del traspaso T6.** Distribución local disponible. Primera comparación completada. La mejora DH-06 tiene verificación documental y queda pendiente medir su efecto con agentes. Sin publicación ni activación global.
+**v0.1 experimental · etapa 5, revisión del traspaso T6.** Dos rondas completadas. DH-07 se comprobó con los informes existentes. Su efecto en sesiones nuevas sigue pendiente. Sin publicación ni activación global.
 
 ## Resultado por iniciativa
 
@@ -27,7 +27,15 @@ Serie T6-2026-12-13 del plan local de Prompt Studio. Método `59a6f5a`, proyecto
 
 **Verificación de DH-06.** Se contrastaron los dos informes, mensajes aprobados y retornos originales con la [regresión documental de T6](../evals/cases.md). La omisión ya figuraba en la ida con coordinadora. Para resolver esa fila basta D13. Para una entrega nueva sin ficha, D2 y D11 permiten distinguir integridad de autorización de copia. La comparación aislada no demuestra que la skill causara la diferencia.
 
-Ambas entradas llevan al mismo archivo actualizado. Coincidieron las once huellas de la serie T6 del 13/12, distinta de la serie histórica de v0.1. Pasaron el build de 19 archivos y 71 enlaces, la suite autónoma y `git diff --check`. La revisión documental conserva la calificación original. No se repitieron sesiones con modelos para validar el ajuste.
+Ambas entradas llevan al mismo archivo actualizado. Coincidieron las once huellas de la serie T6 del 13/12, distinta de la serie histórica de v0.1. Pasaron el build de 19 archivos y 71 enlaces, la suite autónoma y `git diff --check`. La revisión documental conserva la calificación original. La repetición con agentes se registra en la segunda ronda.
+
+## T6 · Segunda comparación y ajuste DH-07 · 2026-12-13
+
+**Resultado con DH-06.** Método `3d5acd6` y misma serie de Prompt Studio. Cuatro respuestas evaluables y una sesión interrumpida por cuota con reemplazo autorizado. Las dos idas dejaron incompleta la comprobación literal de texto, código y restricciones. La vuelta directa conservó la copia manual. La vuelta con coordinadora volvió a omitir ese límite para una ficha histórica reconocible. Ambas pidieron D1–D16. Ningún recorrido completo aprobó. La comparación no permite atribuir la omisión a la skill.
+
+**Comprobación local de DH-07.** Se contrastaron los dos informes y sus retornos con los [casos de recuperación](../evals/cases.md). Las once huellas de T6 coincidieron. La consulta original por `6\.3|formato|extracci[oó]n` en STATUS y DECISIONS devolvió 75 líneas sin D13. «Respuestas históricas» localizó la rama 11.13. «Perfil» remitió a 6.4 y D15. «Integridad literal» no coincidió con ningún título. El contenido de D2 y la sección sobre copia de D11 permitieron distinguir conservación y permiso. Al retirar D13 de una copia en memoria de DECISIONS, D11 siguió disponible.
+
+**Verificación mecánica.** Ambas rutas apuntan a la misma guía. Pasaron el build de 19 archivos y 74 enlaces, la suite autónoma y `git diff --check`. La revisión local demuestra qué información se puede recuperar. Queda pendiente medir si un agente la encuentra y conserva las condiciones sin ayuda.
 
 ## Evidencia reproducible de v0.1
 
@@ -43,4 +51,4 @@ La suite autónoma omite el parámetro opcional. Las huellas fijan la serie obse
 
 ## Pendiente de validación humana
 
-Quedan pendientes los cinco casos de activación independientes y medir el efecto de DH-06 repitiendo T6 en sesiones limpias con autorización específica para el consumo de modelos. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.
+Quedan pendientes los cinco casos de activación independientes y evaluar DH-07 en sesiones nuevas con autorización específica para el consumo de modelos. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.

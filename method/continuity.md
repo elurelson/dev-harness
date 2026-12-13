@@ -4,7 +4,8 @@
 
 1. Identificá iniciativa, acción permitida y revisión. Leé las instrucciones, estado y acuerdos aplicables del proyecto. La convención inicial es `AGENTS.md`, `docs/STATUS.md` y `docs/DECISIONS.md`. Respetá equivalentes locales. Si faltan, reconstruí lo comprobable desde archivos y pruebas. Proponé la estructura de abajo solo si hace falta y tenés permiso para escribir.
 2. Contrastá `git status --short --branch`, `git log -1 --oneline`, `git diff` y `git diff --cached` con los archivos relevantes en disco, incluidos los nuevos. Un commit solo identifica la base cuando hay cambios. Registrá rutas y huellas de entradas importantes. Buscá revisiones explícitas, acuerdos sustituidos y diferencias entre plan, código y evidencia de ejecución.
-3. Aplicá los [controles de preparación](checks.md) según la acción. Devolvé decisión vigente y antecedente, implementación observada, verificaciones con fecha y versión, diferencias, pendiente y recomendación. Si no tenés acceso, indicá qué falta y pedí solo la fuente que resolvería la duda.
+3. Antes de proponer una acción, buscá en los acuerdos vigentes cada caso que vas a mencionar. Usá los términos del caso y seguí las referencias pertinentes. Leé la sección que lo regula y vinculá el límite a esa fuente. Si falta acceso a una fuente, indicá qué no pudiste verificar, dejá abierto solo el caso afectado y pedí la referencia mínima.
+4. Aplicá los [controles de preparación](checks.md) según la acción. Devolvé decisión vigente y antecedente, implementación observada, verificaciones con fecha y versión, diferencias, pendiente y recomendación.
 
 ## Qué conservar
 
