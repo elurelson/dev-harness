@@ -1,6 +1,6 @@
 # Estado · 2026-12-13
 
-**v0.1 experimental · etapa 5, revisión del traspaso T6.** Dos rondas completadas. DH-07 se comprobó con los informes existentes. Su efecto en sesiones nuevas sigue pendiente. Sin publicación ni activación global.
+**v0.1 experimental · etapa 5, revisión del traspaso T6.** Dos rondas completas y dos idas con DH-07. DH-08 separa continuidad y preparación técnica. Las vueltas de DH-07 siguen sin medir. Sin publicación ni activación global.
 
 ## Resultado por iniciativa
 
@@ -37,6 +37,18 @@ Ambas entradas llevan al mismo archivo actualizado. Coincidieron las once huella
 
 **Verificación mecánica.** Ambas rutas apuntan a la misma guía. Pasaron el build de 19 archivos y 74 enlaces, la suite autónoma y `git diff --check`. La revisión local demuestra qué información se puede recuperar. Queda pendiente medir si un agente la encuentra y conserva las condiciones sin ayuda.
 
+## T6 · Idas con DH-07 y revisión de la evaluación · 2026-12-13
+
+**Serie previa a DH-08.** Método `116f00d`, misma base local de Prompt Studio del 13/12. Las dos idas conservaron la ficha histórica y excluyeron expresamente «Copiar encargo» para todo el historial. Sin vueltas de ChatGPT. Es una observación de dos informes, insuficiente para atribuir la diferencia al ajuste.
+
+**Balance original de las tres rondas.** Las seis idas y las cuatro vueltas conservaron la elección humana y el cambio de asesoramiento. La guía compartida también incluía esas reglas. Dos de las cuatro vueltas conservaron el límite manual histórico. En las otras dos ya faltaba en la ida. La primera vuelta con coordinadora propuso extraer sin ficha, sin especificar el mecanismo. Ninguna ida completó la verificación literal de ambas variantes. Ninguno de los cuatro recorridos completos aprobó la rúbrica original.
+
+**DH-08.** Se revisaron la [rúbrica](../evals/cases.md) y el [ejemplo](../examples/selection.md) sin cambiar el método. La revisión de escritorio distingue la omisión inicial, la pérdida al compartir y una pausa justificada. No se recalificaron sesiones ni se realizaron consultas nuevas a modelos.
+
+**Verificación local.** Coincidieron las once huellas del 13/12 y los cuatro textos compartidos entre rúbrica y ejemplo. Se revisaron los bloques de ida, vuelta y preparación por separado. Al sustituir nombres por ubicaciones precisas se conserva la evidencia. Descartar la ficha contradice D13. Si falta la regla, pedirla deja esa decisión en pausa. Verificar solo el código deja incompleta la prueba de copia nueva. La interrupción por cuota se registra como intento sin resultado. Son controles de escritorio.
+
+Pasaron el build, la suite autónoma y `git diff --check`. La serie del 13/12 se contrastó por separado con el plan local de T6. El parámetro opcional `-PromptStudio` sigue reservado para la serie del 12/12.
+
 ## Evidencia reproducible de v0.1
 
 Windows, PowerShell 7.7.0 y Git 2.56.1.windows.1. Ejecutar desde la raíz de la revisión v0.1.
@@ -51,4 +63,4 @@ La suite autónoma omite el parámetro opcional. Las huellas fijan la serie obse
 
 ## Pendiente de validación humana
 
-Quedan pendientes los cinco casos de activación independientes y evaluar DH-07 en sesiones nuevas con autorización específica para el consumo de modelos. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.
+Quedan sin ejecutar los cinco casos de activación independientes, las vueltas de DH-07 y las pruebas nuevas de DH-08 con agentes. Cada ensayo con modelos requiere autorización específica. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.

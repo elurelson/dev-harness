@@ -35,3 +35,9 @@ En T6, una advertencia general ante la duda dejó sin resolver un caso reconocib
 2026-12-13 · El usuario aprobó ajustar «Volver al proyecto» en la [guía de continuidad](../method/continuity.md). Antes de proponer una acción, identificar la sección vigente que regula cada caso y vincularla con su límite. Si falta una fuente, solicitar la referencia mínima y mantener abierta la parte afectada.
 
 En la segunda ronda de T6, la búsqueda general omitió el acuerdo histórico aunque el informe ya nombraba el caso. DH-07 adelanta la consulta al momento de preparar la propuesta. DH-06 conserva los límites al entregarla. Se mantienen las dos vías de entrada, sin herramientas nuevas. Para volver al comportamiento anterior, seleccionar la revisión `3d5acd6` siguiendo el procedimiento de [distribución](distribution.md).
+
+## DH-08 · Separar continuidad y preparación técnica en T6
+
+2026-12-13 · El usuario aprobó revisar la [evaluación](../evals/cases.md) y el [ejemplo](../examples/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
+
+En la primera ronda, citar el método de recorte no garantizó transmitir el límite de copia manual. La otra vía conservó ese límite sin nombrar el método. Separar las preguntas permite localizar la pérdida y pedir el detalle técnico cuando haga falta. Se mantienen DH-07, la skill y las calificaciones históricas. Para consultar o reproducir la rúbrica y el ejemplo anteriores, usar la revisión `116f00d` según [distribución](distribution.md).
