@@ -1,6 +1,6 @@
 # Elegir el próximo paso
 
-Empezá por la intención y el permiso efectivo. «Evaluá» permite diagnosticar. Un diseño aprobado todavía necesita un encargo para implementarlo. Una invocación manual del harness conserva esos límites. Cumplí siempre las lecturas y verificaciones obligatorias del proyecto.
+Empezá por intención y permiso efectivo, incluso al invocar el harness manualmente. «Evaluá» permite diagnosticar. Cumplí las lecturas y verificaciones obligatorias del proyecto.
 
 | Si el usuario… | Entrá por… | Devolvé… |
 | --- | --- | --- |
@@ -24,16 +24,22 @@ Una iniciativa agrupa trabajo con objetivo propio. Puede tener entregas vertical
 | 0 Encuadre | objetivo, alcance, permisos, fuentes y base reproducible para la acción | cambió el entorno o falta acceso |
 | 1 Descubrimiento | destinatario, resultado, ejemplo y exclusiones reconocidos | dos interpretaciones producirían conductas distintas |
 | 2 Diseño | límite, contrato, contraejemplo y consecuencias. Si hay dudas de viabilidad, proponé una prueba aislada con umbral y pedí permiso si excede el encargo | el experimento contradice el supuesto |
-| 3 Entrega | porción demostrable de extremo a extremo, aceptación observable, dependencias y comando de verificación | depende de otra entrega sin resolver |
+| 3 Entrega | porción demostrable de extremo a extremo, [aceptación observable](continuity.md), dependencias y comando de verificación | depende de otra entrega sin resolver |
 | 4 Ejecución autorizada | diferencia mínima y evidencia sobre el comportamiento, build y suite del proyecto | falla una prueba o falta una regla |
 | 5 Revisión | comparación con el pedido e invariantes, luego diseño y calidad de pruebas. Sin bloqueos abiertos para cerrar | aparece una regresión |
-| 6 Cierre | [estado, decisiones y retorno](continuity.md) con versión, resultados y pendientes | la siguiente revisión invalida evidencia |
+| 6 [Cierre](checks.md) | [estado, decisiones y retorno](continuity.md) con versión, resultados y pendientes | la siguiente revisión invalida evidencia |
 
 Al retomar sin objetivo explícito, resumí las iniciativas, último avance, dependencias y bloqueos. Recomendá una por su impacto y preparación, dejando la elección al usuario. Si ya eligió, centrate en ella.
 
-## Cuando falta criterio humano
+## Resolver o consultar
 
-Investigá los hechos disponibles. Dibujá mentalmente las decisiones dependientes y elegí la primera que destraba otras. Hacé **una sola pregunta por turno**, con recomendación y motivo concreto. Esperá la respuesta para esa rama. Recalculá qué sigue abierto, conservá condiciones y avanzá en lo independiente. No conviertas decisiones técnicas locales y reversibles en un cuestionario.
+Consultá primero las fuentes disponibles. Respetá instrucciones superiores y permisos efectivos. El usuario fija objetivos y autorizaciones, el proyecto sus contratos e invariantes y el harness el método. De las especialidades opcionales aprovechá lo compatible y sustituí lo incompatible por un procedimiento permitido.
+
+Distinguí acuerdo aprobado, preferencia explícita, permiso, propuesta pendiente y evidencia según su ámbito y vigencia. Ni el diseño aprobado ni una prueba previa autorizan ejecutar. Si identificás una decisión autorizada, vigente y aplicable con sus condiciones y excepciones, sin evidencia posterior en contra, usala también para responder consultas auxiliares del mismo alcance.
+
+Reabrí solo por pedido, evidencia nueva, incompatibilidad comprobada, contradicción vigente, cambio de contexto o requisitos, o consecuencia relevante omitida. Explicá el cambio, impacto y recomendación. No basta preferir otra técnica.
+
+Resolvé detalles locales reversibles, reutilización, pruebas y correcciones dentro del encargo. Consultá si hay que cambiar conducta aprobada, arquitectura de forma relevante, alcance, costos, compromisos externos o garantías, o superar el riesgo autorizado. Elegí la decisión que destraba otras. Hacé **una sola pregunta por turno**, con recomendación y motivo. Esperá para esa rama, conservá condiciones, reevaluá lo abierto y avanzá en lo independiente.
 
 Ejemplo ante «Quiero agregar notificaciones» sin más contexto. «¿Qué situación debería poder resolver quien recibe el aviso? Recomiendo partir de un caso real porque determina tanto el destinatario como la urgencia». Esperá antes de diseñar el canal.
 

@@ -10,8 +10,10 @@ Consultá las capas pertinentes además de las obligaciones locales. La capa ind
 | Proyecto | Extraé invariantes, vocabulario y comandos de las instrucciones, decisiones y contratos locales | una dependencia atraviesa una frontera prohibida |
 | Entrega | Contrastá cada cambio con el permiso, las exclusiones y la aceptación concreta | un diagnóstico que termina editando archivos |
 
+Separá regla general, requisito literal, ilustración, caso de aceptación y caso límite. Respetá lo literal sin incorporar detalles accidentales ni necesidades hipotéticas. Cuando permita distinguir errores, variá un detalle irrelevante y comprobá que la conducta se conserva. Retirá la condición decisiva y comprobá que la regla deja de aplicarse.
+
 Para una regla ambigua, buscá dos casos casi idénticos que deban dar resultados distintos. Acordá su significado antes de cambiar el dominio. Para una interfaz, identificá qué decisión puede ocultar el módulo y probá un consumidor real.
 
-Probá comportamiento en la frontera pública. Observá un fallo atribuible a la conducta faltante, aplicá la corrección mínima y verificá el resultado y sus bordes. Comprobá que la prueba detectaría un resultado erróneo. Evitá aserciones tautológicas, esperas arbitrarias y dobles que solo repiten la implementación.
+Probá comportamiento en la frontera pública. Observá un fallo atribuible a la conducta faltante, aplicá la corrección mínima y verificá el resultado y sus bordes. Comparar salidas mide fidelidad entre componentes. Para detectar un error compartido, derivá la expectativa funcional de una fuente independiente del mecanismo probado, como el contrato, los datos originales o un resultado conocido. Evitá aserciones tautológicas, esperas arbitrarias y dobles que solo repiten la implementación.
 
 En la revisión propia, contrastá primero comportamiento, seguridad y alcance con la especificación. Después revisá mantenibilidad y capacidad real de las pruebas para detectar regresiones. Explicá en una o dos líneas el porqué de cada decisión importante. Aplicá los [controles de cierre](checks.md).

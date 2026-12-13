@@ -7,7 +7,11 @@
 3. Antes de proponer una acción, buscá en los acuerdos vigentes cada caso que vas a mencionar. Usá los términos del caso y seguí las referencias pertinentes. Leé la sección que lo regula y vinculá el límite a esa fuente. Si falta acceso a una fuente, indicá qué no pudiste verificar, dejá abierto solo el caso afectado y pedí la referencia mínima.
 4. Aplicá los [controles de preparación](checks.md) según la acción. Devolvé decisión vigente y antecedente, implementación observada, verificaciones con fecha y versión, diferencias, pendiente y recomendación.
 
+Si retomás una operación interrumpida, contrastá el registro con el estado actual antes de repetir acciones o limpiar.
+
 ## Qué conservar
+
+Desde el plan hasta el cierre vinculá cada criterio con su evidencia, resultado y pendiente. Basta una frase para algo simple o una tabla en el plan o estado existente si facilita revisar. Registrá riesgos nuevos sin ampliar automáticamente el encargo. Ante posible interrupción dejá allí estado, operaciones en curso, recursos, respaldos y comprobaciones pendientes.
 
 Cada registro lleva fuente, fecha o revisión, ámbito (sesión, iniciativa, proyecto o global), vigencia y grado de autoridad. Usá la estructura del proyecto. Plantilla mínima para un proyecto nuevo:
 

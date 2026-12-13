@@ -1,8 +1,8 @@
 # Estado · 2026-12-13
 
-**v0.2 experimental · etapa 3, preparación de la entrega.** Diseño consolidado en [DH-09 a DH-13](DECISIONS.md). Implementación pendiente en otro chat. Método operativo en `f9936fe`, con DH-01 a DH-08. La etiqueta histórica `v0.1` apunta a `d16d462`. Sin publicación ni activación global.
+**v0.2 experimental · etapa 6.** Implementación local de [DH-09 a DH-13](DECISIONS.md) sobre `63c0a18`, con ejemplo de ejecución en README. Revisión propia terminada sin bloqueos documentales. Sin publicación, etiqueta nueva ni activación global. La adopción queda pendiente de evidencia real.
 
-## V0.2 · Evidencia de D14 y encargo pendiente · 2026-12-13
+## V0.2 · Evidencia de D14 y entrega · 2026-12-13
 
 **Procedencia.** Revisión de la entrega «Directo» en Prompt Studio, rama `codex/v2-e7`, base `9727c25` con cambios locales. Fuentes del proyecto en docs/PLAN-D14.md, docs/STATUS.md (D14 implementada en el árbol local), ADR-029 y el registro de ejecución. El caso queda resumido aquí para trabajar sin abrir el proyecto de referencia.
 
@@ -11,13 +11,40 @@
 - **Revisión.** La recomendación específica de conservar originales al migrar documentos apareció en todos los encargos de ingeniería y la prueba exigía esa frase. Es un indicio de sobreajuste pendiente de revisión en el producto. La coincidencia de ocho vistas previas con Core demuestra fidelidad entre componentes.
 - **Cierre.** Pasaron los controles específicos registrados. Quedaron dos errores previos de lint, la revisión manual completa de WPF y la suite gráfica en escritorio aislado. El plan autorizado ya contemplaba las fronteras de prueba indicadas por la especialidad de TDD.
 
-**Próxima entrega.** Aplicar los 20 apartados en las cuatro guías existentes. Concentrar autonomía y acuerdos en route, protección, verificación y cierre en checks, independencia de las pruebas en standards y trazabilidad y reanudación en continuity. Mantener una sola fuente de cada regla. Incorporar un ejemplo breve de implementación en README y casos de escritorio en [evaluaciones](../evals/cases.md). Conservar las rutas de entrada, las evaluaciones y las series históricas. Los detalles de D14 pertenecen a los casos, fuera del método común.
+### Correspondencia y revisión de escritorio
 
-**Casos propuestos para contrastar antes y después.** Herramienta que altera trabajo previo, respaldo temporal incierto, edición concurrente al restaurar, verificación bloqueada por el portapapeles, control oculto con vista previa rota, ejemplo específico convertido en regla, dos componentes que coinciden en un error, lint obligatorio que ya fallaba, especialidad que pide confirmar una frontera acordada e interrupción con recursos pendientes. Registrar evidencia y límites. Los ensayos documentales no demuestran eficacia con agentes en entregas futuras.
+Los [diez casos](../evals/cases.md) tienen cobertura parcial en `f9936fe` y completa en las guías nuevas bajo los mismos criterios. La columna final identifica el caso o contraste adicional que sustenta cada lectura. Las filas acreditan instrucciones disponibles, no ejecución por agentes.
 
-**Comprobación del diseño.** Se verificaron los 20 identificadores en orden, el build documental (19 archivos, 86 enlaces), la suite autónoma sobre la base y el formato del diff. La revisión del método y los casos de v0.2 siguen pendientes de implementación.
+| Acuerdo | Guía y pasaje | Evidencia documental |
+| --- | --- | --- |
+| DH-09.1 | checks · Proteger | D1 incluye cambios sin commit antes del chequeo. |
+| DH-09.2 | checks · Proteger y Migrar | D2 rechaza el temporal. Para migrar sigue siendo indispensable ensayar recuperación. |
+| DH-09.3 | checks · Proteger | D3 discrimina edición compatible de conflicto. |
+| DH-09.4 | checks · Proteger y continuity · Qué conservar | D10 permite distinguir qué retirar y qué recuperar. |
+| DH-10.1 | checks · Verificar | D5 llega a la vista previa. |
+| DH-10.2 | checks · Verificar | D5 justifica incluir el consumidor por el cambio de datos. |
+| DH-10.3 | checks · Verificar | D4 permite probar el texto aun sin escritorio. |
+| DH-10.4 | checks · Verificar y Bloqueo | D4 deja la escritura sin verificar. D5 falla aunque pase el control visual. |
+| DH-11.1 | standards · ejemplos | D6 distingue exigencia literal de detalle incidental. |
+| DH-11.2 | standards · variaciones | D6 contrasta renombrar con quitar la migración. |
+| DH-11.3 | standards · frontera pública | D7 detecta la omisión compartida desde el original. |
+| DH-12.1 | checks · Cerrar | D8 admite implementación terminada con cierre bloqueado. |
+| DH-12.2 | continuity · Qué conservar | Esta tabla conecta criterios y casos. D4 deja visible la incertidumbre. |
+| DH-12.3 | checks · Corregir y Bloqueo | D8 conserva el fallo ajeno sin asumir su reparación. D5 exige corregir la regresión propia. |
+| DH-12.4 | checks · Cerrar | D8 bloquea. Con todo satisfecho se cierra incluso en el ejemplo sin permiso de commit de README. |
+| DH-13.1 | route · Resolver o consultar | D9 usa la frontera vigente para la consulta auxiliar. |
+| DH-13.2 | route · Resolver o consultar | D9 en solo lectura y C1 separan propuesta, acuerdo y permiso. |
+| DH-13.3 | route · Resolver o consultar | D9 reabre por contrato cambiado, no por preferencia. |
+| DH-13.4 | route · Resolver o consultar | D9 conserva el procedimiento compatible sin repetir la consulta. |
+| DH-13.5 | route · Resolver o consultar | D9 permite elegir datos de prueba. Ampliar el alcance requiere consulta. |
 
-**Alcance de la consolidación.** Solo registro de diseño y estado. Para reproducir el método anterior a v0.2 usar `f9936fe` según [distribución](distribution.md). La implementación, la adopción global y las evaluaciones con modelos son acciones separadas.
+**Regresiones revisadas.** A1/A5 terminan en la fuente local, A2 sigue con una pregunta, A3 mantiene elección humana y consejo a pedido y A4 exige paridad, permiso y recuperación. C1 conserva la revisión antes de guardar. En T6, pedir la sección histórica ausente suspende solo ese caso. Descartar la ficha sigue fallando y omitir la restricción final sigue afectando la preparación técnica por separado. Se conservaron mapa 0–6, presupuesto de intentos, autorización de delegación y ensayos, entradas, series y rúbricas históricas.
+
+**Contexto.** Palabras por archivo con PowerShell `Measure-Object -Word`, sin estimar tokens ni sumar fuentes del proyecto de destino. Desde `f9936fe`, las primeras siete líneas hasta la consulta factual pasan de 83 a 69. Cargar route completo pasa de 651 a 770. Implementar con route, standards y checks pasa de 1560 a 2111. Con continuidad, de 2590 a 3214. De las 624 adicionales, 359 corresponden a checks por protección, alternativas y cierre. Los casos (+783) y el ejemplo con su introducción (+49 en README) quedan fuera del recorrido habitual. La tríada sí cuesta al mantener este repositorio. Solo la consolidación en `63c0a18` ya había sumado 1657 palabras a estado y decisiones.
+
+**Verificación y cierre.** Base limpia en main, sin ediciones ni archivos nuevos. Build de 19 archivos y 86 enlaces, suite autónoma y diff correctos. Con las guías nuevas pasaron build (93 enlaces), suite previa y formato. La suite previa exportó la base. Para certificar la entrega repetir los tres comandos de AGENTS sobre el commit que contiene este registro y comprobar que las dos copias corresponden a ese SHA. Sin contraste externo de huellas ni sesiones con modelos.
+
+**Próximo ensayo propuesto.** En una entrega autorizada con consumidor real y datos aislados, observar si se atraviesa la señal intermedia sin indicación adicional, si se preservan las ediciones locales y qué preguntas se repiten. Comparar entrada y resultado final con el contrato. Registrar también tiempo, contexto consultado y garantías pendientes antes de decidir adopción.
 
 ## V0.1 · Revisión histórica del traspaso T6
 
