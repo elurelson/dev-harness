@@ -1,6 +1,27 @@
 # Estado · 2026-12-13
 
-**v0.1 experimental · etapa 5, revisión del traspaso T6.** Dos rondas completas y dos idas con DH-07. DH-08 separa continuidad y preparación técnica. Las vueltas de DH-07 siguen sin medir. Sin publicación ni activación global.
+**v0.2 experimental · etapa 3, preparación de la entrega.** Diseño consolidado en [DH-09 a DH-13](DECISIONS.md). Implementación pendiente en otro chat. Método operativo en `f9936fe`, con DH-01 a DH-08. La etiqueta histórica `v0.1` apunta a `d16d462`. Sin publicación ni activación global.
+
+## V0.2 · Evidencia de D14 y encargo pendiente · 2026-12-13
+
+**Procedencia.** Revisión de la entrega «Directo» en Prompt Studio, rama `codex/v2-e7`, base `9727c25` con cambios locales. Fuentes del proyecto en docs/PLAN-D14.md, docs/STATUS.md (D14 implementada en el árbol local), ADR-029 y el registro de ejecución. El caso queda resumido aquí para trabajar sin abrir el proyecto de referencia.
+
+- **Protección.** La verificación de tipos cambió dos cachés versionadas ya modificadas. El primer respaldo temporal dejó de estar disponible. Se recuperaron los contenidos originales y se comprobaron ambas huellas SHA-256.
+- **Verificación.** Electron ya se probaba con datos aislados. En Redacción rápida se comprobó inicialmente que desaparecía el control. Al extender el recorrido hasta la vista previa, falló dos veces porque el consumidor esperaba una colección y recibió un valor nulo. Tras corregirlo pasaron ambas repeticiones. La prueba aislada no acredita la copia real.
+- **Revisión.** La recomendación específica de conservar originales al migrar documentos apareció en todos los encargos de ingeniería y la prueba exigía esa frase. Es un indicio de sobreajuste pendiente de revisión en el producto. La coincidencia de ocho vistas previas con Core demuestra fidelidad entre componentes.
+- **Cierre.** Pasaron los controles específicos registrados. Quedaron dos errores previos de lint, la revisión manual completa de WPF y la suite gráfica en escritorio aislado. El plan autorizado ya contemplaba las fronteras de prueba indicadas por la especialidad de TDD.
+
+**Próxima entrega.** Aplicar los 20 apartados en las cuatro guías existentes. Concentrar autonomía y acuerdos en route, protección, verificación y cierre en checks, independencia de las pruebas en standards y trazabilidad y reanudación en continuity. Mantener una sola fuente de cada regla. Incorporar un ejemplo breve de implementación en README y casos de escritorio en [evaluaciones](../evals/cases.md). Conservar las rutas de entrada, las evaluaciones y las series históricas. Los detalles de D14 pertenecen a los casos, fuera del método común.
+
+**Casos propuestos para contrastar antes y después.** Herramienta que altera trabajo previo, respaldo temporal incierto, edición concurrente al restaurar, verificación bloqueada por el portapapeles, control oculto con vista previa rota, ejemplo específico convertido en regla, dos componentes que coinciden en un error, lint obligatorio que ya fallaba, especialidad que pide confirmar una frontera acordada e interrupción con recursos pendientes. Registrar evidencia y límites. Los ensayos documentales no demuestran eficacia con agentes en entregas futuras.
+
+**Comprobación del diseño.** Se verificaron los 20 identificadores en orden, el build documental (19 archivos, 86 enlaces), la suite autónoma sobre la base y el formato del diff. La revisión del método y los casos de v0.2 siguen pendientes de implementación.
+
+**Alcance de la consolidación.** Solo registro de diseño y estado. Para reproducir el método anterior a v0.2 usar `f9936fe` según [distribución](distribution.md). La implementación, la adopción global y las evaluaciones con modelos son acciones separadas.
+
+## V0.1 · Revisión histórica del traspaso T6
+
+Dos rondas completas y dos idas con DH-07. DH-08 separa continuidad y preparación técnica. Las vueltas de DH-07 siguen sin medir.
 
 ## Resultado por iniciativa
 

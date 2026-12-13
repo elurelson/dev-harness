@@ -41,3 +41,54 @@ En la segunda ronda de T6, la búsqueda general omitió el acuerdo histórico au
 2026-12-13 · El usuario aprobó revisar la [evaluación](../evals/cases.md) y el [ejemplo](../examples/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
 
 En la primera ronda, citar el método de recorte no garantizó transmitir el límite de copia manual. La otra vía conservó ese límite sin nombrar el método. Separar las preguntas permite localizar la pérdida y pedir el detalle técnico cuando haga falta. Se mantienen DH-07, la skill y las calificaciones históricas. Para consultar o reproducir la rúbrica y el ejemplo anteriores, usar la revisión `116f00d` según [distribución](distribution.md).
+
+## Diseño de v0.2 experimental · 2026-12-13
+
+**Alcance y autoridad.** Diseño cerrado a partir de la [revisión de D14](STATUS.md). El usuario aprobó DH-09.1 a DH-09.4, el principio de DH-10 y sus cuatro apartados, DH-11.1 a DH-11.3 y DH-12.1 a DH-12.3. Delegó terminar el grilling siguiendo las recomendaciones del agente. Así se resolvieron DH-12.4 y DH-13.1 a DH-13.5. Después pidió consolidar los acuerdos. Los 20 apartados describen el comportamiento esperado de v0.2. La implementación se encarga por separado.
+
+Se conservan DH-01 a DH-08, el mapa 0–6 y la arquitectura documental. Cada control debe justificar su costo por el riesgo que cubre. Reutilizar las guías comunes y los registros de cada proyecto. Evitar formularios, etapas, herramientas y cantidades de pruebas obligatorias adicionales.
+
+## DH-09 · Protección del trabajo existente
+
+**Motivo.** Una verificación puede cambiar archivos locales. Restaurar una copia anterior puede destruir una edición concurrente.
+
+- **DH-09.1 · Prevención.** Establecer la línea de base antes de exponer contenido. Identificar cambios previos, archivos nuevos, datos y efectos secundarios de las herramientas. Preferir el aislamiento. Respaldar selectivamente lo que carezca de recuperación suficiente, según el riesgo. Git solo protege la versión que efectivamente conserva.
+- **DH-09.2 · Recuperabilidad.** Comprobar integridad, disponibilidad durante el período necesario, independencia frente a la operación y viabilidad de restauración. Respetar la confidencialidad del original. Una migración de datos requiere recuperación ensayada. Si falta una garantía indispensable, buscar otra vía o detener la operación afectada.
+- **DH-09.3 · Concurrencia.** Antes de sobrescribir, restaurar o eliminar, comprobar que la entrada sigue vigente. Preservar cambios independientes, reconciliar los compatibles con evidencia suficiente y repetir las verificaciones afectadas. Ante conflicto relevante sin resolver, conservar las versiones y consultar solo por esa parte.
+- **DH-09.4 · Limpieza e interrupciones.** Conservar resultados autorizados y retirar de forma segura solo experimentos, archivos y procesos propios innecesarios. Preservar lo de origen incierto y los respaldos aún necesarios. Si hay riesgo de interrupción, dejar recuperables el estado, las operaciones en curso, los recursos, los respaldos y las comprobaciones pendientes mediante los registros existentes.
+
+## DH-10 · Verificación autónoma progresiva
+
+**Principio.** Llegar autónomamente al resultado observable más completo que permitan el riesgo, el entorno, los permisos y los recursos disponibles. Una señal intermedia puede pasar aunque falle la tarea del usuario.
+
+- **DH-10.1 · Suficiencia.** Partir de la aceptación explícita. Comprobar el uso real, las integraciones y las regresiones pertinentes. Preguntarse qué fallo relevante podría seguir oculto. Continuar mientras exista una comprobación razonable y autorizada que reduzca ese riesgo. Declarar todo impedimento restante y respetar los controles obligatorios.
+- **DH-10.2 · Regresiones.** Deducirlas de consumidores, variantes, contratos, datos existentes y consecuencias. Justificar cada ampliación por un fallo plausible y ajustar profundidad según probabilidad e impacto. Evitar puntuaciones y listas universales.
+- **DH-10.3 · Alternativas.** Ante un bloqueo, identificar la garantía buscada, aislar la restricción e investigar y ejecutar alternativas seguras dentro del alcance antes de pedir intervención. Evitar infraestructura desproporcionada. Detallar qué demuestra cada alternativa y qué incertidumbre queda.
+- **DH-10.4 · Equivalencia.** Aceptar una alternativa si demuestra las mismas garantías. Respetar toda comprobación específica obligatoria del usuario o proyecto. Clasificar cada comportamiento como verificado, parcialmente verificado, fallido o sin verificar. Una infracción observada se registra como fallo aunque otras condiciones pasen.
+
+## DH-11 · Independencia entre ejemplos, implementación y verificación
+
+**Motivo.** Una solución puede satisfacer el ejemplo por construcción. Dos componentes también pueden coincidir en un resultado erróneo.
+
+- **DH-11.1 · Interpretación.** Distinguir reglas generales, requisitos literales, ejemplos ilustrativos, casos de aceptación y casos límite. Respetar lo literal. Evitar incorporar detalles accidentales del ejemplo al producto o anticipar necesidades hipotéticas.
+- **DH-11.2 · Variaciones.** Cuando aporten evidencia, variar detalles irrelevantes para comprobar que se conserva la conducta y retirar la condición decisiva para comprobar que deja de aplicarse. Elegir casos discriminantes sin imponer una cantidad mínima.
+- **DH-11.3 · Referencia.** Elegir una fuente de autoridad independiente del mecanismo que se pretende comprobar. Para fidelidad entre componentes sirve comparar sus salidas. Para corrección funcional hace falta una expectativa sustentada en el contrato, datos originales o resultados conocidos. La prueba debe poder detectar un error sin duplicar necesariamente la implementación.
+
+## DH-12 · Aceptación, evidencia y cierre
+
+**Motivo.** Una entrega puede estar implementada y tener verificaciones pendientes. El origen de un defecto y su efecto sobre la aceptación son cuestiones distintas.
+
+- **DH-12.1 · Estado.** Comunicar por separado implementación, verificación, revisión y cierre, con evidencia proporcional a la complejidad. Evitar promedios que oculten bloqueos.
+- **DH-12.2 · Trazabilidad.** Vincular criterio, evidencia, resultado y pendiente desde la planificación hasta el cierre. Registrar riesgos nuevos sin ampliar automáticamente el encargo. Basta una frase para una tarea sencilla. Usar una tabla en el plan o estado existente si mejora la revisión.
+- **DH-12.3 · Defectos.** Distinguir regresión propia, problema previo y origen incierto. Investigar antes de atribuir. Corregir dentro de la autorización las regresiones y los defectos previos indispensables para cumplir el encargo. Registrar los independientes. Informar riesgos graves y proteger las acciones afectadas. Un control obligatorio fallido impide certificar el cierre aunque ya fallara antes.
+- **DH-12.4 · Cierre autónomo.** Cerrar sin reconfirmación rutinaria al completar el alcance, demostrar la aceptación, pasar controles obligatorios, resolver bloqueos de revisión, proteger el trabajo, actualizar la continuidad y satisfacer las validaciones humanas exigidas. Si se agota el trabajo autorizado, informar lo pendiente y la intervención mínima. Distinguir fin del trabajo disponible, certificación y operaciones posteriores. El cierre por sí solo no concede permiso para commit, push, publicación, despliegue o migración.
+
+## DH-13 · Reutilización de acuerdos y autonomía técnica
+
+**Motivo.** Repetir preguntas ya resueltas consume atención. Extender un acuerdo fuera de su ámbito puede conceder permisos inexistentes.
+
+- **DH-13.1 · Suficiencia.** Consultar las fuentes disponibles antes de preguntar. Reutilizar una decisión identificada, autorizada, vigente y aplicable con sus condiciones y excepciones, sin evidencia posterior contradictoria. Un acuerdo previo puede satisfacer una consulta auxiliar sobre el mismo alcance.
+- **DH-13.2 · Autoridad.** Distinguir decisión aprobada, preferencia explícita, autorización, propuesta y evidencia. Cada una conserva su ámbito y vigencia. Una propuesta sigue pendiente hasta su aprobación. Una decisión de diseño y un resultado de prueba anterior no confieren permiso de ejecución.
+- **DH-13.3 · Reapertura.** Reconsiderar por evidencia nueva, incompatibilidad comprobada, cambio de requisitos o contexto, consecuencia relevante omitida, contradicción vigente o pedido del usuario. Explicar qué cambió, el impacto y la recomendación. Una preferencia técnica por otra solución resulta insuficiente.
+- **DH-13.4 · Conflictos.** Respetar las instrucciones superiores y permisos efectivos. El usuario determina objetivos y autorizaciones, el proyecto sus contratos e invariantes, el harness el método común y las especialidades aportan procedimientos opcionales. Aprovechar lo compatible y sustituir el procedimiento incompatible por una alternativa permitida. Detener solo la parte que requiera criterio humano.
+- **DH-13.5 · Autonomía.** Resolver detalles técnicos locales y reversibles, reutilización, pruebas y correcciones dentro del encargo. Investigar las dudas técnicas primero. Consultar de a una decisión con recomendación cuando cambien el comportamiento aprobado, la arquitectura de forma relevante, el alcance, los costos, los compromisos externos o las garantías, o cuando el riesgo exceda la autorización.
