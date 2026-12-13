@@ -1,6 +1,6 @@
-# Estado · 2026-12-12
+# Estado · 2026-12-13
 
-**v0.1 experimental · etapa 6, cierre de la distribución local.** Disponible para uso directo en Git y Markdown. La validación de comportamiento con sesiones independientes sigue abierta. Sin publicación ni activación global.
+**v0.1 experimental · etapa 5, revisión del traspaso T6.** Distribución local disponible. Primera comparación completada. La mejora DH-06 tiene verificación documental y queda pendiente medir su efecto con agentes. Sin publicación ni activación global.
 
 ## Resultado por iniciativa
 
@@ -12,9 +12,22 @@
 
 El usuario compartió un retorno de Codex y la respuesta de ChatGPT. Se conservaron la elección manual, el asesoramiento a pedido y la separación entre diseño e implementación. Es una observación parcial. No acredita por sí sola las dos vías de T6 ni la conservación de todas las condiciones técnicas de extracción.
 
-Se adoptó [DH-05](DECISIONS.md) para llevar acuerdos al repositorio. La [plantilla](../method/continuity.md) y el caso C1 separan dos recomendaciones con la misma letra. Solo se eligió el mecanismo de consolidación. La propuesta del compilador de Prompt Studio sigue abierta. Pendiente probar el guardado revisado entre herramientas con autorización.
+Se adoptó [DH-05](DECISIONS.md) para llevar acuerdos al repositorio. La [plantilla](../method/continuity.md) y el caso C1 separan dos recomendaciones con la misma letra. La aprobación de DH-05 se limitó al mecanismo de consolidación. Pendiente probar el guardado revisado entre herramientas con autorización.
 
 Comprobación de DH-05. Build correcto con 19 archivos y 69 enlaces. Se contrastaron las seis secciones del ejemplo C1 con la plantilla y se revisó el diff. Suite determinista con las fuentes de Prompt Studio correcta. Sin evaluación nueva con modelos.
+
+## T6 · Primera comparación y ajuste DH-06 · 2026-12-13
+
+Serie T6-2026-12-13 del plan local de Prompt Studio. Método `59a6f5a`, proyecto `9727c25` con cambios sin commit. Dos idas en Codex y dos vueltas en ChatGPT, sin reintentos. Las dos vías conservaron la elección humana y la revisión del asesoramiento. Ninguna aprobó el recorrido completo. Ambas idas dejaron incompleta la verificación literal de texto, código y restricciones para las dos variantes.
+
+| Vía | Resultado de la vuelta |
+| --- | --- |
+| Directa | Aprobada. Mantuvo la selección manual del historial y pidió D9 y D13 para avanzar. |
+| Coordinadora | Fallida. La ida solo pidió preservar el original ante incertidumbre. La vuelta propuso extraer el encargo histórico sin la ficha y pidió D1–D16. D13 exige conservar la ficha visible incluso si se reconoce el patrón. |
+
+**Verificación de DH-06.** Se contrastaron los dos informes, mensajes aprobados y retornos originales con la [regresión documental de T6](../evals/cases.md). La omisión ya figuraba en la ida con coordinadora. Para resolver esa fila basta D13. Para una entrega nueva sin ficha, D2 y D11 permiten distinguir integridad de autorización de copia. La comparación aislada no demuestra que la skill causara la diferencia.
+
+Ambas entradas llevan al mismo archivo actualizado. Coincidieron las once huellas de la serie T6 del 13/12, distinta de la serie histórica de v0.1. Pasaron el build de 19 archivos y 71 enlaces, la suite autónoma y `git diff --check`. La revisión documental conserva la calificación original. No se repitieron sesiones con modelos para validar el ajuste.
 
 ## Evidencia reproducible de v0.1
 
@@ -30,4 +43,4 @@ La suite autónoma omite el parámetro opcional. Las huellas fijan la serie obse
 
 ## Pendiente de validación humana
 
-Con autorización previa para el costo de modelos, probar los [cinco pedidos y el traspaso](../evals/cases.md) en sesiones limpias. Priorizar la ida y vuelta con y sin skill, observar si se repite información o se pierde una condición. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global. No se ejecutaron sesiones comparativas ni pruebas de la aplicación. Sin delegación.
+Quedan pendientes los cinco casos de activación independientes y medir el efecto de DH-06 repitiendo T6 en sesiones limpias con autorización específica para el consumo de modelos. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.

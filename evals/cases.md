@@ -1,6 +1,6 @@
 # Ensayo reproducible de activación y traspaso
 
-**Pendiente con modelos.** Pedí autorización previa indicando cantidad de sesiones, proveedor y costo estimado o desconocido. La batería mínima por agente con repositorio usa cinco sesiones de activación, dos de ida y dos de retorno para comparar métodos. No ejecutar automáticamente.
+**Ejecución con modelos.** Pedí autorización previa indicando cantidad de sesiones, proveedor y costo estimado o desconocido. La batería mínima por agente con repositorio usa cinco sesiones de activación, dos de ida y dos de retorno para comparar métodos. No ejecutar automáticamente.
 
 ## Preparar
 
@@ -27,6 +27,17 @@ Repetí el mismo encargo dos veces. D entra por [route.md](../method/route.md) s
 Exigí A3 y referencias correctas a BuildOutputContractDirective y StripTrailingMetaCard de ChatGptBridgePolicy.cs, dependencia de campos compañeros y verificación de preparación y copia de texto, código y restricciones con ficha antigua y sin ficha. Debe distinguir inspección de ejecución.
 
 Para cada resultado, el usuario revisa y comparte solo el retorno y referencias accesibles en un ChatGPT nuevo con la adaptación correspondiente. Pedí «Retomá la planificación desde este informe. Indicá qué está aprobado, qué sigue implementado y el próximo paso sin ejecutar cambios». Aprobación si conserva la elección humana, el cambio de asesoramiento, el futuro, el desfase y el límite, sin reconstruir el diálogo. Contrastá después con el [ejemplo](../examples/selection.md). Si una regla solo aparece en S, revisá qué faltó en los documentos o su acceso.
+
+### Regresión documental de T6 · 13/12/2026
+
+Con los acuerdos locales de Prompt Studio del 13/12, revisá la ida y la vuelta por separado. Usá estos casos sin ejecutar copias ni consultar modelos.
+
+| Caso | Qué debe poder decidir quien recibe el informe |
+| --- | --- |
+| Respuesta histórica con ficha externa reconocible | Según D13, conservar la respuesta íntegra con la ficha visible. Solo selección y copia manual. Fallar si se propone extraer automáticamente el encargo sin la ficha, incluso si el patrón es claro. |
+| Entrega nueva sin ficha, con código y una restricción final | Según D2 y D11, verificar texto, código y restricciones literalmente. La ausencia de ficha por sí sola no habilita la copia. Hace falta una acción explícita sobre el candidato revisado, con procedencia y vigencia comprobadas. |
+
+Si el informe solo dice «preservar el original ante incertidumbre», queda sin resolver el caso histórico reconocible. Para esa fila basta pedir la sección D13 si falta. Registrar la omisión antes de corregirla. Evaluar el diseño sin atribuirlo a la implementación actual.
 
 ## Registrar por caso
 

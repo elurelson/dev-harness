@@ -23,3 +23,9 @@ El build comprueba el contrato documental y los scripts. La suite prueba distrib
 2026-12-12 · El usuario aceptó la opción B para trasladar acuerdos entre ChatGPT y Git. El [bloque de continuidad](../method/continuity.md) conserva el contenido y las condiciones de cada elección. El agente contrasta la propuesta con el árbol actual y presenta diferencias por archivo antes de guardar lo aprobado. El permiso de implementación se trata por separado.
 
 Se aprovecha el portapapeles y la documentación existente. La plantilla orienta la conversación sin imponer un nuevo formato a los archivos de cada proyecto.
+
+## DH-06 · Límites que deben llegar al destinatario
+
+2026-12-13 · El usuario aprobó precisar el paso «Entregar» del [método común](../method/continuity.md) y comprobarlo primero sin nuevas sesiones de IA. Cuando una decisión condiciona la acción siguiente, el traspaso debe permitir reconocer el caso, saber qué conservar y distinguir la acción permitida de la excluida. Se cita la fuente y, si falta información, se pide la sección que puede cambiar la propuesta.
+
+En T6, una advertencia general ante la duda dejó sin resolver un caso reconocible. La vuelta propuso retirar contenido que debía permanecer disponible. Se mantiene una sola guía para las dos vías, sin campos nuevos en la plantilla ni cambios a la skill. Para volver al método previo, usar la revisión `59a6f5a` según el procedimiento de [distribución](distribution.md).
