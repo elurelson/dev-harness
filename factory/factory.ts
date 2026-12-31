@@ -174,7 +174,8 @@ export function retomar(c: Contexto, proyecto: string, id: string, motivo: strin
     if (fase(v.mandato, ahora) === "vencida") exigirAbierta(v.mandato, ahora);
     const t = v.estado.tareas.get(claveTarea(proyecto, id));
     if (!t) throw new Error(`${id} no se empezó`);
-    if (t.estado === "completada") throw new Error(`${id} ya está completada. Creá otra tarea para corregirla`);
+    // Una observación independiente la reabre. Sin ella, lo completado no se toca.
+    if (t.estado === "completada" && t.dictamenes.get(t.commit!) !== false) throw new Error(`${id} ya está completada. Creá otra tarea para cambiarla`);
     const carpeta = carpetaDeTrabajo(v, proyecto, t.ruta);
     exigirLibre(v, carpeta, claveTarea(proyecto, id));
     if (!desciende(carpeta, t.base, "HEAD")) throw new Error(`La base ${t.base.slice(0, 7)} ya no está en la historia. Revisá antes de seguir`);

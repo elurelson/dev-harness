@@ -54,6 +54,25 @@ test("pausar una tarea no libera la copia mientras alguien la implementa", (t) =
   f.empezar(c, "app", "dos-2");
 });
 
+test("una observación reabre la tarea completada y su certificación depende del commit nuevo", async (t) => {
+  const { ruta, c } = preparar(t, [{ id: "uno-1", riesgo: "alto" }]);
+  const viejo = confirmar(ruta, "bien");
+  await f.cerrar(c, ...P);
+  assert.throws(() => f.retomar(c, ...P, "x"), /ya está completada/);
+  const viva = () => f.ver(c).estado.tareas.get("app/uno-1")!;
+  const dictar = (delegacion: string, commit: string, resultado: string) => {
+    f.delegar(c, { ...ASTRA, delegacion, rol: "revisión" });
+    f.revisarTarea(c, ...P, { delegacion, commit, resultado, hallazgos: "x" });
+  };
+  dictar("rev-1", viejo, "observada");
+  f.retomar(c, ...P, "corregir lo observado");
+  assert.deepEqual([viva().estado, viva().commit, viva().certificacion], ["en curso", null, null]);
+  const nuevo = confirmar(ruta, "bien ");
+  assert.equal((await f.cerrar(c, ...P)).certificacion, "pendiente de revisión");
+  dictar("rev-2", nuevo, "aprobada");
+  assert.equal(viva().certificacion, "certificada");
+});
+
 test("una apertura cortada se puede repetir y una completa no", (t) => {
   const base = temporal(t);
   const ruta = proyecto(base, "app", [{ id: "uno-1" }]);

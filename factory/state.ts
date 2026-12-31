@@ -47,7 +47,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
       if (!previa) continue;
       previa.actualizada = e.ts;
       switch (e.tipo) {
-        case "tarea.retomada": previa.estado = "en curso"; previa.sesion = e.sesion; previa.escritores.push(e.sesion); previa.motivo = null; break;
+        case "tarea.retomada": previa.estado = "en curso"; previa.sesion = e.sesion; previa.escritores.push(e.sesion); previa.motivo = null; previa.commit = null; previa.certificacion = null; break;
         case "tarea.verificada":
           if (d["resultado"] === "paso" && evidenciaCompleta(d["verificaciones"])) previa.verificada = e.commit ?? null;
           else { previa.fallos += 1; previa.verificada = null; }

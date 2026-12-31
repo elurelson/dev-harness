@@ -73,20 +73,30 @@ function scriptsDe(arbol: Arbol, archivo: string): Scripts {
 }
 
 /**
- * Si cambió con qué se mide: un archivo que los comandos mencionan, o los scripts del package.json que usan y lo que esos scripts mencionan.
- * Recorre los archivos que ya existían, no las palabras del comando. Ante la duda avisa de más: el costo es explicar el motivo.
- * Las pruebas sueltas no entran, porque cambian con el trabajo.
+ * Si cambió con qué se mide: un archivo que los comandos mencionan o los scripts de npm que usan, siguiendo a los scripts que llaman a otros.
+ * Recorre los archivos que ya existían, no las palabras del comando. El nombre del archivo alcanza aunque la carpeta sea otra.
+ * Ante la duda avisa de más: el costo es explicar el motivo. Las pruebas sueltas no entran, porque cambian con el trabajo.
  */
 export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: Arbol): boolean {
-  const distinto = (archivo: string): boolean => antes.huellas.get(archivo) !== ahora.huellas.get(archivo);
-  const cambiaron = [...antes.huellas.keys()].filter(distinto);
-  if (comandos.some((c) => cambiaron.some((a) => nombres(a).some((n) => menciona(c, n))))) return true;
-  return [...antes.huellas.keys()].filter((a) => /(^|\/)package\.json$/.test(a)).some((archivo) => {
-    const carpeta = archivo.slice(0, -"package.json".length);
-    if (carpeta && !comandos.some((c) => menciona(c, carpeta.slice(0, -1)))) return false;
-    const previos = scriptsDe(antes, archivo);
-    if (distinto(archivo) && JSON.stringify(previos) !== JSON.stringify(ahora.huellas.has(archivo) ? scriptsDe(ahora, archivo) : null)) return true;
-    const usados = Object.entries(previos).filter(([nombre]) => comandos.some((c) => menciona(c, nombre))).map(([, orden]) => String(orden));
-    return cambiaron.some((a) => a.startsWith(carpeta) && nombres(a.slice(carpeta.length)).some((n) => usados.some((u) => menciona(u, n))));
-  });
+  const previos = [...antes.huellas.keys()];
+  const cambiaron = previos.filter((a) => antes.huellas.get(a) !== ahora.huellas.get(a));
+  const textos = [...comandos];
+  const paquetes = previos.filter((a) => /(^|\/)package\.json$/.test(a)).map((archivo) => ({ archivo, carpeta: archivo.slice(0, -"/package.json".length), scripts: scriptsDe(antes, archivo) }));
+  const usados = new Set<string>();
+  // La lista crece mientras se recorre: cada script usado puede mencionar otros paquetes y scripts.
+  for (const texto of textos) {
+    for (const p of paquetes) {
+      if (p.carpeta && !textos.some((t) => menciona(t, p.carpeta))) continue;
+      for (const [nombre, orden] of Object.entries(p.scripts)) {
+        const clave = `${p.archivo} ${nombre}`;
+        if (usados.has(clave) || !menciona(texto, nombre.replace(/^(pre|post)(?=.)/, "")) && !menciona(texto, nombre)) continue;
+        usados.add(clave);
+        textos.push(String(orden));
+      }
+    }
+  }
+  const nombrado = (a: string): boolean => [...nombres(a), a.slice(a.lastIndexOf("/") + 1)].some((n) => textos.some((t) => menciona(t, n)));
+  if (cambiaron.some(nombrado)) return true;
+  return paquetes.some((p) => cambiaron.includes(p.archivo) && (!p.carpeta || textos.some((t) => menciona(t, p.carpeta)))
+    && JSON.stringify(p.scripts) !== JSON.stringify(ahora.huellas.has(p.archivo) ? scriptsDe(ahora, p.archivo) : null));
 }

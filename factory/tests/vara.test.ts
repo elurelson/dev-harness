@@ -30,6 +30,20 @@ test("nota el cambio en los scripts de npm y en lo que esos scripts nombran", ()
   assert.equal(cambia("npm test", "package.json", pkg({ test: "x" }), pkg({ test: "x" }, "2")), false, "la versión no es el verificador");
 });
 
+test("sigue scripts que llaman a otros, sus pasos previos y archivos de otra carpeta", () => {
+  const caso = (comando: string, archivos: Record<string, string>, cambiado: string): boolean => cambioLaVara([comando], arbol(archivos), arbol({ ...archivos, [cambiado]: "otra cosa" }));
+  assert.equal(caso("cd pkg && node verificar.mjs", { "pkg/verificar.mjs": "1" }, "pkg/verificar.mjs"), true);
+  const revisar = { "scripts/check.mjs": "1", "src/a.ts": "1" };
+  for (const [comando, archivo, scripts] of [
+    ["npm test", "package.json", { test: "npm run check", check: "node scripts/check.mjs" }], ["npm test", "package.json", { test: "x", pretest: "node scripts/check.mjs" }],
+    ["npm --prefix pkg test", "pkg/package.json", { test: "node ../scripts/check.mjs" }],
+  ] as const) {
+    const archivos = { ...revisar, [archivo]: pkg(scripts) };
+    assert.equal(caso(comando, archivos, "scripts/check.mjs"), true, JSON.stringify(scripts));
+    assert.equal(caso(comando, archivos, "src/a.ts"), false);
+  }
+});
+
 test("el trabajo común no pide explicaciones", () => {
   for (const comando of ["npm test", "npm run --silent typecheck", "node verificar.mjs", "pwsh -NoProfile -File scripts/build.ps1"])
     for (const archivo of ["src/verificar-datos.ts", "tests/uno.test.ts", "docs/build.md", "src/ui/pantalla.tsx", "mi-verificar.mjs"])
