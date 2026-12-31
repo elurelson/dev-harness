@@ -19,7 +19,13 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acu
 
 **Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
 
-**Qué falta demostrar.** El registro no se usó en un proyecto fuera de los tres de esta noche ni se comparó con trabajar sin él.
+**Ensayo en SAAS NUEVA.** Primer uso de la fábrica en un proyecto ajeno a la noche, en una copia local (`C:/dev/saas-nueva`, rama `ensayo/arnes`, sin subir). Dos arreglos de pagos de riesgo alto, A5 y A1, quedaron certificados en `3b1d0f8` y `aca8689`. El tercero (C2) no se empezó.
+- **Sirvió la revisión independiente.** Con todos los controles en verde, Astra reprodujo dos defectos en A1. En los dos casos las pruebas propias no pasaban por el código real. Se corrigieron en una sola ronda extra, como pide DH-24.
+- **Verificadores a la vez.** `cerrar` los supone independientes. En este proyecto un control reinstala dependencias y rompe a los otros. Se evitó con una sola cadena en serie, de unos 80 s.
+- **Carpeta `.devharness` dentro del proyecto.** El control de formato del proyecto leyó esos archivos y falló. Hubo que usar una carpeta que ya estaba ignorada.
+- **Seguimiento por T3.** El segundo mensaje al mismo revisor le llegó sin texto y no revisó nada. Funcionó un encargo nuevo y completo. Es de la herramienta, no del método.
+
+**Qué falta demostrar.** No se comparó la fábrica con trabajar sin ella. El ensayo muestra que sirve en un proyecto complicado, no que sea mejor que otra forma de trabajo.
 
 # Estado · 2026-12-30
 
