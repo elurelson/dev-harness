@@ -45,7 +45,7 @@ El riesgo `alto` o `critico` exige una revisión independiente. Una tarea cuyo o
 {"v":1,"id":"uuid","n":1,"ts":"2026-12-31T01:10:00.000-03:00","ejecucion":"id","sesion":"opus-1","tipo":"tarea.empezada","arnes":"SHA","proyecto":"lazo","tarea":"archivo-local","commit":"SHA","datos":{}}
 ```
 
-Cada decisión lleva una clase: `autonoma`, `ratificar` o `estrategica`. Las dos últimas esperan al usuario. `decidir` anota su respuesta con la cita y `aceptar` hace lo mismo con una tarea. Las dos se pueden usar después del plazo.
+Cada decisión lleva una clase: `autonoma`, `ratificar` o `estrategica`. Las dos últimas esperan al usuario y por eso piden recomendación y consecuencias de cada respuesta. `detallar` las completa en una ya anotada. `decidir` anota su respuesta con la cita y `aceptar` hace lo mismo con una tarea. Las dos se pueden usar después del plazo.
 
 Un cierre sin verificación aprobada del mismo commit no vale, aunque la línea exista. `n` crece de a uno por sesión y permite notar tramos perdidos. Los tipos y sus controles están en `factory/events.ts`. Para agregar un campo, sumalo en `datos`. Un cambio que rompa lectores exige otra `v`.
 

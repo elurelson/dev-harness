@@ -15,7 +15,7 @@ export const TIPOS = [
   "tarea.empezada", "tarea.retomada", "tarea.verificada", "tarea.revisada",
   "tarea.completada", "tarea.bloqueada", "tarea.pausada", "tarea.aceptada",
   "delegacion.iniciada", "delegacion.terminada",
-  "cuota.medida", "mejora.registrada", "decision.registrada", "decision.resuelta", "hito.registrado", "intervencion.registrada",
+  "cuota.medida", "mejora.registrada", "decision.registrada", "decision.detallada", "decision.resuelta", "hito.registrado", "intervencion.registrada",
 ] as const;
 export type Tipo = (typeof TIPOS)[number];
 

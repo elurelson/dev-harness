@@ -79,7 +79,10 @@ test("la respuesta del usuario a una decisión se anota con cita, aun vencido el
   const c = contexto(join(base, "registro"));
   f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } })));
   f.iniciarSesion(c, DIRECTOR);
-  const anotar = (decision: string) => f.registrar(c, "decision", { decision, clase: "ratificar", texto: "Texto.", motivo: "Motivo." }, { proyecto: "app" });
+  const explicada = { recomendacion: "Aprobarla.", siAprobas: "Queda.", siRechazas: "Se revierte." };
+  const anotar = (decision: string) => f.registrar(c, "decision", { decision, clase: "ratificar", texto: "Texto.", motivo: "Motivo.", ...explicada }, { proyecto: "app" });
+  assert.throws(() => f.registrar(c, "decision", { decision: "Muda", clase: "ratificar", texto: "Texto.", motivo: "Motivo." }), /recomendacion/);
+  f.registrar(c, "decision", { decision: "Propia", clase: "autonoma", texto: "Texto.", motivo: "Motivo." });
   anotar("Usar tal cosa"); anotar("Otra"); anotar("Otra");
   const tarde = { ...c, sesion: "s-2", reloj: () => new Date("2026-06-12T12:00:00-03:00") };
   assert.throws(() => f.decidir(tarde, "Usar tal cosa", "ratificada", " "), /cita/);
@@ -90,6 +93,11 @@ test("la respuesta del usuario a una decisión se anota con cita, aun vencido el
   const informe = actualizarInforme("", f.ver(tarde));
   assert.match(informe, /Respondidas por el usuario\n\n- \*\*Usar tal cosa\.\*\* ratificada\. «dale, usalo»/);
   assert.equal(informe.match(/Usar tal cosa/g)!.length, 1);
+  // Una decisión vieja, sin explicar, se completa con otro hecho. Vale la última explicación.
+  const [, otra] = f.ver(c).eventos.filter((e) => e.datos["decision"] === "Otra");
+  assert.throws(() => f.detallar(c, otra!.id, { recomendacion: "Rechazarla." }), /siAprobas/);
+  f.detallar(c, otra!.id, { ...explicada, recomendacion: "Rechazarla." });
+  assert.match(actualizarInforme("", f.ver(c)), /Recomendación: Rechazarla\./);
 });
 
 test("las plantillas alcanzan para abrir una ejecución en un proyecto nuevo y certificar", (t) => {

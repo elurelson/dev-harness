@@ -301,14 +301,27 @@ export function aceptar(c: Contexto, proyecto: string, id: string, cita: string 
   });
 }
 
+function decisionAnotada(v: Vista, cual: string | undefined): Evento {
+  const buscada = exigirTexto(cual, "decision");
+  const halladas = v.eventos.filter((e) => e.tipo === "decision.registrada" && (e.id === buscada || e.datos["decision"] === buscada));
+  if (halladas.length !== 1) throw new Error(halladas.length ? `Hay ${halladas.length} decisiones con ese nombre. Usá el id: ${halladas.map((e) => e.id).join(", ")}` : "No hay una decisión con ese nombre o id");
+  return halladas[0]!;
+}
+/** Lo que el usuario necesita para responder sin reconstruir la noche. */
+const EXPLICACION = ["recomendacion", "siAprobas", "siRechazas"] as const;
+export function detallar(c: Contexto, cual: string | undefined, valores: { [campo: string]: string | undefined }): Evento {
+  return transaccion(c, (v) => {
+    exigirSesion(c, v);
+    const e = decisionAnotada(v, cual);
+    return { tipo: "decision.detallada", ...(e.proyecto ? { proyecto: e.proyecto } : {}), datos: { referencia: e.id, decision: e.datos["decision"], ...Object.fromEntries(EXPLICACION.map((k) => [k, exigirTexto(valores[k], k)])) } };
+  });
+}
+
 /** Respuesta del usuario a una decisión anotada. Vale la última y, como la aceptación, puede llegar después del plazo. */
 export function decidir(c: Contexto, cual: string | undefined, resultado: string | undefined, cita: string | undefined): Evento {
   return transaccion(c, (v) => {
-    const buscada = exigirTexto(cual, "decision");
-    const halladas = v.eventos.filter((e) => e.tipo === "decision.registrada" && (e.id === buscada || e.datos["decision"] === buscada));
-    if (halladas.length !== 1) throw new Error(halladas.length ? `Hay ${halladas.length} decisiones con ese nombre. Usá el id: ${halladas.map((e) => e.id).join(", ")}` : "No hay una decisión con ese nombre o id");
+    const e = decisionAnotada(v, cual);
     if (resultado !== "ratificada" && resultado !== "rechazada") throw new Error("resultado admite ratificada o rechazada");
-    const [e] = halladas as [Evento];
     return { tipo: "decision.resuelta", ...(e.proyecto ? { proyecto: e.proyecto } : {}), datos: { referencia: e.id, decision: e.datos["decision"], resultado, cita: exigirTexto(cita, "la cita textual del usuario") } };
   });
 }
@@ -364,6 +377,7 @@ export function registrar(c: Contexto, clase: Descriptivo, valores: { [campo: st
     for (const campo of campos) datos[campo] = exigirTexto(valores[campo], campo);
     if (clase === "mejora" && !["experimental", "adoptada", "revertida"].includes(String(datos["estado"]))) throw new Error("estado admite experimental, adoptada o revertida");
     if (clase === "decision" && !["autonoma", "ratificar", "estrategica"].includes(String(datos["clase"]))) throw new Error("clase admite autonoma, ratificar o estrategica");
+    if (clase === "decision" && datos["clase"] !== "autonoma") for (const campo of EXPLICACION) datos[campo] = exigirTexto(valores[campo], campo);
     if (extra.proyecto && !Object.hasOwn(v.mandato.proyectos, extra.proyecto)) throw new Error(`${extra.proyecto} no está en el mandato`);
     // Se copian solo estos campos. Uno de más podría cambiar el tipo del hecho.
     const { proyecto, tarea, commit } = extra;

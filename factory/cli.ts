@@ -14,7 +14,7 @@ const raiz = resolve(import.meta.dirname, "..");
 const opciones = Object.fromEntries([
   "ejecucion", "sesion", "mandato", "proyecto", "tarea", "ruta", "motivo", "cita", "modelo", "esfuerzo", "rol", "herramienta", "hilo",
   "delegacion", "proveedor", "encargo", "resultado", "nota", "hallazgos", "commit", "archivo",
-  "mejora", "problema", "solucion", "efecto", "limites", "estado", "decision", "clase", "texto", "tipo",
+  "mejora", "problema", "solucion", "efecto", "limites", "estado", "decision", "clase", "texto", "tipo", "recomendacion", "siAprobas", "siRechazas",
 ].map((n) => [n, { type: "string" as const }]));
 
 const AYUDA = `Órdenes
@@ -28,9 +28,11 @@ const AYUDA = `Órdenes
   fin-delegacion --delegacion --resultado util|parcial|descartada|cancelada --nota
   anotar --tipo … [--proyecto --tarea --commit]
     hito|intervencion --texto
-    decision --decision --clase autonoma|ratificar|estrategica --texto --motivo
+    decision --decision --clase autonoma|ratificar|estrategica --texto --motivo [--recomendacion --siAprobas --siRechazas]
+                                                         Lo último es obligatorio si le toca al usuario
     mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
   aceptar --proyecto --tarea --cita                      Solo con palabras del usuario, también después del plazo
+  detallar --decision nombre|id --recomendacion --siAprobas --siRechazas      Completa una decisión ya anotada
   decidir --decision nombre|id --resultado ratificada|rechazada --cita
   cuotas | informe --archivo ruta
   fin-sesion --motivo | fin-ejecucion --motivo`;
@@ -74,6 +76,7 @@ async function principal(): Promise<void> {
     }
     case "bloquear": { const [p, t] = pt(); f.detener(c, "tarea.bloqueada", p, t, o["motivo"]); listo(`Bloqueada ${t}`); break; }
     case "pausar": { const [p, t] = pt(); f.detener(c, "tarea.pausada", p, t, o["motivo"]); listo(`Pausada ${t}`); break; }
+    case "detallar": f.detallar(c, o["decision"], o); listo("Decisión explicada"); break;
     case "decidir": f.decidir(c, o["decision"], o["resultado"], o["cita"]); listo("Respuesta anotada"); break;
     case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
     case "revision": { const [p, t] = pt(); f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") }); listo(`Revisión registrada en ${t}`); break; }
