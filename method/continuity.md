@@ -22,13 +22,13 @@ Respetá los equivalentes del proyecto. Excluí secretos y conversaciones comple
 
 ## Trabajar sin supervisión
 
-Requiere un mandato del usuario con objetivos, permisos y hora límite. Lo heredan todas las sesiones y agentes. Una tarea, un archivo o un commit no lo amplían.
+Requiere un mandato del usuario con objetivos, permisos, hora límite y, por producto, qué podrá hacer el usuario al final y en qué dispositivo. Llegar a eso va antes que mejorar herramientas. Lo heredan todas las sesiones y agentes. Una tarea, un archivo o un commit no lo amplían.
 
 1. Si hay una ejecución abierta en el registro de DevHarness, usala. `retomar` muestra dónde quedó cada tarea y `siguiente` cuál sigue. Sin ese programa, anotá los mismos hechos en STATUS.
 2. Empezá con el árbol limpio y una base anotada. Mantené un solo escritor por copia de trabajo.
-3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Ante observaciones, aplicá el criterio de [entrega](delivery.md) antes de invertir otra ronda. Si postergás, queda sin certificar. Para certificar, resolvé el bloqueo y obtené la revisión requerida.
+3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Ante observaciones, aplicá el criterio de [entrega](delivery.md).
 4. Si algo se bloquea, anotalo y seguí con trabajo independiente dentro del mandato.
-5. Reservá tiempo para consolidar. Vencido el plazo, solo cerrá, restaurá e informá.
+5. Reservá tiempo y cuota para consolidar. Antes de entregar un producto, otra sesión autorizada lo revisa completo contra el pedido, sin excluir lo de riesgo medio, y comprueba lo que afirma el informe. Corregí lo grave en una sola tanda, hacé revisar esa corrección e informá el resto. En el informe listá lo que decidiste por el usuario, sobre todo lo que quedó sin revisar, y qué pasa si te equivocaste. Vencido el plazo, solo cerrá, restaurá e informá.
 
 ## Traspasar
 

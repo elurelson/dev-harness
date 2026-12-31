@@ -163,3 +163,15 @@ El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
 
 - **Lazo.** Sigue leyendo PDF, fotos y escaneados dentro del teléfono. El respaldo cifrado espera a que se pruebe en un teléfono. Todavía no se usa con documentos reales.
 - **Fábrica.** El registro queda como está (DH-21). Todavía no pasa a la rama principal, antes se prueba en otro trabajo. Si se adopta, el detector de cambios en las pruebas se reemplaza por la regla simple.
+
+## DH-24 · Frenos de texto después de la primera noche · 2026-12-31
+
+El usuario respondió «sí, sumá los tres textos y las dos frases» a las propuestas de la Arena sobre la primera noche. Son reglas escritas, sin mecanismo que las haga cumplir. No cambian `factory/` ni la regla de reemplazo del detector (DH-23).
+
+1. **Producto completo.** Antes de entregarlo, otra sesión autorizada lo revisa contra el pedido, incluido lo de riesgo medio. Motivo: los dos errores graves de Lazo estaban en una tarea de riesgo medio que nadie más revisó. Adapta la revisión final de [Superpowers](https://github.com/obra/superpowers).
+2. **Condición de fin.** El mandato dice qué podrá hacer el usuario con cada producto y en qué dispositivo. Eso va antes que mejorar herramientas. Adapta la guía nocturna de [pstack](https://github.com/cursor/plugins/tree/main/pstack).
+3. **Una ronda más.** Endurece DH-22: tras el aviso se continúa una sola vez, mirando solo la corrección y contando juntas las tareas del mismo problema. Adapta [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) y Superpowers.
+4. **Qué bloquea.** Un control obligatorio fallido o un daño que sufriría un usuario real. Lo demás se anota. Límite: algo raro pero serio puede quedar solo anotado. Adapta pstack y Gentle AI.
+5. **Decisiones a la vista.** El informe lista lo que se decidió por el usuario y lo que quedó sin revisar. Adapta Superpowers.
+
+A cambio se recortaron cuatro pasajes repetidos o que el tope vuelve innecesarios. El método pasa de 2.583 a 2.682 palabras, sin cambiar límites. Si en dos entregas la revisión de producto no encuentra nada útil, proponer quitarla. Si se incumple el tope de rondas, evaluar que el programa bloquee. El análisis está en `.devharness/taller/arena-orquestacion/sintesis`, fuera de Git.
