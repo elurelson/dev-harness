@@ -15,7 +15,7 @@ $files = @(
     'method/route.md','method/design.md','method/delivery.md','method/continuity.md','method/record.json',
     'adapters/codex.md','adapters/antigravity.md','adapters/claude.md','adapters/chatgpt.md',
     'skills/dev-harness/SKILL.md','examples/delivery.md','evals/cases.md',
-    'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1'
+    'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1','scripts/records.ps1'
 )
 $links = 0
 foreach ($file in $files) {

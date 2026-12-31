@@ -40,4 +40,12 @@ Informá por separado implementación, verificación, revisión y cierre, sin pr
 
 Cerrá sin pedir otra confirmación cuando el alcance esté completo, la aceptación demostrada, los controles obligatorios en verde, la revisión sin bloqueos, el trabajo protegido, la continuidad actualizada y las validaciones humanas cumplidas. Un control obligatorio fallido impide certificar aunque ya fallara antes. Si no podés certificar, informá lo pendiente y la intervención mínima. Cerrar no autoriza commit, push, publicación, despliegue ni migración.
 
-Al terminar o cortar una implementación, guardá el [registro](record.json) en `.devharness/registros/<id>.json` del proyecto. Creá `.devharness/.gitignore` con `*` para que Git lo ignore. Usá «desconocido» si algo no se puede medir. La aceptación queda «pendiente» hasta que el usuario la exprese. Sin permiso de escritura, devolvelo en la respuesta.
+Al terminar o cortar una implementación, guardá el [registro](record.json) en `.devharness/registros/<id>.json` del proyecto. Creá `.devharness/.gitignore` con `*` para que Git lo ignore. La evidencia que haga falta va en una carpeta `<id>` al lado. Valores admitidos.
+
+- **implementacion.** completa, parcial, interrumpida, sin empezar.
+- **verificacion.** verificada, parcial, fallida, sin verificar.
+- **revision.** propia, independiente, pendiente.
+- **aceptacion.** pendiente, aceptada, rechazada. Queda pendiente hasta que el usuario responda, y su respuesta se cita.
+- **resultado** de una prueba. paso, fallo, sin ejecutar.
+
+Usá «desconocido» si algo no se puede medir, nunca cero. Contá como intervención cada vez que el usuario tuvo que destrabar algo y como corrección cada defecto que señaló. Antes de borrar una copia de trabajo, avisá que hay registros para reunir. Sin permiso de escritura, devolvelo en la respuesta.

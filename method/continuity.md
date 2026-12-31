@@ -14,7 +14,7 @@ Sin objetivo explícito, resumí las iniciativas abiertas y recomendá una. Elig
 
 Actualizá STATUS en los puntos significativos, porque la cuota puede cortarse sin aviso. Conservá objetivo, permisos, base y cambios locales, lo confirmado, lo incierto, hipótesis descartadas, operaciones en curso, recursos, respaldos, comprobaciones pendientes, presupuesto consumido y siguiente paso seguro.
 
-- **STATUS** guarda estado, evidencia y pendientes.
+- **STATUS** guarda estado, evidencia y pendientes. Si hay una lista de tareas, usá Propuesta, Preparada, Autorizada, En ejecución, En verificación, Bloqueada, Completada o Descartada, con identificadores estables. Editar un estado no concede permiso.
 - **DECISIONS** guarda acuerdos con condiciones, motivo, fecha, fuente de aprobación y qué sustituyen.
 - **AGENTS** guarda por dónde empezar, comandos, invariantes y límites.
 

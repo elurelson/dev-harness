@@ -23,6 +23,16 @@ Hay notas para [Codex](adapters/codex.md), [Antigravity](adapters/antigravity.md
 
 Una consulta simple lee solo la primera. Mirá un [ejemplo completo](examples/delivery.md).
 
+## Registro de entregas
+
+Cada implementación deja un JSON corto en `.devharness/registros` del proyecto, fuera de Git. Para reunir los de varios proyectos en `.dev-harness/registros` de tu carpeta de usuario, corré esto.
+
+```powershell
+pwsh -NoProfile -File C:\dev\dev-harness\scripts\records.ps1 C:\ruta\proyecto1 C:\ruta\proyecto2
+```
+
+Hacelo antes de borrar una copia de trabajo. Si un registro tiene un problema, el script lo nombra y no lo da por reunido.
+
 ## Mantenerlo
 
 [Reglas del repositorio](AGENTS.md) · [Estado](docs/STATUS.md) · [Decisiones](docs/DECISIONS.md) · [Garantías](docs/guarantees.md) · [Casos](evals/cases.md) · [Diseño de la fábrica](docs/design/software-factory.md)
