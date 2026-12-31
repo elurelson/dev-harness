@@ -27,6 +27,14 @@ node factory/cli.ts ayuda
 
 `cerrar` exige commit nuevo y árbol limpio, y ejecuta a la vez los verificadores del proyecto y los de la tarea. Repite los controles de mandato, plazo, rama y commit antes y después. La certificación queda pendiente de una revisión independiente de ese mismo commit cuando el riesgo es alto o crítico, o cuando la aceptación o el verificador cambiaron en el camino. Cuentan como verificador los comandos, los archivos versionados que mencionan, los scripts de npm que usan y los archivos que esos scripts mencionan. No se sigue lo que esos archivos importan ni la configuración que una herramienta lee por su cuenta. Una observación permite retomar una tarea completada. El dictamen lo firma una delegación con rol `revisión` de esa tarea y vale solo para el commit que miró. Uno adverso posterior retira la certificación. La certificación no se guarda: cada lectura la deduce de la evidencia. Una tarea admite un solo implementador delegado a la vez. Después de un corte, `retomar` contrasta el registro con Git y el disco, y `tomar` pasa la tarea a la sesión nueva.
 
+## Usarlo en otro proyecto
+
+1. Copiá [examples/backlog.json](../examples/backlog.json) como `docs/backlog.json` del proyecto, escribí las tareas y hacé el commit. `verificar` lleva los comandos que deben pasar siempre. Una tarea puede sumar los suyos.
+2. Copiá [examples/mandato.json](../examples/mandato.json) fuera del proyecto. Completá la cita del usuario, la rama, los objetivos y el fin con zona horaria. `delegacion` vacía significa que no se puede delegar. En `cuotas` va el porcentaje de uso en que se deja de usar cada proveedor.
+3. Corré `abrir`, `sesion` y `siguiente`. El mandato queda sellado, así que la copia ya no hace falta.
+
+El riesgo `alto` o `critico` exige una revisión independiente. Una tarea cuyo objetivo no está en el mandato no se ofrece ni se puede empezar. DevBoard muestra la ejecución sin configurar nada más.
+
 ## Formato de un evento
 
 ```json

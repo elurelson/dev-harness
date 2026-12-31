@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "id": "mi-ejecucion",
+  "objetivo": "Qué tiene que existir al terminar",
+  "autorizacion": "«Cita textual del usuario» y dónde quedó",
+  "fin": "2027-01-15T18:00:00-03:00",
+  "margenCierreMin": 30,
+  "proyectos": {
+    "mi-proyecto": { "ruta": "C:/ruta/al/proyecto", "rama": "develop" }
+  },
+  "objetivos": [
+    { "id": "primera-entrega", "titulo": "Resultado que el usuario puede usar", "proyecto": "mi-proyecto" }
+  ],
+  "delegacion": [],
+  "limites": { "intentos": 3, "minutosVerificador": 10 },
+  "cuotas": {}
+}

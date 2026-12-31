@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "verificar": ["npm test --silent"],
+  "tareas": [
+    {
+      "id": "primera-tarea",
+      "titulo": "Resultado observable y chico",
+      "objetivo": "primera-entrega",
+      "riesgo": "medio",
+      "aceptacion": "Qué se ve cuando está bien, escrito antes de empezar."
+    },
+    {
+      "id": "segunda-tarea",
+      "titulo": "Lo que se apoya en la primera",
+      "objetivo": "primera-entrega",
+      "riesgo": "alto",
+      "depende": ["primera-tarea"],
+      "verificar": ["node ensayo/caso-dificil.mjs"],
+      "aceptacion": "Incluye qué no debe pasar."
+    }
+  ]
+}

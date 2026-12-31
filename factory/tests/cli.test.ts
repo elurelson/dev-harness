@@ -72,3 +72,24 @@ test("el informe conserva lo escrito a mano y no toca un archivo con marcas rota
   assert.throws(() => actualizarInforme("<!-- registro:inicio --> sin final", f.ver(c)), /incompletas/);
   assert.ok(readFileSync(join(c.carpeta, "mandato.json"), "utf8"));
 });
+
+test("las plantillas alcanzan para abrir una ejecución en un proyecto nuevo y certificar", (t) => {
+  const base = temporal(t);
+  const plantilla = (n: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../examples", n), "utf8"));
+  const ruta = proyecto(base, "nuevo", []);
+  // Solo cambia lo que cambiaría una persona: la ruta, la rama, el plazo y el comando de su proyecto.
+  writeFileSync(join(ruta, "docs/backlog.json"), JSON.stringify({ ...plantilla("backlog.json"), verificar: ["node verificar.mjs"] }));
+  confirmar(ruta, "inicial-2");
+  writeFileSync(join(base, "mandato.json"), JSON.stringify({ ...plantilla("mandato.json"), fin: enHoras(2), proyectos: { "mi-proyecto": { ruta, rama: "trabajo" } } }));
+  const comun = ["--ejecucion", join(base, "registro"), "--sesion", "s-1"];
+  const bien = (...a: string[]): string => { const r = cli(...a, ...comun); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+  bien("abrir", "--mandato", join(base, "mandato.json"));
+  bien("sesion", "--modelo", "m", "--esfuerzo", "e", "--rol", "dirección", "--herramienta", "ensayo");
+  const antes = bien("siguiente");
+  assert.match(antes, /LISTA: mi-proyecto\/primera-tarea/);
+  assert.doesNotMatch(antes, /segunda-tarea/);
+  bien("empezar", "--proyecto", "mi-proyecto", "--tarea", "primera-tarea");
+  confirmar(ruta, "bien");
+  assert.match(bien("cerrar", "--proyecto", "mi-proyecto", "--tarea", "primera-tarea"), /certificada/);
+  assert.match(bien("siguiente"), /LISTA: mi-proyecto\/segunda-tarea/);
+});

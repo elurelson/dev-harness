@@ -15,7 +15,7 @@ $files = @(
     'docs/archive/origins.md','docs/archive/selection.md','docs/archive/cases-v0.2.md','docs/archive/status-v0.2.md',
     'method/route.md','method/design.md','method/delivery.md','method/continuity.md','method/record.json',
     'adapters/codex.md','adapters/antigravity.md','adapters/claude.md','adapters/chatgpt.md',
-    'skills/dev-harness/SKILL.md','examples/delivery.md','evals/cases.md',
+    'skills/dev-harness/SKILL.md','examples/delivery.md','examples/mandato.json','examples/backlog.json','evals/cases.md',
     'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1','scripts/records.ps1',
     'docs/registro.md','docs/backlog.json',
     'factory/package.json','factory/tsconfig.json','factory/cli.ts','factory/factory.ts','factory/events.ts','factory/mandate.ts',
