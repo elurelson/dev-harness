@@ -96,7 +96,8 @@ async function principal(): Promise<void> {
       listo(`Quedan ${Math.max(0, minutos)} minutos`);
       const abiertas = f.reconciliar(c, v);
       for (const s of abiertas) listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
-      for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]`);
+      for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]${t.antecedente ? ` · ${t.antecedente}` : ""}`);
+      for (const r of f.revisionesHeredadas(v)) listo(`SIN REVISAR: ${r}`);
       break;
     }
     case "retomar": { const v = f.ver(c); listo(JSON.stringify({ problemas: [...v.problemas, ...(await f.auditar(c, v))], abiertas: f.reconciliar(c, v) }, null, 2)); break; }

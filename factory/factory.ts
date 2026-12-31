@@ -1,10 +1,11 @@
 /** Operaciones de la fábrica. Registran, comprueban permisos, plazo y evidencia. El criterio queda en quien dirige. */
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, cambioLaVara, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
-import { arbolDe, cabeza, commitsDesde, desciende, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { arbolDe, cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { historia, type Historia, type Previa } from "./history.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
@@ -12,7 +13,7 @@ import { calcular, certificar, claveTarea, type Estado, type TareaViva } from ".
 import { huellaArchivo, verificar, type Verificacion } from "./verify.ts";
 
 export type Contexto = { carpeta: string; sesion: string; arnes: string; reloj: () => Date };
-export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; problemas: Problema[] };
+export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; historia: Historia; problemas: Problema[] };
 type Hecho = Omit<Nuevo, "ejecucion" | "sesion" | "arnes">;
 
 const eventosDe = (c: Contexto): string => join(c.carpeta, "eventos");
@@ -20,11 +21,6 @@ const lleno = (v: string | undefined): v is string => v !== undefined && v.trim(
 function exigirTexto(v: string | undefined, nombre: string): string {
   if (!lleno(v)) throw new Error(`Falta ${nombre}`);
   return v;
-}
-/** Ruta física, para que mayúsculas, uniones y enlaces no hagan pasar una carpeta por otra. */
-function fisica(ruta: string): string {
-  const real = existsSync(ruta) ? realpathSync.native(ruta) : resolve(ruta);
-  return process.platform === "win32" ? real.toLowerCase() : real;
 }
 
 export function abrir(c: Contexto, texto: string): Evento {
@@ -60,7 +56,8 @@ export function ver(c: Contexto): Vista {
   const estado = calcular(eventos);
   if (!estado.abierta) throw new Error("La ejecución no está abierta");
   if (estado.abierta.datos["sello"] !== sellar(texto)) throw new Error("El mandato cambió después de abrir. No se puede seguir con esta ejecución");
-  return { mandato, estado, eventos, problemas: [...problemas, ...estado.problemas] };
+  const h = historia(c.carpeta, mandato, c.reloj());
+  return { mandato, estado, eventos, historia: h, problemas: [...problemas, ...estado.problemas, ...h.problemas] };
 }
 
 const ultimaFecha = (v: Vista): number => v.eventos.reduce((m, e) => Math.max(m, Date.parse(e.ts)), 0);
@@ -128,7 +125,20 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
   if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
   return elegida;
 }
+/** Terminada en otra ejecución, sin una observación pendiente y con su commit en la historia de esta carpeta. */
+function hechaAntes(v: Vista, clave: string, carpeta: string): Previa | null {
+  const p = v.historia.previas.get(clave);
+  return p?.tarea.estado === "completada" && !p.observada && desciende(carpeta, p.tarea.commit!, "HEAD") ? p : null;
+}
+const cumplida = (v: Vista, clave: string, carpeta: string): boolean => {
+  const propia = v.estado.tareas.get(clave);
+  return propia ? propia.estado === "completada" : hechaAntes(v, clave, carpeta) !== null;
+};
+
 function exigirLibre(v: Vista, carpeta: string, clave: string): void {
+  for (const o of v.historia.ocupadas) {
+    if (fisica(o.tarea.ruta) === fisica(carpeta)) throw new Error(`${carpeta} ya tiene un escritor: ${o.tarea.tarea}, en la ejecución ${o.ejecucion}`);
+  }
   for (const [otra, t] of v.estado.tareas) {
     if (otra !== clave && t.estado === "en curso" && fisica(t.ruta) === fisica(carpeta)) throw new Error(`${carpeta} ya tiene un escritor: ${t.tarea}, sesión ${t.sesion}`);
   }
@@ -147,8 +157,10 @@ export function empezar(c: Contexto, proyecto: string, id: string, ruta?: string
     const { tarea, backlog } = definicion(v, carpeta, proyecto, id);
     const previa = v.estado.tareas.get(claveTarea(proyecto, id));
     if (previa) throw new Error(`${id} ya está ${previa.estado}. Usá tomar`);
+    const previaAjena = v.historia.previas.get(claveTarea(proyecto, id));
+    if (hechaAntes(v, claveTarea(proyecto, id), carpeta)) throw new Error(`${id} ya se completó en la ejecución ${previaAjena!.ejecucion}. Creá otra tarea para cambiarla`);
     for (const necesaria of tarea.depende) {
-      if (v.estado.tareas.get(claveTarea(proyecto, necesaria))?.estado !== "completada") throw new Error(`${id} depende de ${necesaria}`);
+      if (!cumplida(v, claveTarea(proyecto, necesaria), carpeta)) throw new Error(`${id} depende de ${necesaria}`);
     }
     exigirLibre(v, carpeta, claveTarea(proyecto, id));
     const sucios = pendientes(carpeta);
@@ -156,7 +168,7 @@ export function empezar(c: Contexto, proyecto: string, id: string, ruta?: string
     const base = cabeza(carpeta);
     return {
       tipo: "tarea.empezada", proyecto, tarea: id, commit: base,
-      datos: { titulo: tarea.titulo, objetivo: tarea.objetivo, riesgo: tarea.riesgo, aceptacion: tarea.aceptacion, ruta: carpeta, base, definicion: huellaTarea(tarea, backlog) },
+      datos: { titulo: tarea.titulo, objetivo: tarea.objetivo, riesgo: tarea.riesgo, aceptacion: tarea.aceptacion, ruta: carpeta, base, definicion: huellaTarea(tarea, backlog), ...(previaAjena ? { antecedente: resumen(previaAjena) } : {}) },
     };
   });
 }
@@ -353,20 +365,30 @@ export function medir(c: Contexto, cache = join(homedir(), ".t3", "caches")): Cu
   return cuotas;
 }
 
-export type Candidata = Tarea & { proyecto: string };
+/** Cómo quedó una tarea en otra ejecución, para quien la continúa. */
+function resumen({ ejecucion, tarea: t, observada }: Previa): string {
+  return `${observada ? "observada" : t.estado} en ${ejecucion}${t.commit ? `, commit ${t.commit.slice(0, 7)}` : ""}${t.motivo ? `. ${t.motivo}` : ""}`;
+}
+export type Candidata = Tarea & { proyecto: string; antecedente: string | null };
 /** Sigue el orden de los objetivos del mandato y, dentro de cada uno, el del backlog. */
 export function candidatas(v: Vista): Candidata[] {
   const lista: Candidata[] = [];
   for (const [proyecto, p] of Object.entries(v.mandato.proyectos)) {
     for (const t of leerBacklog(p.ruta, proyecto)?.tareas ?? []) {
-      if (v.estado.tareas.has(claveTarea(proyecto, t.id))) continue;
+      const clave = claveTarea(proyecto, t.id);
+      if (v.estado.tareas.has(clave) || hechaAntes(v, clave, p.ruta)) continue;
       if (!v.mandato.objetivos.some((o) => o.id === t.objetivo && o.proyecto === proyecto)) continue;
-      if (t.depende.every((d) => v.estado.tareas.get(claveTarea(proyecto, d))?.estado === "completada")) lista.push({ ...t, proyecto });
+      const previa = v.historia.previas.get(clave);
+      if (t.depende.every((d) => cumplida(v, claveTarea(proyecto, d), p.ruta))) lista.push({ ...t, proyecto, antecedente: previa ? resumen(previa) : null });
     }
   }
   const orden = new Map(v.mandato.objetivos.map((o, i) => [o.id, i]));
   return lista.sort((a, b) => (orden.get(a.objetivo) ?? 0) - (orden.get(b.objetivo) ?? 0));
 }
+
+/** Lo terminado en otras ejecuciones que nadie revisó. No se pierde por empezar otra noche. */
+export const revisionesHeredadas = (v: Vista): string[] => [...v.historia.previas]
+  .filter(([clave, p]) => !v.estado.tareas.has(clave) && p.tarea.certificacion === "pendiente de revisión").map(([clave, p]) => `${clave} · ${resumen(p)}`);
 
 export type Situacion = { tarea: string; proyecto: string; estado: string; sesion: string; ruta: string; minutosSinRegistro: number; commits: string[]; sinCommit: string[]; aviso: string | null };
 /** Contrasta el registro con Git y el disco antes de repetir una operación interrumpida. */

@@ -1,4 +1,12 @@
 import { spawnSync } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
+
+/** Ruta física, para que mayúsculas, uniones y enlaces no hagan pasar una carpeta por otra. */
+export function fisica(ruta: string): string {
+  const real = existsSync(ruta) ? realpathSync.native(ruta) : resolve(ruta);
+  return process.platform === "win32" ? real.toLowerCase() : real;
+}
 
 export function git(ruta: string, ...argumentos: string[]): string {
   const r = spawnSync("git", ["-C", ruta, ...argumentos], { encoding: "utf8", windowsHide: true });
