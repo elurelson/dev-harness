@@ -7,8 +7,8 @@ import { analizarMandato, sellar, type Mandato } from "./mandate.ts";
 import { calcular, claveTarea, contrastar, type TareaViva } from "./state.ts";
 import { salidaIntacta } from "./verify.ts";
 
-/** Un corte a mitad de una línea no quita nada: ese hecho no llegó a registrarse. Un hueco o una contradicción, sí. */
-export const incompleto = (problemas: readonly Problema[]): boolean => problemas.some((p) => !/^línea (final truncada|ilegible)/.test(p.motivo));
+/** Una línea a medias no quita nada: ese hecho no llegó a registrarse. Un hueco, una línea ilegible o una contradicción, sí. */
+export const incompleto = (problemas: readonly Problema[]): boolean => problemas.some((p) => !/^línea truncada/.test(p.motivo));
 
 export type Previa = { ejecucion: string; tarea: TareaViva; /** Al registro le faltan líneas o se contradice. No alcanza para dar algo por hecho. */ danada: boolean };
 export type Historia = {

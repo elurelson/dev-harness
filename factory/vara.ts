@@ -58,26 +58,30 @@ function leerPaquetes(arbol: Arbol): Paquetes {
 const pegar = (a: string, b: string): string => { const r = posix.join(a, b).replace(/\/$/, ""); return r === "." ? "" : r; };
 
 /** Programas que corren scripts de package.json. */
-const CORREDOR = /(^|[^\w-])(npm(-cli)?|pnpm|yarn|bun|npm-run-all2?|run-[sp]|concurrently|turbo|lerna|nx|wsrun|ultra|rush|nr)(?![\w-])/i;
+const CORREDOR = /(^|[^\w-])(npm(-cli)?|pnpm|yarn|bun|npm-run-all2?|run-[sp]|concurrently|turbo|lerna|nx|wsrun|ultra|rush|nr|deno|wireit|lage|moon|nps)(?![\w-])/i;
 const NODO = /(^|[^\w-])node(\.exe)?(?![\w-]).*\s--run\b/i;
-/** Sin variables, comodines ni barras de Windows: lo que se lee es lo que corre. */
+/** Una variable o una orden dentro de otra pueden terminar en cualquier cosa. */
+const VARIABLE = /\$[\w{(]|%\w+%|!\w+!|`/;
+/** Las comillas y los escapes no cambian qué se corre, así que tampoco lo esconden. */
+const corre = (texto: string): boolean => [texto, texto.replace(/["'^\\]/g, "")].some((t) => CORREDOR.test(t) || NODO.test(t));
+/** Sin comillas, variables, comodines ni barras de Windows: lo que se lee es lo que corre. */
 const SIMPLE = /^[\w@.:/=-]+$/;
 
-/** Lo que un npm le pasa a los que corre adentro: la carpeta de `--prefix`, que ya no cambia con «cd», y `--ignore-scripts`. */
-type Herencia = { prefijo: string | null; ignora: boolean };
-type Orden = { script: string; carpeta: string; /** La carpeta es esa, sin buscar hacia arriba. */ fija: boolean; vecinos: boolean; reenvia: boolean; herencia: Herencia };
+/** Lo que un npm le pasa a los que corre adentro. Con `--prefix`, a qué paquete van depende de la versión y no se adivina. */
+type Herencia = { prefijo: boolean; ignora: boolean };
+type Orden = { script: string; carpeta: string; /** La carpeta es esa, sin buscar hacia arriba. */ fija: boolean; vecinos: boolean; herencia: Herencia };
 
 /** El script de un comando simple, o null si no se puede asegurar cuál es. */
 function simple(palabras: readonly string[], carpeta: string, herencia: Herencia): Orden | null {
-  const fin = palabras.indexOf("--"), reenvia = fin >= 0 && fin < palabras.length - 1;
-  const [programa, ...resto] = fin < 0 ? palabras : palabras.slice(0, fin);
-  if (!resto.every((p) => SIMPLE.test(p))) return null;
+  // Lo que sigue a «--» llega al script y puede cambiar qué corre. Un «--» solo y al final no agrega nada.
+  const [programa, ...resto] = palabras.at(-1) === "--" ? palabras.slice(0, -1) : palabras;
+  if (resto.includes("--") || !resto.every((p) => SIMPLE.test(p))) return null;
   if (programa === "node") {
     const script = resto.length === 1 ? /^--run=(.+)$/.exec(resto[0]!)?.[1] : resto.length === 2 && resto[0] === "--run" ? resto[1] : undefined;
-    return script ? { script, carpeta, fija: false, vecinos: false, reenvia, herencia } : null;
+    return script ? { script, carpeta, fija: false, vecinos: false, herencia } : null;
   }
-  if (programa !== "npm") return null;
-  let { prefijo, ignora } = herencia;
+  if (programa !== "npm" || herencia.prefijo) return null;
+  let prefijo: string | null = null, { ignora } = herencia;
   const sueltas: string[] = [];
   for (let i = 0; i < resto.length; i++) {
     const p = resto[i]!, pedido = /^--prefix=(.+)$/.exec(p)?.[1] ?? (p === "--prefix" || p === "-C" ? resto[++i] : undefined);
@@ -88,7 +92,7 @@ function simple(palabras: readonly string[], carpeta: string, herencia: Herencia
   }
   const [orden, nombre] = sueltas;
   const script = sueltas.length === 1 && /^(test|t|tst)$/.test(orden!) ? "test" : sueltas.length === 2 && /^(run|run-script)$/.test(orden!) ? nombre : undefined;
-  return script ? { script, carpeta: prefijo ?? carpeta, fija: prefijo !== null, vecinos: !ignora, reenvia, herencia: { prefijo, ignora } } : null;
+  return script ? { script, carpeta: prefijo ?? carpeta, fija: prefijo !== null, vecinos: !ignora, herencia: { prefijo: prefijo !== null, ignora } } : null;
 }
 
 /** Qué scripts corre un comando y en qué paquete, siguiendo a los que llaman a otros. */
@@ -102,13 +106,17 @@ class Plan {
   readonly #vistos = new Set<string>();
   constructor(arbol: Arbol, comandos: readonly string[]) {
     this.paquetes = leerPaquetes(arbol);
-    for (const c of comandos) this.#seguir(c, "", { prefijo: null, ignora: false });
+    for (const c of comandos) this.#seguir(c, "", { prefijo: false, ignora: false });
+    // Un archivo de órdenes que se nombra puede correr scripts. No se interpreta: alcanza con que los mencione.
+    const ordenes = [...arbol.huellas.keys()].filter((a) => /\.(ps1|sh|bash|cmd|bat)$/i.test(a) && this.textos.some((t) => menciona(t, a)));
+    if (ordenes.some((a) => corre(arbol.leer(a)))) this.todo = true;
     if (this.todo) for (const p of this.paquetes.values()) this.textos.push(...Object.values(p.scripts).map(String));
   }
 
   #seguir(texto: string, inicial: string, herencia: Herencia): void {
     this.textos.push(texto);
-    if (!CORREDOR.test(texto) && !NODO.test(texto)) return;
+    if (VARIABLE.test(texto)) this.todo = true;
+    if (!corre(texto)) return;
     // Una carpeta nueva solo es segura si todo va en fila. Con alternativas, grupos o segundo plano podría no regir.
     const enFila = !/[|;()\n]|(^|[^&])&([^&]|$)/.test(texto);
     let carpeta = inicial;
@@ -117,7 +125,7 @@ class Plan {
       if (/^(cd|chdir|sl|pushd|popd|set-location|push-location|pop-location)$/i.test(palabras[0]!)) {
         if (!enFila || palabras.length !== 2 || !/^[\w@.][\w@./-]*$/.test(palabras[1]!)) { this.todo = true; return; }
         carpeta = pegar(carpeta, palabras[1]!);
-      } else if (CORREDOR.test(tramo) || NODO.test(tramo)) {
+      } else if (corre(tramo)) {
         const o = simple(palabras, carpeta, herencia);
         const p = o && (o.fija ? this.paquetes.get(o.carpeta.toLowerCase()) : this.#cercano(o.carpeta));
         if (!p) { this.todo = true; return; }
@@ -133,11 +141,9 @@ class Plan {
       if (p || !actual) return p ?? null;
     }
   }
-  #usar(p: Paquete, { script: nombre, vecinos, reenvia, herencia }: Orden): void {
+  #usar(p: Paquete, { script: nombre, vecinos, herencia }: Orden): void {
     for (const paso of vecinos ? [`pre${nombre}`, nombre, `post${nombre}`] : [nombre]) {
       const clave = `${p.carpeta} ${paso}`;
-      // Lo que sigue a «--» llega al script. Si ese script corre otros, puede cambiar cuáles.
-      if (reenvia && paso === nombre && [CORREDOR, NODO].some((r) => r.test(String(p.scripts[paso] ?? "")))) this.todo = true;
       const visita = JSON.stringify([clave, herencia]);
       if (this.#vistos.has(visita)) continue;
       this.#vistos.add(visita);

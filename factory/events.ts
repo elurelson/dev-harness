@@ -91,6 +91,9 @@ export function ahoraIso(fecha: Date): string {
   return `${local}${signo}${dos(minutos / 60)}:${dos(minutos % 60)}`;
 }
 
+/** Lo que se agrega a una línea que quedó a medias antes de seguir en la próxima. */
+const CORTE = " #cortada";
+
 function leerArchivo(ruta: string, nombre: string): Lectura {
   const eventos: Evento[] = [];
   const problemas: Problema[] = [];
@@ -101,10 +104,9 @@ function leerArchivo(ruta: string, nombre: string): Lectura {
     try {
       valor = JSON.parse(linea);
     } catch {
-      // Una última línea a medias es un corte durante la escritura. El hecho no llegó a registrarse.
-      // En el medio, un hueco en la numeración dice si además se perdió un hecho. Entera y al final, sin nada que la siga, se perdió seguro.
-      const sigue = lineas.slice(i + 1).some((l) => l.trim());
-      problemas.push({ archivo: nombre, linea: i + 1, motivo: i === lineas.length - 1 ? "línea final truncada por un corte" : sigue ? "línea ilegible" : "línea final ilegible" });
+      // Una línea a medias es un corte durante la escritura y el hecho no llegó a registrarse. Quien sigue escribiendo la deja marcada.
+      // Cualquier otra que no se lee era un hecho y se perdió.
+      problemas.push({ archivo: nombre, linea: i + 1, motivo: i === lineas.length - 1 || linea.endsWith(CORTE) ? "línea truncada por un corte" : "línea ilegible" });
       return;
     }
     const motivo = revisar(valor);
@@ -159,7 +161,7 @@ function escribir(carpeta: string, nuevo: Nuevo, reloj: Date, posteriorA: number
   let separador = "";
   let minimo = posteriorA;
   if (existsSync(ruta)) {
-    const previos = leerArchivo(ruta, ruta).eventos;
+    const { eventos: previos, problemas } = leerArchivo(ruta, ruta);
     n = Math.max(0, ...previos.map((e) => e.n)) + 1;
     minimo = Math.max(minimo, ...previos.map((e) => Date.parse(e.ts)));
     const largo = statSync(ruta).size;
@@ -169,7 +171,7 @@ function escribir(carpeta: string, nuevo: Nuevo, reloj: Date, posteriorA: number
       readSync(fd, ultimo, 0, 1, largo - 1);
       closeSync(fd);
       // Tras un corte a mitad de línea, empezar en una línea nueva para no contaminar el hecho siguiente.
-      if (ultimo.toString() !== "\n") separador = "\n";
+      if (ultimo.toString() !== "\n") separador = `${problemas.at(-1)?.motivo.startsWith("línea truncada") ? CORTE : ""}\n`;
     }
   }
   const atrasado = reloj.getTime() <= minimo;

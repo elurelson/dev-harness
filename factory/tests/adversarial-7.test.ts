@@ -58,12 +58,21 @@ test("un npm anidado recibe los argumentos, la carpeta y las opciones del de afu
   const S = { "": { scripts: { check: "npm test", sube: "cd otro && npm test", suelto: "vitest run", test: "npm run unit", unit: "node u.mjs" } }, "app/": { scripts: { check: "npm test", sube: "cd ../otro && npm test", test: "node a.mjs" } }, "otro/": { scripts: { test: "node o.mjs" } } } satisfies Record<string, P>;
   const cambia = (comando: string, carpeta: keyof typeof S, script: string): boolean => nota(comando, { [carpeta]: { scripts: { ...S[carpeta].scripts, [script]: "node -e 0" } } }, S);
   for (const comando of ["npm run check -- --prefix app", "node --run check -- --prefix app", "npm run check -- --workspaces"]) assert.equal(cambia(comando, "app/", "test"), true, comando);
-  assert.equal(cambia("npm run suelto -- --reporter=dot", "app/", "test"), false, "vitest no corre otro script");
-  // Con --prefix, un «cd» dentro del script no cambia de paquete. Sin él, sí.
-  assert.deepEqual([cambia("npm --prefix app run sube", "app/", "test"), cambia("npm --prefix app run sube", "otro/", "test")], [true, false]);
+  // Los argumentos pueden convertir a cualquier programa en otro: «node» con «--run unit» corre un script.
+  const reenvia = { "": { scripts: { test: "node", unit: "node u.mjs", comillas: 'node "--run" unit', partida: "node --r\"un\" unit", variable: "node $MODO unit" } } } satisfies Record<string, P>;
+  for (const comando of ["npm test -- --run unit", 'node "--run" unit', "node '--run' unit", "npm run comillas", "npm run partida", "npm run variable"]) assert.equal(nota(comando, { "": { scripts: { ...reenvia[""].scripts, unit: "node -e 0" } } }, reenvia), true, comando);
+  // Con --prefix, a qué paquete va el npm de adentro depende de la versión y del «cd». Cuentan los dos.
+  for (const comando of ["npm --prefix app run sube", "npm --prefix=app run sube", "npm -C app run sube"]) assert.deepEqual([cambia(comando, "app/", "test"), cambia(comando, "otro/", "test")], [true, true], comando);
+  assert.equal(cambia("npm --prefix app test", "otro/", "test"), false, "sin otro npm adentro se sigue exacto");
   assert.deepEqual([cambia("cd app && npm run sube", "app/", "test"), cambia("cd app && npm run sube", "otro/", "test")], [false, true]);
   // --ignore-scripts también vale para el de adentro, salvo que otro comando lo corra sin esa opción.
   assert.deepEqual(["npm test --ignore-scripts", "npm test", "npm test --ignore-scripts && npm test", "node --run test"].map((c) => cambia(c, "", "preunit")), [false, true, true, true]);
+});
+
+test("un archivo de órdenes que corre npm hace contar los scripts", () => {
+  const con = (orden: string, script: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: script } }), "scripts/probar.ps1": orden });
+  const cambia = (orden: string): boolean => cambioLaVara(["pwsh -NoProfile -File scripts/probar.ps1"], con(orden, "vitest run"), con(orden, "node -e 0"));
+  assert.deepEqual([cambia("npm test\nexit $LASTEXITCODE"), cambia("node --test")], [true, false]);
 });
 
 test("rutas equivalentes nombran el mismo archivo", () => {
@@ -194,6 +203,11 @@ test("a un registro con huecos no se le cree en ninguna ejecución, y a uno cort
   f.registrar(a, "hito", { texto: "sigue" });
   assert.equal(f.ver(a).problemas.length, 1);
   assert.deepEqual([a, b].map(sigue), [true, true]);
+  // Un hecho entero que después no se lee se perdió, aunque la sesión siga escribiendo.
+  writeFileSync(archivo, `${sano}{"v":1,"id":\n`);
+  assert.deepEqual([a, b].map(sigue), [false, false]);
+  f.registrar(a, "hito", { texto: "sigue" });
+  assert.deepEqual([a, b].map(sigue), [false, false], "seguir escribiendo no lo repara");
   // Una línea perdida deja un hueco. Tampoco vale para quien la escribió, y se puede volver a trabajar.
   writeFileSync(archivo, sano.split("\n").filter((l) => !l.includes("sesion.iniciada")).join("\n"));
   f.iniciarSesion({ ...a, sesion: "otra-1" }, DIRECTOR);
