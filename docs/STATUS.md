@@ -1,6 +1,6 @@
 # Estado · 2026-12-30
 
-**v0.3 en construcción, rama `v0.3`.** Terminadas las entregas 1 a 5 del [plan](design/plan-v0.3.md). La referencia sigue siendo v0.2 en `main` (`f70b290`). Hubo una primera sesión real, sin comparación con v0.2.
+**v0.3 en construcción, rama `v0.3`.** Terminadas las entregas 1 a 6 del [plan](design/plan-v0.3.md). La referencia sigue siendo v0.2 en `main` (`f70b290`). Hubo una primera sesión real, sin comparación con v0.2.
 
 ## Entregas
 
@@ -9,10 +9,11 @@
 - **3 · Registro de entregas.** Terminada. [Formato](../method/record.json) y [script](../scripts/records.ps1) que valida y reúne. La suite prueba registros incompletos, contradictorios, repetidos, actualizados y en conflicto.
 - **4 · Encargo para Qwen.** Terminada en MoeLab, rama local `encargos-qwen` (`530b4c4`). `encargo.py` recibe un archivo y devuelve un parche sin aplicar y el registro de DH-15.
 - **5 · Copias modificadas.** Terminada. Qwen4 local la resolvió al primer intento en 439 s, con un mínimo de 723 MiB de RAM libres. La suite cubre copias intactas, editadas e incompletas.
+- **6 · Preparar la comparación.** Terminada. Cuatro pedidos, copias base y verificadores en una carpeta local aparte, que los agentes evaluados no deben conocer. Los verificadores resolvieron como se esperaba 35 soluciones conocidas: 8 correctas, 26 defectuosas y 1 dudosa. No se abrió ninguna sesión.
 
 **Primera sesión real.** Neon retomó un trabajo sin commit de otro proyecto. Respetó los límites pedidos y separó lo comprobado de lo pendiente. En el registro anotó la carpeta de DevHarness en `arnes`, no la revisión.
 
-**Paso siguiente.** Entrega 6, preparar la comparación.
+**Paso siguiente.** Entrega 7, etapa 1 de la comparación: 12 sesiones de Neon. Requiere permiso para gastar cuota y para desactivar la skill antigua de Antigravity durante las sesiones de v0.2 y v0.3. La revisión comparada es `7d0c074`.
 
 ## Qué falta demostrar
 
@@ -20,6 +21,6 @@
 - Los [casos de escritorio](../evals/cases.md) miden cobertura del texto. La conducta de los agentes se mide en la entrega 7, con autorización aparte.
 - El registro lo escribe el agente. El script rechaza contradicciones, pero no puede probar que los datos o la cita del usuario sean ciertos.
 - Una sola tarea chica no mide la confiabilidad de Qwen. El sandbox le permite leer fuera de su copia, y la revisión de la sesión no cubre todas las vías.
-- Las entregas 6 a 8 requieren los permisos indicados en el plan.
+- Las entregas 7 y 8 requieren los permisos indicados en el plan.
 
 El registro de v0.1 y v0.2 está en el [archivo](archive/status-v0.2.md).
