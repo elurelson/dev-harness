@@ -2,14 +2,19 @@
 import type { Evento, Problema } from "./events.ts";
 
 export type EstadoTarea = "en curso" | "pausada" | "bloqueada" | "completada";
+/** Un cierre con su verificación. Queda aunque después se retome la tarea. */
+export type Cierre = { commit: string; aceptacion: string; verificar: string[] | null; evidencia: Salida[]; exigeRevision: boolean; intacto: boolean };
 export type Salida = { salida: string; sha256: string };
 export type TareaViva = {
   proyecto: string; tarea: string; titulo: string; objetivo: string; riesgo: string; aceptacion: string;
   estado: EstadoTarea; sesion: string; ruta: string; base: string; definicion: string;
-  empezada: string; actualizada: string; /** Último cierre y última observación independiente. */ cerrada: string | null; observada: string | null; commit: string | null; motivo: string | null;
+  empezada: string; actualizada: string; commit: string | null; motivo: string | null;
   fallos: number; verificada: string | null;
   /** Último dictamen independiente de cada commit. */
   dictamenes: Map<string, boolean>;
+  /** Cuándo se dictó cada uno, para ordenarlos entre ejecuciones. */
+  dictados: Map<string, string>;
+  cierres: Cierre[];
   exigeRevision: boolean;
   escritores: string[];
   /** Verificadores propios de la tarea. Null si el registro es anterior a guardarlos. */
@@ -45,8 +50,8 @@ export function calcular(eventos: readonly Evento[]): Estado {
         estado.tareas.set(clave, {
           proyecto: e.proyecto!, tarea: e.tarea!, titulo: texto(d["titulo"], e.tarea!), objetivo: texto(d["objetivo"]),
           riesgo: texto(d["riesgo"]), aceptacion: texto(d["aceptacion"]), estado: "en curso", sesion: e.sesion, ruta: texto(d["ruta"]),
-          base: texto(d["base"]), definicion: texto(d["definicion"]), empezada: e.ts, actualizada: e.ts, cerrada: null, observada: null, commit: null, motivo: null,
-          fallos: 0, verificada: null, dictamenes: new Map(), exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], verificar: lista(d["verificar"]), evidencia: [], certificacion: null, aceptada: false,
+          base: texto(d["base"]), definicion: texto(d["definicion"]), empezada: e.ts, actualizada: e.ts, commit: null, motivo: null,
+          fallos: 0, verificada: null, dictamenes: new Map(), dictados: new Map(), cierres: [], exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], verificar: lista(d["verificar"]), evidencia: [], certificacion: null, aceptada: false,
         });
         continue;
       }
@@ -60,25 +65,28 @@ export function calcular(eventos: readonly Evento[]): Estado {
           // Quien cambia la vara con la que se mide necesita otra mirada.
           if (d["definicionCambiada"] !== undefined) previa.exigeRevision = true;
           break;
-        case "tarea.revisada":
-          if (estado.delegaciones.get(texto(d["delegacion"]))?.rol !== "revisión") {
-            estado.problemas.push({ archivo: `${e.sesion}.jsonl`, linea: e.n, motivo: `dictamen de ${e.tarea} sin una delegación de revisión registrada` });
+        case "tarea.revisada": {
+          const revisor = estado.delegaciones.get(texto(d["delegacion"]));
+          if (revisor?.rol !== "revisión" || revisor.proyecto !== e.proyecto || revisor.tarea !== e.tarea) {
+            estado.problemas.push({ archivo: `${e.sesion}.jsonl`, linea: e.n, motivo: `dictamen de ${e.tarea} sin una delegación de revisión registrada para ella` });
             // Una aprobación sin respaldo no vale. Una observación sí frena: olvidarla sería peor.
             if (d["resultado"] === "aprobada") break;
           }
           previa.dictamenes.set(e.commit ?? "", d["resultado"] === "aprobada");
-          if (d["resultado"] !== "aprobada") previa.observada = e.ts;
+          previa.dictados.set(e.commit ?? "", e.ts);
           break;
+        }
         case "tarea.completada":
           // El registro no se cree a sí mismo: sin verificación aprobada de ese commit no hay cierre.
           if (!e.commit || previa.estado !== "en curso" || previa.verificada !== e.commit || e.commit === previa.base) {
             estado.problemas.push({ archivo: `${e.sesion}.jsonl`, linea: e.n, motivo: `cierre de ${e.tarea} sin una verificación aprobada de ese commit` });
             break;
           }
-          previa.estado = "completada"; previa.cerrada = e.ts; previa.commit = e.commit ?? null; previa.motivo = null;
+          previa.estado = "completada"; previa.commit = e.commit ?? null; previa.motivo = null;
           previa.exigeRevision ||= sensible(d["riesgo"]);
           // Lo que se pidió puede haber cambiado en el camino, con motivo. Vale lo que regía al cerrar.
           previa.aceptacion = texto(d["aceptacion"], previa.aceptacion); previa.verificar = lista(d["verificar"]) ?? previa.verificar;
+          previa.cierres.push({ commit: e.commit, aceptacion: previa.aceptacion, verificar: previa.verificar, evidencia: previa.evidencia, exigeRevision: previa.exigeRevision, intacto: true });
           break;
         case "tarea.bloqueada": previa.estado = "bloqueada"; previa.motivo = texto(d["motivo"]); break;
         case "tarea.pausada": previa.estado = "pausada"; previa.motivo = texto(d["motivo"]); break;
@@ -116,7 +124,10 @@ export function calcular(eventos: readonly Evento[]): Estado {
 
 /** Sin la salida que lo demuestra, o si alguien la cambió, un cierre deja de estar certificado. */
 export function contrastar(estado: Estado, comprobar: (s: Salida) => boolean): void {
-  for (const t of estado.tareas.values()) if (t.estado === "completada" && !t.evidencia.every(comprobar)) t.certificacion = "sin evidencia";
+  for (const t of estado.tareas.values()) {
+    for (const c of t.cierres) c.intacto = c.evidencia.every(comprobar);
+    if (t.estado === "completada" && !t.evidencia.every(comprobar)) t.certificacion = "sin evidencia";
+  }
 }
 
 export function certificar(t: Pick<TareaViva, "dictamenes" | "exigeRevision">, commit: string): "certificada" | "pendiente de revisión" {

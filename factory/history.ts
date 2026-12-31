@@ -7,17 +7,19 @@ import { analizarMandato, sellar, type Mandato } from "./mandate.ts";
 import { calcular, claveTarea, contrastar, type TareaViva } from "./state.ts";
 import { salidaIntacta } from "./verify.ts";
 
-export type Previa = { ejecucion: string; tarea: TareaViva; observada: boolean; /** Al registro le faltan líneas. No alcanza para dar algo por hecho. */ danada: boolean };
+export type Previa = { ejecucion: string; tarea: TareaViva; /** Al registro le faltan líneas o se contradice. No alcanza para dar algo por hecho. */ danada: boolean };
 export type Historia = {
   /** Última noticia de cada tarea, con el nombre que el proyecto tiene en el mandato actual. */
   previas: Map<string, Previa>;
+  /** Todas las veces que otra ejecución trabajó en cada tarea. */
+  todas: Map<string, Previa[]>;
   /** Quién escribe en cada carpeta, en ejecuciones que siguen vigentes. */
   ocupadas: { ejecucion: string; ruta: string; quien: string }[];
   problemas: Problema[];
 };
 
 export function historia(carpeta: string, actual: Mandato, ahora: Date): Historia {
-  const h: Historia = { previas: new Map(), ocupadas: [], problemas: [] };
+  const h: Historia = { previas: new Map(), todas: new Map(), ocupadas: [], problemas: [] };
   const nombres = new Map(Object.entries(actual.proyectos).map(([nombre, p]) => [fisica(p.ruta), nombre]));
   const lugar = dirname(carpeta);
   for (const id of existsSync(lugar) ? readdirSync(lugar) : []) {
@@ -46,9 +48,11 @@ export function historia(carpeta: string, actual: Mandato, ahora: Date): Histori
         const nombre = ruta && nombres.get(fisica(ruta));
         if (!nombre) continue;
         const clave = claveTarea(nombre, tarea.tarea);
+        const previa: Previa = { ejecucion: id, tarea, danada: problemas.length > 0 };
+        h.todas.set(clave, [...(h.todas.get(clave) ?? []), previa]);
         const otra = h.previas.get(clave);
         if (otra && Date.parse(otra.tarea.actualizada) >= Date.parse(tarea.actualizada)) continue;
-        h.previas.set(clave, { ejecucion: id, tarea, observada: tarea.commit !== null && tarea.dictamenes.get(tarea.commit) === false, danada: problemas.length > 0 });
+        h.previas.set(clave, previa);
       }
     } catch (e) {
       h.problemas.push({ archivo: `${id}/mandato.json`, linea: 0, motivo: `no se puede usar como antecedente: ${e instanceof Error ? e.message : String(e)}` });

@@ -21,7 +21,7 @@ $files = @(
     'factory/package.json','factory/tsconfig.json','factory/cli.ts','factory/factory.ts','factory/events.ts','factory/mandate.ts',
     'factory/backlog.ts','factory/state.ts','factory/verify.ts','factory/git.ts','factory/quota.ts','factory/report.ts',
     'factory/tests/lab.ts','factory/tests/events.test.ts','factory/tests/factory.test.ts','factory/tests/cli.test.ts',
-    'factory/lock.ts','factory/history.ts','factory/tests/history.test.ts','factory/tests/continuity.test.ts','factory/tests/adversarial.test.ts','factory/tests/adversarial-2.test.ts','factory/tests/adversarial-3.test.ts','factory/tests/adversarial-4.test.ts','factory/tests/adversarial-5.test.ts','factory/tests/adversarial-6.test.ts','factory/tests/vara.test.ts'
+    'factory/lock.ts','factory/history.ts','factory/tests/history.test.ts','factory/tests/continuity.test.ts','factory/tests/adversarial.test.ts','factory/tests/adversarial-2.test.ts','factory/tests/adversarial-3.test.ts','factory/tests/adversarial-4.test.ts','factory/tests/adversarial-5.test.ts','factory/tests/adversarial-6.test.ts','factory/tests/adversarial-7.test.ts','factory/vara.ts','factory/tests/vara.test.ts'
 )
 $links = 0
 foreach ($file in $files) {

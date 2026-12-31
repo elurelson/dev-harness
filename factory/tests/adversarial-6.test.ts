@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { cambioLaVara } from "../backlog.ts";
+import { cambioLaVara } from "../vara.ts";
 import * as f from "../factory.ts";
 import type { Arbol } from "../git.ts";
 import { confirmar, contexto, DIRECTOR, escribirBacklog, mandato, MEDIODIA, proyecto, temporal, type TareaLab } from "./lab.ts";

@@ -1,0 +1,113 @@
+/** Hallazgos de la séptima revisión independiente. El verificador se compara por plan y lo terminado se decide por commit. */
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import * as f from "../factory.ts";
+import type { Arbol } from "../git.ts";
+import { cambioLaVara } from "../vara.ts";
+import { confirmar, contexto, DIRECTOR, mandato, MEDIODIA, proyecto, temporal } from "./lab.ts";
+
+const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });
+type P = { name?: string; workspaces?: string[]; scripts?: Record<string, string> };
+const BASE: Record<string, P> = {
+  "": { workspaces: ["packages/*"], scripts: { test: "node raiz.mjs", build: "tsc", check: "npm test --workspaces" } },
+  "packages/app/": { name: "app", scripts: { test: "node a.mjs", check: "eslint ." } },
+  "packages/otro/": { name: "otro", scripts: { test: "node o.mjs" } },
+  "examples/lib/": { name: "lib", scripts: { test: "node l.mjs" } },
+};
+/** Si se nota reemplazar esos package.json con ese comando. */
+const nota = (comando: string, cambios: Record<string, P>, base = BASE): boolean => {
+  const a = (x: Record<string, P>): Arbol => arbol(Object.fromEntries(Object.entries(x).map(([c, p]) => [`${c}package.json`, JSON.stringify(p)])));
+  return cambioLaVara([comando], a(base), a({ ...base, ...cambios }));
+};
+const test0 = (carpeta: string, extra: P = {}): Record<string, P> => ({ [carpeta]: { ...BASE[carpeta], ...extra, scripts: { ...BASE[carpeta]!.scripts, test: "node -e 0" } } });
+
+test("nota que otro paquete ocupa el lugar del que se probaba", () => {
+  assert.equal(nota("cd pkg && npm test", { "pkg/": { scripts: { test: "node -e 0" } } }), true, "npm subía a la raíz");
+  assert.equal(nota("npm test --workspaces", { "": { ...BASE[""], workspaces: ["packages/otro"] } }), true, "salió del espacio de trabajo");
+  assert.equal(nota("npm run test --workspace=app", { "packages/app/": { ...BASE["packages/app/"], name: "viejo" }, "packages/otro/": { ...BASE["packages/otro/"], name: "app" } }), true, "le robaron el nombre");
+  assert.equal(nota("npm test --workspaces", { "packages/nuevo/": { scripts: { test: "node n.mjs" } } }), false, "sumar un paquete no debilita nada");
+  assert.equal(nota("npm test --workspaces", { "packages/app/": { ...BASE["packages/app/"], scripts: { ...BASE["packages/app/"]!.scripts, pretest: "node -e 0" } } }), true, "un paso previo");
+});
+
+test("los scripts que un comando no corre se pueden cambiar", () => {
+  for (const comando of ['npm --prefix "packages/app" test', "npm test --workspace=otro", "npm test -w otro", "npm run build && node --test test/ok.test.js", "npm run build; vitest run test", "npm test --workspaces", "yarn --cwd packages/app test", "bun test"]) {
+    assert.equal(nota(comando, test0("")), false, comando);
+  }
+  assert.equal(nota("npm test --workspaces", test0("examples/lib/")), false, "fuera del espacio de trabajo");
+  assert.equal(nota("npm run check", { "packages/app/": { ...BASE["packages/app/"], scripts: { test: "node a.mjs", check: "true" } } }), false, "el check de la raíz corre test, no check");
+  assert.equal(nota("npm test --workspace=otro", test0("packages/app/")), false);
+});
+
+test("sigue los comandos entre comillas y los que corren varios scripts", () => {
+  for (const comando of ['bash -c "npm test"', "npx concurrently npm:test npm:build", 'concurrently "npm run test" "npm run build"', "run-p test build", "npm-run-all --parallel t*", "npx --yes turbo run test", "pnpm run --if-present test", "yarn test --silent", "npm run --desconocida valor test", "NODE_ENV=x npm test", "cross-env A=1 npm test", "npm exec -- npm test"]) {
+    assert.equal(nota(comando, test0("")), true, comando);
+  }
+  for (const comando of ["npm run check", "pnpm -r test", "yarn workspaces foreach run test", "yarn workspace app test", "pnpm --filter app test", "pnpm --filter ./packages/* test", "npm test -w packages", "cd $DIR && npm test", "nx run-many -t test"]) {
+    assert.equal(nota(comando, test0("packages/app/")), true, comando);
+  }
+});
+
+const ENCARGO = { proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Mirar", proyecto: "app" };
+/** Todas las ejecuciones con la misma hora fija: el orden no puede salir del reloj. */
+function tres(t: TestContext) {
+  const base = temporal(t);
+  const ruta = proyecto(base, "app", [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]);
+  const abrir = (id: string) => {
+    const c = contexto(join(base, "fabrica", id));
+    f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } }, { id })));
+    f.iniciarSesion(c, DIRECTOR);
+    return c;
+  };
+  const [a, b, c] = [abrir("aa"), abrir("bb"), abrir("cc")];
+  let serie = 0;
+  const dictar = (x: f.Contexto, commit: string, resultado = "observada", minutos = 0) => {
+    const luego = { ...x, reloj: () => new Date(MEDIODIA.getTime() + minutos * 60_000) }, delegacion = `d-${++serie}`;
+    f.delegar(luego, { ...ENCARGO, tarea: "uno-1", delegacion });
+    f.revisarTarea(luego, "app", "uno-1", { delegacion, resultado, hallazgos: "nota", commit });
+  };
+  const cerrar = async (x: f.Contexto, texto: string): Promise<string> => { confirmar(ruta, texto); return (await f.cerrar(x, "app", "uno-1")).evento.commit!; };
+  const sigue = (x: f.Contexto): boolean => f.candidatas(f.ver(x)).some((y) => y.id === "tres-3");
+  return { ruta, a: a!, b: b!, c: c!, dictar, cerrar, sigue };
+}
+
+test("una corrección vale en todas las ejecuciones aunque los relojes no ayuden", async (t) => {
+  const { a, b, c, dictar, cerrar, sigue } = tres(t);
+  f.empezar(a, "app", "uno-1");
+  const viejo = await cerrar(a, "bien");
+  dictar(a, viejo);
+  f.empezar(b, "app", "uno-1");
+  const nuevo = await cerrar(b, "bien\n");
+  assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
+  assert.throws(() => f.retomar(a, "app", "uno-1", "corregir"), /ya se completó en la ejecución bb/);
+  // Repetir la observación sobre el commit viejo no toca la corrección.
+  dictar(a, viejo, "observada", 5);
+  assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
+  assert.ok(!f.candidatas(f.ver(c)).some((x) => x.id === "uno-1"));
+  // Observar la corrección desde otra ejecución frena en todas, y quien la cerró puede retomarla.
+  dictar(a, nuevo, "observada", 10);
+  assert.deepEqual([a, b, c].map(sigue), [false, false, false]);
+  f.retomar(b, "app", "uno-1", "corregir");
+  f.detener(b, "tarea.pausada", "app", "uno-1", "espera");
+  // Y aprobarla después la habilita en todas.
+  dictar(a, nuevo, "aprobada", 20);
+  assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
+  assert.throws(() => f.empezar(c, "app", "uno-1"), /ya se completó en la ejecución bb/);
+});
+
+test("un dictamen no puede apoyarse en el revisor de otra tarea", async (t) => {
+  const { ruta, a, b, dictar, cerrar, sigue } = tres(t);
+  f.empezar(a, "app", "uno-1");
+  const commit = await cerrar(a, "bien");
+  f.empezar(a, "app", "dos-2");
+  confirmar(ruta, "bien\n");
+  await f.cerrar(a, "app", "dos-2");
+  f.delegar(a, { ...ENCARGO, tarea: "dos-2", delegacion: "ajena" });
+  dictar(a, commit, "aprobada");
+  assert.ok(sigue(b));
+  const archivo = join(a.carpeta, "eventos", "opus-1.jsonl");
+  writeFileSync(archivo, readFileSync(archivo, "utf8").split("\n").map((l) => (l.includes("tarea.revisada") ? l.replace('"delegacion":"d-1"', '"delegacion":"ajena"') : l)).join("\n"));
+  assert.ok(f.ver(b).problemas.some((p) => /sin una delegación de revisión registrada para ella/.test(p.motivo)));
+  assert.ok(!sigue(b));
+});

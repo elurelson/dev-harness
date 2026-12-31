@@ -1,7 +1,7 @@
 /** Hallazgos de la tercera y la cuarta revisión sobre cambios silenciosos del verificador. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cambioLaVara } from "../backlog.ts";
+import { cambioLaVara } from "../vara.ts";
 import type { Arbol } from "../git.ts";
 
 const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });

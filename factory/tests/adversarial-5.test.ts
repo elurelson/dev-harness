@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { cambioLaVara } from "../backlog.ts";
+import { cambioLaVara } from "../vara.ts";
 import * as f from "../factory.ts";
 import type { Arbol } from "../git.ts";
 import { analizarMandato } from "../mandate.ts";
