@@ -13,7 +13,7 @@ import { actualizarInforme } from "./report.ts";
 const raiz = resolve(import.meta.dirname, "..");
 const opciones = Object.fromEntries([
   "ejecucion", "sesion", "mandato", "proyecto", "tarea", "ruta", "motivo", "cita", "modelo", "esfuerzo", "rol", "herramienta", "hilo",
-  "delegacion", "proveedor", "encargo", "resultado", "nota", "revisor", "hallazgos", "commit", "archivo",
+  "delegacion", "proveedor", "encargo", "resultado", "nota", "hallazgos", "commit", "archivo",
   "mejora", "problema", "solucion", "efecto", "limites", "estado", "decision", "clase", "texto", "tipo",
 ].map((n) => [n, { type: "string" as const }]));
 
@@ -22,8 +22,8 @@ const AYUDA = `Órdenes
   sesion --modelo --esfuerzo --rol --herramienta [--hilo]
   siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
   empezar|cerrar|bloquear|pausar|tomar --proyecto --tarea [--ruta] [--motivo]
-  revision --proyecto --tarea --revisor --resultado aprobada|observada --hallazgos --commit
-  delegar --delegacion --proveedor --modelo --esfuerzo --rol --encargo [--proyecto --tarea --motivo]
+  revision --proyecto --tarea --delegacion --resultado aprobada|observada --hallazgos --commit
+  delegar --delegacion --proveedor --modelo --esfuerzo --rol --encargo --proyecto --tarea [--motivo]
   fin-delegacion --delegacion --resultado util|parcial|descartada|cancelada --nota
   anotar --tipo hito|decision|mejora|intervencion [campos] [--proyecto --tarea --commit]
   cuotas | informe --archivo ruta | aceptar --proyecto --tarea --cita
@@ -69,18 +69,16 @@ async function principal(): Promise<void> {
     case "bloquear": { const [p, t] = pt(); f.detener(c, "tarea.bloqueada", p, t, o["motivo"]); listo(`Bloqueada ${t}`); break; }
     case "pausar": { const [p, t] = pt(); f.detener(c, "tarea.pausada", p, t, o["motivo"]); listo(`Pausada ${t}`); break; }
     case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
-    case "revision": { const [p, t] = pt(); f.revisarTarea(c, p, t, { revisor: pedir("revisor"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") }); listo(`Revisión registrada en ${t}`); break; }
+    case "revision": { const [p, t] = pt(); f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") }); listo(`Revisión registrada en ${t}`); break; }
     case "delegar":
-      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), ...opcional("proyecto", "tarea", "motivo") });
+      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), proyecto: pedir("proyecto"), tarea: pedir("tarea"), ...opcional("motivo") });
       listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${f.ver(c).mandato.fin}`);
       break;
     case "fin-delegacion": f.terminarDelegacion(c, pedir("delegacion"), o["resultado"], o["nota"]); listo("Delegación cerrada"); break;
     case "anotar": {
-      const campos: { [k: string]: string[] } = { hito: ["texto"], decision: ["decision", "clase", "texto", "motivo"], mejora: ["mejora", "problema", "solucion", "motivo", "efecto", "limites", "estado"], intervencion: ["texto"] };
       const tipo = pedir("tipo");
-      if (!campos[tipo]) throw new Error("tipo admite hito, decision, mejora o intervencion");
-      const nombre = { hito: "hito.registrado", decision: "decision.registrada", mejora: "mejora.registrada", intervencion: "intervencion.registrada" }[tipo] as "hito.registrado";
-      f.registrar(c, nombre, opcional(...campos[tipo]), opcional("proyecto", "tarea", "commit"));
+      if (!f.esDescriptivo(tipo)) throw new Error("tipo admite hito, decision, mejora o intervencion");
+      f.registrar(c, tipo, o, opcional("proyecto", "tarea", "commit"));
       listo("Anotado");
       break;
     }
@@ -94,7 +92,7 @@ async function principal(): Promise<void> {
       for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]`);
       break;
     }
-    case "retomar": listo(JSON.stringify({ problemas: f.ver(c).problemas, abiertas: f.reconciliar(c, f.ver(c)) }, null, 2)); break;
+    case "retomar": { const v = f.ver(c); listo(JSON.stringify({ problemas: [...v.problemas, ...(await f.auditar(c, v))], abiertas: f.reconciliar(c, v) }, null, 2)); break; }
     case "estado": {
       const v = f.ver(c);
       listo(JSON.stringify({ ejecucion: v.mandato.id, fin: v.mandato.fin, cerrada: v.estado.cerrada?.ts ?? null, problemas: v.problemas, tareas: [...v.estado.tareas.values()], sesiones: [...v.estado.sesiones.values()], delegaciones: [...v.estado.delegaciones.values()] }, null, 2));
@@ -102,7 +100,8 @@ async function principal(): Promise<void> {
     }
     case "informe": {
       const archivo = resolve(pedir("archivo"));
-      writeFileSync(archivo, actualizarInforme(existsSync(archivo) ? readFileSync(archivo, "utf8") : "", f.ver(c)));
+      const v = f.ver(c);
+      writeFileSync(archivo, actualizarInforme(existsSync(archivo) ? readFileSync(archivo, "utf8") : "", { ...v, problemas: [...v.problemas, ...(await f.auditar(c, v))] }));
       listo(`Informe actualizado en ${archivo}`);
       break;
     }

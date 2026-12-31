@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ahoraIso } from "../events.ts";
@@ -37,17 +37,6 @@ test("matar el proceso durante la verificación deja la tarea recuperable", asyn
   const cierre = cli("cerrar", "--proyecto", "app", "--tarea", "uno-1", ...nueva);
   assert.equal(cierre.status, 0, cierre.stderr);
   assert.match(cierre.stdout, /Completada uno-1/);
-});
-
-test("un candado de un proceso muerto se libera; uno reciente se respeta", (t) => {
-  const carpeta = temporal(t);
-  const c = contexto(carpeta);
-  mkdirSync(join(carpeta, "candado"));
-  assert.throws(() => f.conCandado(c, () => 1, 60), /Otra sesión/);
-  const viejo = new Date(Date.now() - 60_000);
-  utimesSync(join(carpeta, "candado"), viejo, viejo);
-  assert.equal(f.conCandado(c, () => 1, 60), 1);
-  assert.equal(existsSync(join(carpeta, "candado")), false);
 });
 
 test("dos sesiones simultáneas no toman la misma carpeta", async (t) => {

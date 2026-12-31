@@ -7,7 +7,12 @@ export function git(ruta: string, ...argumentos: string[]): string {
 }
 export const rama = (ruta: string): string => git(ruta, "branch", "--show-current");
 export const cabeza = (ruta: string): string => git(ruta, "rev-parse", "HEAD");
-export const pendientes = (ruta: string): string[] => git(ruta, "status", "--porcelain").split("\n").filter(Boolean);
+/** Incluye los archivos que Git tiene orden de ignorar (assume-unchanged, skip-worktree): ocultan un árbol distinto del commit. */
+export function pendientes(ruta: string): string[] {
+  const estado = git(ruta, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none").split("\n").filter(Boolean);
+  const ocultos = git(ruta, "ls-files", "-v").split("\n").filter((l) => /^([a-z]|S) /.test(l)).map((l) => `oculto ${l.slice(2)}`);
+  return [...estado, ...ocultos];
+}
 export const repositorio = (ruta: string): string => git(ruta, "rev-parse", "--path-format=absolute", "--git-common-dir").toLowerCase();
 export function desciende(ruta: string, base: string, punta: string): boolean {
   return spawnSync("git", ["-C", ruta, "merge-base", "--is-ancestor", base, punta], { windowsHide: true }).status === 0;

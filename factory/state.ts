@@ -1,18 +1,22 @@
 /** Estado calculado siempre desde los eventos. Un corte no puede dejarlo a medias. */
-import type { Evento } from "./events.ts";
+import type { Evento, Problema } from "./events.ts";
 
 export type EstadoTarea = "en curso" | "pausada" | "bloqueada" | "completada";
 export type TareaViva = {
   proyecto: string; tarea: string; titulo: string; objetivo: string; riesgo: string; aceptacion: string;
   estado: EstadoTarea; sesion: string; ruta: string; base: string; definicion: string;
   empezada: string; actualizada: string; commit: string | null; motivo: string | null;
-  fallos: number; verificada: string | null; revisada: string | null; observada: string | null;
+  fallos: number; verificada: string | null;
+  /** Último dictamen independiente y el commit que miró. */
+  revision: { commit: string; aprobada: boolean } | null;
+  escritores: string[];
   certificacion: "certificada" | "pendiente de revisión" | null; aceptada: boolean;
 };
 export type SesionViva = { sesion: string; modelo: string; esfuerzo: string; rol: string; herramienta: string; iniciada: string; ultima: string; terminada: string | null };
 export type DelegacionViva = { id: string; proyecto: string | null; tarea: string | null; modelo: string; rol: string; encargo: string; iniciada: string; terminada: string | null; resultado: string | null };
 export type Estado = {
   abierta: Evento | null; cerrada: Evento | null;
+  problemas: Problema[];
   tareas: Map<string, TareaViva>; sesiones: Map<string, SesionViva>; delegaciones: Map<string, DelegacionViva>;
 };
 
@@ -20,7 +24,7 @@ const texto = (v: unknown, falta = "desconocido"): string => (typeof v === "stri
 export const claveTarea = (proyecto: string, tarea: string): string => `${proyecto}/${tarea}`;
 
 export function calcular(eventos: readonly Evento[]): Estado {
-  const estado: Estado = { abierta: null, cerrada: null, tareas: new Map(), sesiones: new Map(), delegaciones: new Map() };
+  const estado: Estado = { abierta: null, cerrada: null, problemas: [], tareas: new Map(), sesiones: new Map(), delegaciones: new Map() };
   for (const e of eventos) {
     const d = e.datos;
     const sesion = estado.sesiones.get(e.sesion);
@@ -33,23 +37,31 @@ export function calcular(eventos: readonly Evento[]): Estado {
           proyecto: e.proyecto!, tarea: e.tarea!, titulo: texto(d["titulo"], e.tarea!), objetivo: texto(d["objetivo"]),
           riesgo: texto(d["riesgo"]), aceptacion: texto(d["aceptacion"]), estado: "en curso", sesion: e.sesion, ruta: texto(d["ruta"]),
           base: texto(d["base"]), definicion: texto(d["definicion"]), empezada: e.ts, actualizada: e.ts, commit: null, motivo: null,
-          fallos: 0, verificada: null, revisada: null, observada: null, certificacion: null, aceptada: false,
+          fallos: 0, verificada: null, revision: null, escritores: [e.sesion], certificacion: null, aceptada: false,
         });
         continue;
       }
       if (!previa) continue;
       previa.actualizada = e.ts;
       switch (e.tipo) {
-        case "tarea.retomada": previa.estado = "en curso"; previa.sesion = e.sesion; previa.motivo = null; break;
+        case "tarea.retomada": previa.estado = "en curso"; previa.sesion = e.sesion; previa.escritores.push(e.sesion); previa.motivo = null; break;
         case "tarea.verificada":
           if (d["resultado"] === "paso") previa.verificada = e.commit ?? null;
           else { previa.fallos += 1; previa.verificada = null; }
           break;
         case "tarea.revisada":
-          if (d["resultado"] === "aprobada") previa.revisada = e.commit ?? null;
-          else previa.observada = e.commit ?? null;
+          previa.revision = { commit: e.commit ?? "", aprobada: d["resultado"] === "aprobada" };
+          // Un dictamen adverso posterior retira la certificación de ese commit.
+          if (previa.estado === "completada" && previa.commit === e.commit) {
+            previa.certificacion = previa.revision.aprobada ? "certificada" : "pendiente de revisión";
+          }
           break;
         case "tarea.completada":
+          // El registro no se cree a sí mismo: sin verificación aprobada de ese commit no hay cierre.
+          if (!e.commit || previa.verificada !== e.commit) {
+            estado.problemas.push({ archivo: `${e.sesion}.jsonl`, linea: e.n, motivo: `cierre de ${e.tarea} sin una verificación aprobada de ese commit` });
+            break;
+          }
           previa.estado = "completada"; previa.commit = e.commit ?? null; previa.motivo = null;
           previa.certificacion = d["certificacion"] === "certificada" ? "certificada" : "pendiente de revisión";
           break;

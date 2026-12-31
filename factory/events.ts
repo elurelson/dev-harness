@@ -5,6 +5,7 @@
 import { appendFileSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { conCandado } from "./lock.ts";
 
 export const VERSION = 1;
 
@@ -31,6 +32,8 @@ export type Evento = {
   proyecto?: string;
   tarea?: string;
   commit?: string;
+  /** Hora leída cuando el reloj del equipo quedó por detrás de lo ya registrado. */
+  reloj?: string;
   datos: Datos;
 };
 export type Problema = { archivo: string; linea: number; motivo: string };
@@ -68,6 +71,7 @@ export function revisar(valor: unknown): string | null {
   if (!TIPOS.includes(e["tipo"] as Tipo)) return `tipo desconocido: ${String(e["tipo"])}`;
   if (typeof e["arnes"] !== "string" || !e["arnes"]) return "falta la revisión del arnés";
   for (const campo of ["proyecto", "tarea"]) if (e[campo] !== undefined && !esId(e[campo])) return `${campo} inválido`;
+  if (e["reloj"] !== undefined && !(typeof e["reloj"] === "string" && FECHA.test(e["reloj"]))) return "reloj inválido";
   if (e["commit"] !== undefined && !(typeof e["commit"] === "string" && /^[0-9a-f]{40}$/.test(e["commit"]))) return "commit debe ser un SHA completo";
   if ((e["tipo"] as string).startsWith("tarea.") && (!e["proyecto"] || !e["tarea"])) return "una tarea necesita proyecto y tarea";
   if (!e["datos"] || typeof e["datos"] !== "object" || Array.isArray(e["datos"])) return "datos debe ser un objeto";
@@ -137,15 +141,25 @@ export function leer(carpeta: string): Lectura {
 
 export type Nuevo = Pick<Evento, "ejecucion" | "sesion" | "tipo" | "arnes" | "datos"> & Partial<Pick<Evento, "proyecto" | "tarea" | "commit">>;
 
-/** Agrega un hecho y lo asegura en disco antes de volver. */
-export function agregar(carpeta: string, nuevo: Nuevo, reloj: Date = new Date()): Evento {
+/**
+ * Agrega un hecho y lo asegura en disco antes de volver. Un candado por sesión evita secuencias repetidas.
+ * `posteriorA` es la última fecha que quien escribe ya leyó. Lo nuevo queda después aunque el reloj retroceda.
+ */
+export function agregar(carpeta: string, nuevo: Nuevo, reloj: Date = new Date(), posteriorA = 0): Evento {
+  if (!esId(nuevo.sesion)) throw new Error("Evento rechazado: sesion inválida");
   mkdirSync(carpeta, { recursive: true });
+  return conCandado(join(carpeta, ".."), `sesion-${nuevo.sesion}`, () => escribir(carpeta, nuevo, reloj, posteriorA));
+}
+
+function escribir(carpeta: string, nuevo: Nuevo, reloj: Date, posteriorA: number): Evento {
   const ruta = join(carpeta, `${nuevo.sesion}.jsonl`);
   let n = 1;
   let separador = "";
+  let minimo = posteriorA;
   if (existsSync(ruta)) {
     const previos = leerArchivo(ruta, ruta).eventos;
-    n = (previos.at(-1)?.n ?? 0) + 1;
+    n = Math.max(0, ...previos.map((e) => e.n)) + 1;
+    minimo = Math.max(minimo, ...previos.map((e) => Date.parse(e.ts)));
     const largo = statSync(ruta).size;
     if (largo > 0) {
       const fd = openSync(ruta, "r");
@@ -156,7 +170,11 @@ export function agregar(carpeta: string, nuevo: Nuevo, reloj: Date = new Date())
       if (ultimo.toString() !== "\n") separador = "\n";
     }
   }
-  const evento: Evento = { v: 1, id: randomUUID(), n, ts: ahoraIso(reloj), ...nuevo };
+  const atrasado = reloj.getTime() <= minimo;
+  const evento: Evento = {
+    v: 1, id: randomUUID(), n, ts: ahoraIso(atrasado ? new Date(minimo + 1) : reloj), ...nuevo,
+    ...(minimo - reloj.getTime() > 1000 ? { reloj: ahoraIso(reloj) } : {}),
+  };
   const motivo = revisar(evento);
   if (motivo) throw new Error(`Evento rechazado: ${motivo}`);
   const linea = JSON.stringify(evento);

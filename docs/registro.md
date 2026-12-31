@@ -25,7 +25,7 @@ node factory/cli.ts cerrar --proyecto lazo --tarea archivo-local
 node factory/cli.ts ayuda
 ```
 
-`cerrar` exige commit nuevo y árbol limpio, y ejecuta a la vez los verificadores del proyecto y los de la tarea. Con riesgo alto o crítico la certificación queda pendiente hasta registrar la revisión independiente de ese mismo commit. Después de un corte, `retomar` contrasta el registro con Git y el disco, y `tomar` pasa la tarea a la sesión nueva.
+`cerrar` exige commit nuevo y árbol limpio, y ejecuta a la vez los verificadores del proyecto y los de la tarea. Repite los controles de mandato, plazo, rama y commit antes y después. La certificación queda pendiente de una revisión independiente de ese mismo commit cuando el riesgo es alto o crítico, o cuando la aceptación o el verificador cambiaron en el camino. El dictamen lo firma una delegación con rol `revisión` de esa tarea. Uno adverso posterior retira la certificación. Después de un corte, `retomar` contrasta el registro con Git y el disco, y `tomar` pasa la tarea a la sesión nueva.
 
 ## Formato de un evento
 
@@ -33,13 +33,14 @@ node factory/cli.ts ayuda
 {"v":1,"id":"uuid","n":1,"ts":"2026-12-31T01:10:00.000-03:00","ejecucion":"id","sesion":"opus-1","tipo":"tarea.empezada","arnes":"SHA","proyecto":"lazo","tarea":"archivo-local","commit":"SHA","datos":{}}
 ```
 
-`n` crece de a uno por sesión y permite notar tramos perdidos. Los tipos y sus controles están en `factory/events.ts`. Para agregar un campo, sumalo en `datos`. Un cambio que rompa lectores exige otra `v`.
+Un cierre sin verificación aprobada del mismo commit no vale, aunque la línea exista. `n` crece de a uno por sesión y permite notar tramos perdidos. Los tipos y sus controles están en `factory/events.ts`. Para agregar un campo, sumalo en `datos`. Un cambio que rompa lectores exige otra `v`.
 
 Los consumidores leen sin escribir. Deben ignorar una línea final truncada, descartar repetidos por `id`, informar los huecos y no dar por activa una sesión solo porque no figura terminada.
 
 ## Límites
 
 - Detecta un mandato cambiado, pero no impide que un agente con permiso de escritura rehaga toda la carpeta. La autoridad sigue en el pedido del usuario.
+- Los archivos ignorados por Git, como las dependencias instaladas, influyen en la verificación y no quedan identificados.
 - El filtro de secretos reconoce formatos comunes. No reemplaza el cuidado al escribir.
-- Un verificador puede seguir corriendo si se mata a quien lo lanzó. Antes de repetir, mirá los procesos.
+- Un verificador puede seguir corriendo si se mata a quien lo lanzó. Antes de repetir, mirá los procesos. Los candados sí se liberan solos, porque son bloqueos del sistema.
 - La cuota sale de las cachés de T3. Con más de una hora de antigüedad figura como desconocida.

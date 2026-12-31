@@ -1,17 +1,19 @@
 /** Operaciones de la fábrica. Registran, comprueban permisos, plazo y evidencia. El criterio queda en quien dirige. */
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
-import { huellaTarea, leerBacklog, type Backlog, type Tarea } from "./backlog.ts";
+import { huellaTarea, leerBacklog, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
 import { cabeza, commitsDesde, desciende, pendientes, rama, repositorio } from "./git.ts";
+import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
 import { calcular, claveTarea, type Estado, type TareaViva } from "./state.ts";
-import { verificar, type Verificacion } from "./verify.ts";
+import { huellaArchivo, verificar, type Verificacion } from "./verify.ts";
 
 export type Contexto = { carpeta: string; sesion: string; arnes: string; reloj: () => Date };
 export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; problemas: Problema[] };
+type Hecho = Omit<Nuevo, "ejecucion" | "sesion" | "arnes">;
 
 const eventosDe = (c: Contexto): string => join(c.carpeta, "eventos");
 const lleno = (v: string | undefined): v is string => v !== undefined && v.trim() !== "";
@@ -19,23 +21,10 @@ function exigirTexto(v: string | undefined, nombre: string): string {
   if (!lleno(v)) throw new Error(`Falta ${nombre}`);
   return v;
 }
-
-/** Un candado por ejecución evita que dos sesiones tomen la misma carpeta de trabajo a la vez. */
-export function conCandado<T>(c: Contexto, accion: () => T, esperaMs = 5000): T {
-  const candado = join(c.carpeta, "candado");
-  const limite = Date.now() + esperaMs;
-  for (;;) {
-    try { mkdirSync(candado); break; } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      // Las operaciones con candado son de milisegundos. Uno viejo quedó de un corte.
-      let edad = 0;
-      try { edad = Date.now() - statSync(candado).mtimeMs; } catch { continue; }
-      if (edad > 30_000) { rmSync(candado, { recursive: true, force: true }); continue; }
-      if (Date.now() > limite) throw new Error("Otra sesión está registrando. Reintentá");
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
-    }
-  }
-  try { return accion(); } finally { rmSync(candado, { recursive: true, force: true }); }
+/** Ruta física, para que mayúsculas, uniones y enlaces no hagan pasar una carpeta por otra. */
+function fisica(ruta: string): string {
+  const real = existsSync(ruta) ? realpathSync.native(ruta) : resolve(ruta);
+  return process.platform === "win32" ? real.toLowerCase() : real;
 }
 
 export function abrir(c: Contexto, texto: string): Evento {
@@ -49,7 +38,7 @@ export function abrir(c: Contexto, texto: string): Evento {
     if (!oculta && !dentro.startsWith("..") && !isAbsolute(dentro)) throw new Error("El registro no puede quedar versionado dentro de un proyecto");
   }
   mkdirSync(c.carpeta, { recursive: true });
-  return conCandado(c, () => {
+  return conCandado(c.carpeta, "ejecucion", () => {
     if (existsSync(join(c.carpeta, "mandato.json"))) throw new Error("La ejecución ya está abierta. Un mandato nuevo exige otra ejecución");
     writeFileSync(join(c.carpeta, "mandato.json"), texto);
     return agregar(eventosDe(c), {
@@ -68,21 +57,32 @@ export function ver(c: Contexto): Vista {
   const estado = calcular(eventos);
   if (!estado.abierta) throw new Error("La ejecución no está abierta");
   if (estado.abierta.datos["sello"] !== sellar(texto)) throw new Error("El mandato cambió después de abrir. No se puede seguir con esta ejecución");
-  return { mandato, estado, eventos, problemas };
+  return { mandato, estado, eventos, problemas: [...problemas, ...estado.problemas] };
 }
 
-function anotar(c: Contexto, v: Vista, nuevo: Omit<Nuevo, "ejecucion" | "sesion" | "arnes">): Evento {
-  return agregar(eventosDe(c), { ejecucion: v.mandato.id, sesion: c.sesion, arnes: c.arnes, ...nuevo }, c.reloj());
+/** Lee, comprueba y registra sin que otra sesión se meta en el medio. Lo nuevo queda siempre después de lo leído. */
+function transaccion(c: Contexto, decidir: (v: Vista) => Hecho): Evento {
+  return conCandado(c.carpeta, "ejecucion", () => {
+    const v = ver(c);
+    const hecho = decidir(v);
+    const ultimo = v.eventos.reduce((m, e) => Math.max(m, Date.parse(e.ts)), 0);
+    return agregar(eventosDe(c), { ejecucion: v.mandato.id, sesion: c.sesion, arnes: c.arnes, ...hecho }, c.reloj(), ultimo);
+  });
+}
+function exigirEjecucion(v: Vista): void {
+  if (v.estado.cerrada) throw new Error("La ejecución está cerrada");
 }
 function exigirSesion(c: Contexto, v: Vista): void {
+  exigirEjecucion(v);
   const sesion = v.estado.sesiones.get(c.sesion);
   if (!sesion || sesion.terminada) throw new Error(`La sesión ${c.sesion} no está iniciada`);
 }
 
 export function iniciarSesion(c: Contexto, d: { modelo: string; esfuerzo: string; rol: string; herramienta: string; hilo?: string }): Evento {
-  const v = ver(c);
-  if (v.estado.cerrada) throw new Error("La ejecución está cerrada");
-  return anotar(c, v, { tipo: "sesion.iniciada", datos: { ...d } });
+  return transaccion(c, (v) => {
+    exigirEjecucion(v);
+    return { tipo: "sesion.iniciada", datos: { ...d } };
+  });
 }
 
 type Definicion = { tarea: Tarea; backlog: Backlog };
@@ -98,30 +98,31 @@ function definicion(v: Vista, ruta: string, proyecto: string, id: string): Defin
 
 /** Una copia de trabajo aparte sirve si es del mismo repositorio. Sin indicarla, se usa la del mandato y su rama. */
 function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined): string {
-  const p = v.mandato.proyectos[proyecto];
+  const p = Object.hasOwn(v.mandato.proyectos, proyecto) ? v.mandato.proyectos[proyecto] : undefined;
   if (!p) throw new Error(`${proyecto} no está en el mandato`);
   const elegida = resolve(ruta ?? p.ruta);
-  if (elegida.toLowerCase() === resolve(p.ruta).toLowerCase()) {
-    const actual = rama(elegida);
+  if (!existsSync(elegida)) throw new Error(`Falta la carpeta ${elegida}`);
+  const actual = rama(elegida);
+  if (fisica(elegida) === fisica(p.ruta)) {
     if (actual !== p.rama) throw new Error(`${proyecto} cambió a la rama «${actual}»`);
-  } else {
-    if (repositorio(elegida) !== repositorio(p.ruta)) throw new Error(`${elegida} no es una copia de ${proyecto}`);
-    const actual = rama(elegida);
-    if (["main", "master"].includes(actual)) throw new Error(`Rama protegida: ${actual}`);
-  }
+  } else if (repositorio(elegida) !== repositorio(p.ruta)) throw new Error(`${elegida} no es una copia de ${proyecto}`);
+  if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
   return elegida;
+}
+function exigirLibre(v: Vista, carpeta: string, clave: string): void {
+  for (const [otra, t] of v.estado.tareas) {
+    if (otra !== clave && t.estado === "en curso" && fisica(t.ruta) === fisica(carpeta)) throw new Error(`${carpeta} ya tiene un escritor: ${t.tarea}, sesión ${t.sesion}`);
+  }
 }
 
 export function empezar(c: Contexto, proyecto: string, id: string, ruta?: string): Evento {
-  return conCandado(c, () => {
-    const v = ver(c);
+  return transaccion(c, (v) => {
     exigirSesion(c, v);
     exigirAbierta(v.mandato, c.reloj());
-    if (v.estado.cerrada) throw new Error("La ejecución está cerrada");
     const carpeta = carpetaDeTrabajo(v, proyecto, ruta);
     const { tarea, backlog } = definicion(v, carpeta, proyecto, id);
     const previa = v.estado.tareas.get(claveTarea(proyecto, id));
-    if (previa) throw new Error(`${id} ya está ${previa.estado}. Usá retomar`);
+    if (previa) throw new Error(`${id} ya está ${previa.estado}. Usá tomar`);
     for (const necesaria of tarea.depende) {
       if (v.estado.tareas.get(claveTarea(proyecto, necesaria))?.estado !== "completada") throw new Error(`${id} depende de ${necesaria}`);
     }
@@ -129,150 +130,179 @@ export function empezar(c: Contexto, proyecto: string, id: string, ruta?: string
     const sucios = pendientes(carpeta);
     if (sucios.length) throw new Error(`${proyecto} tiene cambios sin commit: ${sucios.slice(0, 5).join(", ")}`);
     const base = cabeza(carpeta);
-    return anotar(c, v, {
+    return {
       tipo: "tarea.empezada", proyecto, tarea: id, commit: base,
       datos: { titulo: tarea.titulo, objetivo: tarea.objetivo, riesgo: tarea.riesgo, aceptacion: tarea.aceptacion, ruta: carpeta, base, definicion: huellaTarea(tarea, backlog) },
-    });
+    };
   });
-}
-
-function exigirLibre(v: Vista, carpeta: string, clave: string): void {
-  for (const [otra, t] of v.estado.tareas) {
-    if (otra !== clave && t.estado === "en curso" && resolve(t.ruta).toLowerCase() === resolve(carpeta).toLowerCase()) {
-      throw new Error(`${carpeta} ya tiene un escritor: ${t.tarea}, sesión ${t.sesion}`);
-    }
-  }
 }
 
 function enCurso(c: Contexto, v: Vista, proyecto: string, id: string): TareaViva {
   const t = v.estado.tareas.get(claveTarea(proyecto, id));
   if (!t || t.estado !== "en curso") throw new Error(`${id} no está en curso`);
-  if (t.sesion !== c.sesion) throw new Error(`${id} pertenece a la sesión ${t.sesion}. Usá retomar para tomarla`);
+  if (t.sesion !== c.sesion) throw new Error(`${id} pertenece a la sesión ${t.sesion}. Usá tomar para continuarla`);
   return t;
 }
 
 export function retomar(c: Contexto, proyecto: string, id: string, motivo: string | undefined): Evento {
-  return conCandado(c, () => {
-    const v = ver(c);
+  return transaccion(c, (v) => {
     exigirSesion(c, v);
     if (fase(v.mandato, c.reloj()) === "vencida") exigirAbierta(v.mandato, c.reloj());
     const t = v.estado.tareas.get(claveTarea(proyecto, id));
     if (!t) throw new Error(`${id} no se empezó`);
     if (t.estado === "completada") throw new Error(`${id} ya está completada. Creá otra tarea para corregirla`);
-    exigirLibre(v, t.ruta, claveTarea(proyecto, id));
-    if (!desciende(t.ruta, t.base, "HEAD")) throw new Error(`La base ${t.base.slice(0, 7)} ya no está en la historia. Revisá antes de seguir`);
-    return anotar(c, v, {
-      tipo: "tarea.retomada", proyecto, tarea: id, commit: cabeza(t.ruta),
-      datos: { motivo: exigirTexto(motivo, "motivo"), sesionAnterior: t.sesion, sinCommit: pendientes(t.ruta).length },
-    });
+    const carpeta = carpetaDeTrabajo(v, proyecto, t.ruta);
+    exigirLibre(v, carpeta, claveTarea(proyecto, id));
+    if (!desciende(carpeta, t.base, "HEAD")) throw new Error(`La base ${t.base.slice(0, 7)} ya no está en la historia. Revisá antes de seguir`);
+    return {
+      tipo: "tarea.retomada", proyecto, tarea: id, commit: cabeza(carpeta),
+      datos: { motivo: exigirTexto(motivo, "motivo"), sesionAnterior: t.sesion, sinCommit: pendientes(carpeta).length },
+    };
   });
 }
 
 export type Cierre = { evento: Evento; verificaciones: Verificacion[]; certificacion: string };
+const peorRiesgo = (a: string, b: Riesgo): Riesgo => RIESGOS[Math.max(RIESGOS.indexOf(a as Riesgo), RIESGOS.indexOf(b))]!;
 
-export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCambio?: string): Promise<Cierre> {
-  const v = ver(c);
+/** Todo lo que debe seguir siendo cierto antes y después de verificar. Devuelve el commit que se certifica. */
+function condiciones(c: Contexto, v: Vista, proyecto: string, id: string, motivoCambio: string | undefined): { t: TareaViva; d: Definicion; punta: string; cambio: boolean } {
   exigirSesion(c, v);
+  if (fase(v.mandato, c.reloj()) === "vencida") throw new Error("El mandato venció. Pausá la tarea y consolidá lo hecho");
   const t = enCurso(c, v, proyecto, id);
-  if (t.fallos >= v.mandato.limites.intentos) throw new Error(`${id} ya consumió ${t.fallos} intentos. Reevaluá y bloqueala o retomala con otra hipótesis en una tarea nueva`);
-  const { tarea, backlog } = definicion(v, t.ruta, proyecto, id);
-  if (huellaTarea(tarea, backlog) !== t.definicion && !lleno(motivoCambio)) {
-    throw new Error("La aceptación, el riesgo o el verificador cambiaron desde que empezó. Explicá el motivo");
-  }
-  const antes = pendientes(t.ruta);
-  if (antes.length) throw new Error(`Hay cambios sin commit: ${antes.slice(0, 5).join(", ")}`);
+  if (t.fallos >= v.mandato.limites.intentos) throw new Error(`${id} ya consumió ${t.fallos} intentos. Reevaluá y bloqueala`);
+  carpetaDeTrabajo(v, proyecto, t.ruta);
+  const d = definicion(v, t.ruta, proyecto, id);
+  const cambio = huellaTarea(d.tarea, d.backlog) !== t.definicion;
+  if (cambio && !lleno(motivoCambio)) throw new Error("La aceptación, el riesgo o el verificador cambiaron desde que empezó. Explicá el motivo");
+  const sucios = pendientes(t.ruta);
+  if (sucios.length) throw new Error(`Hay cambios sin commit: ${sucios.slice(0, 5).join(", ")}`);
   const punta = cabeza(t.ruta);
   if (punta === t.base) throw new Error("No hay ningún commit nuevo");
   if (!desciende(t.ruta, t.base, punta)) throw new Error("La base ya no está en la historia de la rama");
-
-  const verificaciones = await verificar([...backlog.verificar, ...tarea.verificar], t.ruta, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${t.fallos + 1}-${punta.slice(0, 7)}`);
-  const ensucio = pendientes(t.ruta);
-  const movido = cabeza(t.ruta) !== punta;
-  const fallidas = verificaciones.filter((r) => r.codigo !== 0);
-  const paso = !fallidas.length && !ensucio.length && !movido;
-  anotar(c, v, {
-    tipo: "tarea.verificada", proyecto, tarea: id, commit: punta,
-    datos: { resultado: paso ? "paso" : "fallo", verificaciones, ...(lleno(motivoCambio) ? { definicionCambiada: motivoCambio } : {}) },
-  });
-  if (fallidas.length) throw new Error(`No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}`);
-  if (ensucio.length) throw new Error(`El verificador modificó el proyecto: ${ensucio.slice(0, 5).join(", ")}`);
-  if (movido) throw new Error("Apareció otro commit durante la verificación. Repetila");
-
-  // Riesgo alto o crítico: sin revisión independiente de este mismo commit, la certificación queda pendiente.
-  const exige = t.riesgo === "alto" || t.riesgo === "critico";
-  const certificacion = !exige || t.revisada === punta ? "certificada" : "pendiente de revisión";
-  const evento = anotar(c, v, { tipo: "tarea.completada", proyecto, tarea: id, commit: punta, datos: { base: t.base, certificacion } });
-  return { evento, verificaciones, certificacion };
+  return { t, d, punta, cambio };
 }
 
-export function revisarTarea(c: Contexto, proyecto: string, id: string, d: { revisor: string; resultado: string; hallazgos: string; commit: string }): Evento[] {
-  const v = ver(c);
-  const t = v.estado.tareas.get(claveTarea(proyecto, id));
-  if (!t) throw new Error(`${id} no se empezó`);
-  if (!["aprobada", "observada"].includes(d.resultado)) throw new Error("resultado admite aprobada u observada");
-  const revisor = exigirTexto(d.revisor, "revisor");
-  if (revisor === t.sesion) throw new Error("Quien implementó no puede firmar la revisión independiente");
-  const hechos = [anotar(c, v, { tipo: "tarea.revisada", proyecto, tarea: id, commit: d.commit, datos: { revisor, resultado: d.resultado, hallazgos: exigirTexto(d.hallazgos, "hallazgos") } })];
-  if (d.resultado === "aprobada" && t.estado === "completada" && t.commit === d.commit && t.certificacion !== "certificada") {
-    hechos.push(anotar(c, v, { tipo: "tarea.completada", proyecto, tarea: id, commit: d.commit, datos: { base: t.base, certificacion: "certificada" } }));
+export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCambio?: string): Promise<Cierre> {
+  if (!esId(proyecto) || !esId(id)) throw new Error("Proyecto o tarea inválidos");
+  // El candado cubre toda la verificación. Si el proceso muere, el sistema lo libera.
+  const exclusivo = tomar(c.carpeta, `cierre-${proyecto}-${id}`, 0);
+  if (!exclusivo) throw new Error(`${id} ya se está verificando`);
+  try {
+    const v = ver(c);
+    const { t, d, punta, cambio } = condiciones(c, v, proyecto, id, motivoCambio);
+    const verificaciones = await verificar([...d.backlog.verificar, ...d.tarea.verificar], t.ruta, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
+    const fallidas = verificaciones.filter((r) => r.codigo !== 0);
+    let impedimento: string | null = fallidas.length ? `No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}` : null;
+    if (!impedimento) {
+      const ensucio = pendientes(t.ruta);
+      if (ensucio.length) impedimento = `El verificador modificó el proyecto: ${ensucio.slice(0, 5).join(", ")}`;
+      else if (cabeza(t.ruta) !== punta) impedimento = "Apareció otro commit durante la verificación. Repetila";
+    }
+    transaccion(c, () => ({
+      tipo: "tarea.verificada", proyecto, tarea: id, commit: punta,
+      datos: { resultado: impedimento ? "fallo" : "paso", verificaciones, ...(impedimento ? { impedimento: impedimento.slice(0, 1000) } : {}), ...(cambio ? { definicionCambiada: motivoCambio } : {}) },
+    }));
+    if (impedimento) throw new Error(impedimento);
+    // Riesgo alto o crítico, o un verificador cambiado en el camino, exigen un dictamen independiente de este mismo commit.
+    let certificacion = "";
+    const evento = transaccion(c, (ahora) => {
+      const vigente = condiciones(c, ahora, proyecto, id, motivoCambio);
+      if (vigente.punta !== punta) throw new Error("Apareció otro commit durante la verificación. Repetila");
+      const riesgo = peorRiesgo(vigente.t.riesgo, vigente.d.tarea.riesgo);
+      const exige = cambio || riesgo === "alto" || riesgo === "critico";
+      const revision = vigente.t.revision;
+      certificacion = !exige || (revision?.aprobada && revision.commit === punta) ? "certificada" : "pendiente de revisión";
+      return { tipo: "tarea.completada", proyecto, tarea: id, commit: punta, datos: { base: vigente.t.base, certificacion, riesgo } };
+    });
+    return { evento, verificaciones, certificacion };
+  } finally {
+    exclusivo.soltar();
   }
-  return hechos;
+}
+
+/** El dictamen lo firma una delegación de revisión registrada para esa tarea, nunca una sesión que la escribió. */
+export function revisarTarea(c: Contexto, proyecto: string, id: string, d: { delegacion: string; resultado: string; hallazgos: string; commit: string }): Evento {
+  return transaccion(c, (v) => {
+    exigirEjecucion(v);
+    const t = v.estado.tareas.get(claveTarea(proyecto, id));
+    if (!t) throw new Error(`${id} no se empezó`);
+    if (!["aprobada", "observada"].includes(d.resultado)) throw new Error("resultado admite aprobada u observada");
+    const revisor = v.estado.delegaciones.get(d.delegacion);
+    if (!revisor || revisor.rol !== "revisión" || revisor.proyecto !== proyecto || revisor.tarea !== id) throw new Error(`${d.delegacion} no es una delegación de revisión de ${id}`);
+    if (!/^[0-9a-f]{40}$/.test(d.commit) || !desciende(t.ruta, t.base, d.commit)) throw new Error("El commit revisado debe ser un SHA completo posterior a la base");
+    return { tipo: "tarea.revisada", proyecto, tarea: id, commit: d.commit, datos: { delegacion: d.delegacion, modelo: revisor.modelo, resultado: d.resultado, hallazgos: exigirTexto(d.hallazgos, "hallazgos") } };
+  });
 }
 
 export function detener(c: Contexto, tipo: "tarea.bloqueada" | "tarea.pausada", proyecto: string, id: string, motivo: string | undefined): Evento {
-  const v = ver(c);
-  enCurso(c, v, proyecto, id);
-  return anotar(c, v, { tipo, proyecto, tarea: id, datos: { motivo: exigirTexto(motivo, "motivo") } });
+  if (tipo !== "tarea.bloqueada" && tipo !== "tarea.pausada") throw new Error("Solo se puede bloquear o pausar");
+  return transaccion(c, (v) => {
+    enCurso(c, v, proyecto, id);
+    return { tipo, proyecto, tarea: id, datos: { motivo: exigirTexto(motivo, "motivo") } };
+  });
 }
 
 export function aceptar(c: Contexto, proyecto: string, id: string, cita: string | undefined): Evento {
-  const v = ver(c);
-  if (v.estado.tareas.get(claveTarea(proyecto, id))?.estado !== "completada") throw new Error(`${id} no está completada`);
-  return anotar(c, v, { tipo: "tarea.aceptada", proyecto, tarea: id, datos: { cita: exigirTexto(cita, "la cita textual del usuario") } });
+  return transaccion(c, (v) => {
+    if (v.estado.tareas.get(claveTarea(proyecto, id))?.estado !== "completada") throw new Error(`${id} no está completada`);
+    return { tipo: "tarea.aceptada", proyecto, tarea: id, datos: { cita: exigirTexto(cita, "la cita textual del usuario") } };
+  });
 }
 
-export function delegar(c: Contexto, d: { delegacion: string; proveedor: string; modelo: string; esfuerzo: string; rol: string; encargo: string; proyecto?: string; tarea?: string; motivo?: string }): Evento {
-  const v = ver(c);
-  exigirSesion(c, v);
-  exigirAbierta(v.mandato, c.reloj());
-  exigirDelegado(v.mandato, d.proveedor, d.modelo, d.esfuerzo, d.motivo);
-  if (!esId(d.delegacion)) throw new Error("delegacion necesita un identificador simple");
-  if (v.estado.delegaciones.has(d.delegacion)) throw new Error(`La delegación ${d.delegacion} ya existe`);
-  exigirTexto(d.encargo, "encargo");
-  const { proyecto, tarea, ...datos } = d;
-  return anotar(c, v, { tipo: "delegacion.iniciada", ...(proyecto ? { proyecto } : {}), ...(tarea ? { tarea } : {}), datos });
+export function delegar(c: Contexto, d: { delegacion: string; proveedor: string; modelo: string; esfuerzo: string; rol: string; encargo: string; proyecto: string; tarea: string; motivo?: string }): Evento {
+  return transaccion(c, (v) => {
+    exigirSesion(c, v);
+    exigirAbierta(v.mandato, c.reloj());
+    exigirDelegado(v.mandato, d.proveedor, d.modelo, d.esfuerzo, d.motivo);
+    if (!["implementación", "revisión", "investigación", "prueba"].includes(d.rol)) throw new Error("rol admite implementación, revisión, investigación o prueba");
+    if (!esId(d.delegacion)) throw new Error("delegacion necesita un identificador simple");
+    if (v.estado.delegaciones.has(d.delegacion)) throw new Error(`La delegación ${d.delegacion} ya existe`);
+    exigirTexto(d.encargo, "encargo");
+    // Se delega una tarea empezada. Así hereda un objetivo autorizado y su carpeta.
+    const t = v.estado.tareas.get(claveTarea(d.proyecto, d.tarea));
+    if (!t) throw new Error(`${d.proyecto}/${d.tarea} no se empezó`);
+    const { proyecto, tarea, ...datos } = d;
+    return { tipo: "delegacion.iniciada", proyecto, tarea, datos };
+  });
 }
 
 export function terminarDelegacion(c: Contexto, delegacion: string, resultado: string | undefined, nota: string | undefined): Evento {
-  const v = ver(c);
-  const d = v.estado.delegaciones.get(delegacion);
-  if (!d) throw new Error(`No existe la delegación ${delegacion}`);
-  if (d.terminada) throw new Error(`La delegación ${delegacion} ya terminó`);
-  if (!["util", "parcial", "descartada", "cancelada"].includes(resultado ?? "")) throw new Error("resultado admite util, parcial, descartada o cancelada");
-  return anotar(c, v, { tipo: "delegacion.terminada", ...(d.proyecto ? { proyecto: d.proyecto } : {}), ...(d.tarea ? { tarea: d.tarea } : {}), datos: { delegacion, resultado, nota: exigirTexto(nota, "nota") } });
+  return transaccion(c, (v) => {
+    const d = v.estado.delegaciones.get(delegacion);
+    if (!d) throw new Error(`No existe la delegación ${delegacion}`);
+    if (d.terminada) throw new Error(`La delegación ${delegacion} ya terminó`);
+    if (!["util", "parcial", "descartada", "cancelada"].includes(resultado ?? "")) throw new Error("resultado admite util, parcial, descartada o cancelada");
+    return { tipo: "delegacion.terminada", ...(d.proyecto ? { proyecto: d.proyecto } : {}), ...(d.tarea ? { tarea: d.tarea } : {}), datos: { delegacion, resultado, nota: exigirTexto(nota, "nota") } };
+  });
 }
 
-const EXIGIDOS: { [tipo: string]: string[] } = {
-  "mejora.registrada": ["mejora", "problema", "solucion", "motivo", "efecto", "limites", "estado"],
-  "decision.registrada": ["decision", "clase", "texto", "motivo"],
-  "hito.registrado": ["texto"],
-  "intervencion.registrada": ["texto"],
-};
-/** Hechos descriptivos: hitos, decisiones, mejoras e intervenciones. */
-export function registrar(c: Contexto, tipo: keyof typeof EXIGIDOS & Evento["tipo"], datos: Datos, extra: { proyecto?: string; tarea?: string; commit?: string } = {}): Evento {
-  const v = ver(c);
-  exigirSesion(c, v);
-  for (const campo of EXIGIDOS[tipo] ?? []) exigirTexto(datos[campo] as string | undefined, campo);
-  if (tipo === "mejora.registrada" && !["experimental", "adoptada", "revertida"].includes(String(datos["estado"]))) throw new Error("estado admite experimental, adoptada o revertida");
-  if (tipo === "decision.registrada" && !["autonoma", "ratificar", "estrategica"].includes(String(datos["clase"]))) throw new Error("clase admite autonoma, ratificar o estrategica");
-  if (extra.proyecto && !v.mandato.proyectos[extra.proyecto]) throw new Error(`${extra.proyecto} no está en el mandato`);
-  return anotar(c, v, { tipo, ...extra, datos });
+const DESCRIPTIVOS = {
+  hito: { tipo: "hito.registrado", campos: ["texto"] },
+  decision: { tipo: "decision.registrada", campos: ["decision", "clase", "texto", "motivo"] },
+  mejora: { tipo: "mejora.registrada", campos: ["mejora", "problema", "solucion", "motivo", "efecto", "limites", "estado"] },
+  intervencion: { tipo: "intervencion.registrada", campos: ["texto"] },
+} as const;
+export type Descriptivo = keyof typeof DESCRIPTIVOS;
+export const esDescriptivo = (v: string): v is Descriptivo => Object.hasOwn(DESCRIPTIVOS, v);
+
+/** Hechos que describen y no cambian el estado de ninguna tarea. */
+export function registrar(c: Contexto, clase: Descriptivo, valores: { [campo: string]: string | undefined }, extra: { proyecto?: string; tarea?: string; commit?: string } = {}): Evento {
+  if (!esDescriptivo(clase)) throw new Error("tipo admite hito, decision, mejora o intervencion");
+  const { tipo, campos } = DESCRIPTIVOS[clase];
+  return transaccion(c, (v) => {
+    exigirSesion(c, v);
+    const datos: Datos = {};
+    for (const campo of campos) datos[campo] = exigirTexto(valores[campo], campo);
+    if (clase === "mejora" && !["experimental", "adoptada", "revertida"].includes(String(datos["estado"]))) throw new Error("estado admite experimental, adoptada o revertida");
+    if (clase === "decision" && !["autonoma", "ratificar", "estrategica"].includes(String(datos["clase"]))) throw new Error("clase admite autonoma, ratificar o estrategica");
+    if (extra.proyecto && !Object.hasOwn(v.mandato.proyectos, extra.proyecto)) throw new Error(`${extra.proyecto} no está en el mandato`);
+    return { tipo, ...extra, datos };
+  });
 }
 
 export function medir(c: Contexto, cache = join(homedir(), ".t3", "caches")): Cuota[] {
-  const v = ver(c);
-  const cuotas = medirCuotas(v.mandato.cuotas, c.reloj(), cache);
-  for (const q of cuotas) anotar(c, v, { tipo: "cuota.medida", datos: { ...q } });
+  const cuotas = medirCuotas(ver(c).mandato.cuotas, c.reloj(), cache);
+  for (const q of cuotas) transaccion(c, () => ({ tipo: "cuota.medida", datos: { ...q } }));
   return cuotas;
 }
 
@@ -307,15 +337,29 @@ export function reconciliar(c: Contexto, v: Vista): Situacion[] {
   });
 }
 
+/** Comprueba que cada salida citada como evidencia siga en disco y sin cambios. */
+export async function auditar(c: Contexto, v: Vista): Promise<Problema[]> {
+  const problemas: Problema[] = [];
+  for (const e of v.eventos.filter((x) => x.tipo === "tarea.verificada")) {
+    for (const r of e.datos["verificaciones"] as Verificacion[]) {
+      const huella = await huellaArchivo(join(c.carpeta, r.salida));
+      if (huella !== r.sha256) problemas.push({ archivo: r.salida, linea: 0, motivo: huella === null ? "falta la evidencia" : "la evidencia cambió después de registrarse" });
+    }
+  }
+  return problemas;
+}
+
 export function cerrarEjecucion(c: Contexto, motivo: string | undefined): Evento {
-  const v = ver(c);
-  if (v.estado.cerrada) throw new Error("La ejecución ya está cerrada");
-  const abiertas = [...v.estado.tareas.values()].filter((t) => t.estado === "en curso").map((t) => t.tarea);
-  if (abiertas.length) throw new Error(`Pausá, bloqueá o cerrá primero: ${abiertas.join(", ")}`);
-  return anotar(c, v, { tipo: "ejecucion.cerrada", datos: { motivo: exigirTexto(motivo, "motivo") } });
+  return transaccion(c, (v) => {
+    exigirEjecucion(v);
+    const abiertas = [...v.estado.tareas.values()].filter((t) => t.estado === "en curso").map((t) => t.tarea);
+    if (abiertas.length) throw new Error(`Pausá, bloqueá o cerrá primero: ${abiertas.join(", ")}`);
+    return { tipo: "ejecucion.cerrada", datos: { motivo: exigirTexto(motivo, "motivo") } };
+  });
 }
 export function terminarSesion(c: Contexto, motivo: string | undefined): Evento {
-  const v = ver(c);
-  exigirSesion(c, v);
-  return anotar(c, v, { tipo: "sesion.terminada", datos: { motivo: exigirTexto(motivo, "motivo") } });
+  return transaccion(c, (v) => {
+    exigirSesion(c, v);
+    return { tipo: "sesion.terminada", datos: { motivo: exigirTexto(motivo, "motivo") } };
+  });
 }

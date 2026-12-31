@@ -20,7 +20,8 @@ $files = @(
     'docs/registro.md','docs/backlog.json',
     'factory/package.json','factory/tsconfig.json','factory/cli.ts','factory/factory.ts','factory/events.ts','factory/mandate.ts',
     'factory/backlog.ts','factory/state.ts','factory/verify.ts','factory/git.ts','factory/quota.ts','factory/report.ts',
-    'factory/tests/lab.ts','factory/tests/events.test.ts','factory/tests/factory.test.ts','factory/tests/cli.test.ts'
+    'factory/tests/lab.ts','factory/tests/events.test.ts','factory/tests/factory.test.ts','factory/tests/cli.test.ts',
+    'factory/lock.ts','factory/tests/continuity.test.ts','factory/tests/adversarial.test.ts','factory/tests/adversarial-2.test.ts'
 )
 $links = 0
 foreach ($file in $files) {
