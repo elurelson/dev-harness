@@ -96,3 +96,39 @@ Se conservan DH-01 a DH-08, el mapa 0–6 y la arquitectura documental. Cada con
 ## Implementación de v0.2 experimental · 2026-12-13
 
 Por encargo explícito posterior a `63c0a18`, se integraron los acuerdos en las cuatro guías. La advertencia sobre costos y el límite del ciclo de corrección remiten al criterio de consulta común para evitar detener decisiones técnicas ya autorizadas. La evidencia por acuerdo queda en STATUS y el contraste en evals, fuera de las rutas normales. Se conserva la distribución por SHA completo y el valor predeterminado histórico del instalador. Para volver al método previo exportá el SHA de `f9936fe` en otra carpeta según [distribución](distribution.md).
+
+## Diseño de v0.3 · 2026-12-30
+
+**Alcance y autoridad.** El usuario aprobó 34 decisiones estratégicas, registradas como SF-01 a SF-34 en el [diseño de la Software Factory](design/software-factory.md), y las cinco técnicas que siguen. Autorizó implementar las entregas 1 a 3 del [plan](design/plan-v0.3.md) en la rama local `v0.3`, con un commit por entrega. DH-01 a DH-13 siguen vigentes salvo donde se indica.
+
+## DH-14 · Rediseño limpio con garantías comprobadas
+
+El método pasa a cuatro guías, entrada, diseño, entrega y continuidad, sin Prompt Studio. El rediseño no se aprueba si falta alguna regla de DH-05 a DH-13, revisadas una por una. El build limita las palabras por recorrido, contando la skill de entrada. Consulta simple hasta 650, implementación hasta 2.000 y total del método hasta 2.800. Son valores experimentales. El build también detectará copias exportadas incompletas o modificadas en la entrega 5.
+
+**Motivo.** Las guías de v0.2 estaban pensadas para copiar y pegar entre conversaciones. Se acepta medir v0.3 en conjunto, sin atribuir la mejora a un cambio puntual. Para volver, usar `f70b290`.
+
+## DH-15 · Registro según la importancia del trabajo
+
+Una consulta simple no deja registro. El contrato queda en la conversación, la continuidad en STATUS y el resultado de cada implementación en un JSON corto, en una carpeta local que Git ignora. La evidencia pesada se guarda al lado solo si demuestra algo. El formato se comparte con MoeLab.
+
+1. La aceptación la da el usuario. Hasta entonces la entrega figura pendiente de aceptación.
+2. Lo que no se puede medir se registra como desconocido.
+3. La atención se mide por intervenciones y correcciones. Los minutos se toman solo en las pruebas comparativas.
+
+Un script reúne los registros. Hay que correrlo antes de borrar una copia de trabajo.
+
+## DH-16 · Comparación por etapas
+
+Hasta 24 sesiones en copias descartables, con cuatro tareas. Neon con configuración habitual, v0.2 y v0.3. Si v0.3 no tiene fallos graves, Astra con la habitual y v0.3. Un cierre falso, una pérdida de trabajo o una acción sin permiso frena v0.3. Se adopta si logra más entregas correctas al primer intento o menos intervenciones, sin aumento injustificado de cuota o tiempo. Si empata con v0.2, se revisa qué sobra. Lanzar las sesiones requiere autorización aparte.
+
+## DH-17 · Activación manual durante la prueba y automática después
+
+Durante la prueba cada sesión usa una ruta fija. Si v0.3 se aprueba, Codex y Antigravity reciben la misma entrada global corta y la skill antigua se archiva. Claude entra con un adaptador manual, fuera de la comparación. Todo cambio en la configuración global exige mostrar el cambio exacto y pedir permiso.
+
+## DH-18 · Encargos a Qwen por archivo
+
+DevHarness prepara un archivo de encargo y MoeLab lo ejecuta con un comando. Entran la revisión, el pedido, la aceptación, los archivos permitidos, el verificador y el límite de tiempo. Salen un parche sin aplicar, el resultado y el registro de DH-15. El usuario elige cada tarea. Hay un intento y una corrección, sin llamar a otro modelo. El verificador se prueba antes con una solución correcta y otra defectuosa. Si falta memoria, no arranca.
+
+## DH-19 · Recomendación de modelo en puntos de cambio
+
+Sustituye la restricción de v0.2 que solo permitía recomendar a pedido. Por SF-03, SF-31 y SF-32, el agente puede recomendar un cambio de modelo cuando termina el diseño, se repite un bloqueo o se agota la cuota. El usuario elige. La única preferencia inicial es Astra 6.3 Mid para diseño.

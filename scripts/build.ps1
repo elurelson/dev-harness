@@ -9,6 +9,8 @@ if ($LASTEXITCODE) { throw 'Git no disponible' }
 
 $files = @(
     'README.md','AGENTS.md','docs/STATUS.md','docs/DECISIONS.md','docs/distribution.md','docs/origins.md',
+    'docs/design/software-factory.md','docs/design/plan-v0.3.md',
+    'docs/design/research-alternatives.md','docs/design/research-moelab.md',
     'method/route.md','method/continuity.md','method/standards.md','method/checks.md',
     'adapters/codex.md','adapters/antigravity.md','adapters/chatgpt.md',
     'skills/dev-harness/SKILL.md','examples/selection.md','evals/cases.md',
@@ -30,6 +32,7 @@ foreach ($file in $files) {
         throw 'Cabecera de dev-harness inválida'
     }
     foreach ($link in [regex]::Matches($body, '\]\(([^)]+)\)')) {
+        if ($link.Groups[1].Value -match '^https?://' -and !$file.StartsWith('method/')) { continue }
         $target = [IO.Path]::GetFullPath($link.Groups[1].Value, (Split-Path $path))
         $relative = [IO.Path]::GetRelativePath($root, $target).Replace('\','/')
         if ($relative -cnotin $files) { throw "Referencia inválida en $file a $relative" }

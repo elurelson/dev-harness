@@ -1,4 +1,10 @@
-# Estado · 2026-12-13
+# Estado · 2026-12-30
+
+**v0.3 en construcción, rama `v0.3`.** Autorizadas las entregas 1 a 3 del [plan](design/plan-v0.3.md). La versión de referencia sigue siendo v0.2 en `main` (`f70b290`).
+
+- **Entrega 1.** Acuerdos en [decisiones](DECISIONS.md), DH-14 a DH-19. Copia de la skill antigua y las reglas globales en `C:/Users/kizek/.dev-harness/resguardo-2026-12-30`, con huellas iguales a los originales.
+
+## Registro de v0.2 · 2026-12-13
 
 **v0.2 experimental · etapa 6.** Implementación local de [DH-09 a DH-13](DECISIONS.md) sobre `63c0a18`, con ejemplo de ejecución en README. Revisión propia terminada sin bloqueos documentales. Sin publicación, etiqueta nueva ni activación global. La adopción queda pendiente de evidencia real.
 
