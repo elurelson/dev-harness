@@ -67,6 +67,7 @@ function nombres(archivo: string): string[] {
   const raiz = /^(.+)\.[cm]?[jt]s$/.exec(archivo)?.[1];
   return raiz ? [archivo, raiz, ...(raiz.endsWith("/index") ? [raiz.slice(0, -6)] : [])] : [archivo];
 }
+const ultimo = (ruta: string): string => ruta.slice(ruta.lastIndexOf("/") + 1);
 type Scripts = Record<string, unknown>;
 function scriptsDe(arbol: Arbol, archivo: string): Scripts {
   try { return (JSON.parse(arbol.leer(archivo)) as { scripts?: Scripts }).scripts ?? {}; } catch { return {}; }
@@ -82,11 +83,13 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   const cambiaron = previos.filter((a) => antes.huellas.get(a) !== ahora.huellas.get(a));
   const textos = [...comandos];
   const paquetes = previos.filter((a) => /(^|\/)package\.json$/.test(a)).map((archivo) => ({ archivo, carpeta: archivo.slice(0, -"/package.json".length), scripts: scriptsDe(antes, archivo) }));
+  // Un paquete se puede nombrar por partes: «cd packages && npm --prefix api test».
+  const alcanza = (carpeta: string): boolean => !carpeta || textos.some((t) => menciona(t, ultimo(carpeta)));
   const usados = new Set<string>();
   // La lista crece mientras se recorre: cada script usado puede mencionar otros paquetes y scripts.
   for (const texto of textos) {
     for (const p of paquetes) {
-      if (p.carpeta && !textos.some((t) => menciona(t, p.carpeta))) continue;
+      if (!alcanza(p.carpeta)) continue;
       for (const [nombre, orden] of Object.entries(p.scripts)) {
         const clave = `${p.archivo} ${nombre}`;
         if (usados.has(clave) || !menciona(texto, nombre.replace(/^(pre|post)(?=.)/, "")) && !menciona(texto, nombre)) continue;
@@ -95,8 +98,10 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
       }
     }
   }
-  const nombrado = (a: string): boolean => [...nombres(a), a.slice(a.lastIndexOf("/") + 1)].some((n) => textos.some((t) => menciona(t, n)));
+  // Sin extensión, el nombre suelto solo cuenta si lo ejecuta node. Si no, «npm test» acusaría a cualquier test.js.
+  const nombrado = (a: string): boolean => [...nombres(a), ultimo(a)].some((n) => textos.some((t) => menciona(t, n)))
+    || nombres(ultimo(a)).some((n) => textos.some((t) => menciona(t, "node") && menciona(t, n)));
   if (cambiaron.some(nombrado)) return true;
-  return paquetes.some((p) => cambiaron.includes(p.archivo) && (!p.carpeta || textos.some((t) => menciona(t, p.carpeta)))
+  return paquetes.some((p) => cambiaron.includes(p.archivo) && alcanza(p.carpeta)
     && JSON.stringify(p.scripts) !== JSON.stringify(ahora.huellas.has(p.archivo) ? scriptsDe(ahora, p.archivo) : null));
 }

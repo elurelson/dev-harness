@@ -33,6 +33,10 @@ test("nota el cambio en los scripts de npm y en lo que esos scripts nombran", ()
 test("sigue scripts que llaman a otros, sus pasos previos y archivos de otra carpeta", () => {
   const caso = (comando: string, archivos: Record<string, string>, cambiado: string): boolean => cambioLaVara([comando], arbol(archivos), arbol({ ...archivos, [cambiado]: "otra cosa" }));
   assert.equal(caso("cd pkg && node verificar.mjs", { "pkg/verificar.mjs": "1" }, "pkg/verificar.mjs"), true);
+  assert.equal(caso("cd pkg && node verificar", { "pkg/verificar.js": "1" }, "pkg/verificar.js"), true);
+  assert.equal(caso("npm --prefix pkg test", { "pkg/package.json": pkg({ test: "node check" }), "pkg/check.js": "1" }, "pkg/check.js"), true);
+  assert.equal(caso("cd packages && npm --prefix api test", { "packages/api/package.json": pkg({ test: "node check.mjs" }), "packages/api/check.mjs": "1" }, "packages/api/check.mjs"), true);
+  assert.equal(caso("npm test", { "package.json": pkg({ test: "vitest run" }), "tests/test.js": "1" }, "tests/test.js"), false);
   const revisar = { "scripts/check.mjs": "1", "src/a.ts": "1" };
   for (const [comando, archivo, scripts] of [
     ["npm test", "package.json", { test: "npm run check", check: "node scripts/check.mjs" }], ["npm test", "package.json", { test: "x", pretest: "node scripts/check.mjs" }],
