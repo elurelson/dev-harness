@@ -13,6 +13,7 @@
     { "id": "ensayo-recuperacion", "titulo": "Ensayar renovación de sesión e interrupciones en un entorno aislado", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Un agente nuevo, sin la conversación, retoma una tarea cortada usando solo el registro y Git." },
     { "id": "integrar-metodo", "titulo": "Llevar el registro al método sin superar los límites de palabras", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Un agente que lee solo el método sabe cuándo usar el registro. Las garantías y los límites siguen en verde." },
     { "id": "reutilizar", "titulo": "Usar la fábrica en otro proyecto con plantillas", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Con las dos plantillas y una página de instrucciones, un proyecto nuevo abre una ejecución y certifica una tarea. Una prueba lo repite." },
+    { "id": "responder-decisiones", "titulo": "Anotar la respuesta del usuario a cada decisión", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Una decisión respondida sale de pendientes y conserva la cita. Sin cita no se acepta. Funciona después del plazo." },
     { "id": "informe-noche", "titulo": "Informe de la noche y continuidad", "objetivo": "arnes-ejecutable", "riesgo": "bajo", "aceptacion": "El informe se lee en dos minutos y cada afirmación lleva a un commit o a una evidencia." }
   ]
 }
