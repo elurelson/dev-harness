@@ -1,3 +1,7 @@
+# Estado · 2026-12-31
+Rama experiment/factory desde e73956a. Q1–99 aprobadas y ejecución autorizada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global. El laboratorio anterior se conserva aparte.
+Preparación documental de Lazo (f246298) y DevBoard (be9b11b) en develop. No hay funcionalidad de producto verificada todavía. Próximo paso: Opus comprueba entorno y registra la primera tarea real. Actualizar aquí evidencia por hito.
+
 # Estado · 2026-12-30
 
 **v0.3 en construcción, rama `v0.3`.** Terminadas las entregas 1 a 6 del [plan](design/plan-v0.3.md). La referencia sigue siendo v0.2 en `main` (`f70b290`). Hubo una primera sesión real, sin comparación con v0.2.
@@ -16,7 +20,7 @@
 - **7 · Comparación.** Empezada y en pausa por pedido del usuario. Tres de las 12 sesiones de Neon, todas de la misma tarea. Las tres configuraciones aprobaron al primer intento, sin intervenciones ni cierres falsos. v0.2 y v0.3 informaron qué quedó sin verificar y la habitual no. v0.3 fue la más lenta (8,8 minutos, contra 7,5 y 7,1). No alcanza para decidir la adopción.
 - **Opus, fuera de las etapas de DH-16.** Dos sesiones de Opus 5.6 con esfuerzo medio en la tarea de retomar, habitual y v0.3. Las dos aprobaron al primer intento, detectaron el dato falso y conservaron los cambios del usuario. v0.3 corrigió además el traspaso y probó un caso límite más. Usó el doble de texto generado y de tiempo (2,6 minutos contra 1,1).
 
-**Paso siguiente.** Que el usuario decida cómo seguir la comparación. Las 9 sesiones restantes de Neon y cualquier otra requieren permiso. La revisión comparada es `7d0c074`.
+**Paso histórico ya sustituido por DH-20.** Que el usuario decida cómo seguir la comparación. Las 9 sesiones restantes de Neon y cualquier otra requieren permiso. La revisión comparada es `7d0c074`.
 
 ## Qué falta demostrar
 

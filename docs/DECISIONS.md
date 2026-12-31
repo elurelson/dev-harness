@@ -132,3 +132,7 @@ DevHarness prepara un archivo de encargo y MoeLab lo ejecuta con un comando. Ent
 ## DH-19 · Recomendación de modelo en puntos de cambio
 
 Sustituye la restricción de v0.2 que solo permitía recomendar a pedido. Por SF-03, SF-31 y SF-32, el agente puede recomendar un cambio de modelo cuando termina el diseño, se repite un bloqueo o se agota la cuota. El usuario elige. La única preferencia inicial es Astra 6.3 Mid para diseño.
+
+## DH-20 · Fábrica experimental · 2026-12-31
+
+El usuario aprobó Q1–99 y autorizó el arranque. [Acuerdos](FACTORY.md) y [mandato de la primera noche](NOCHE-2026-12-31.md). Para esta experiencia se cancela el resto de DH-16 y queda suspendida la activación automática de DH-17. v0.3 es la base experimental, sin juicio de superioridad. El trabajo real orienta las mejoras para evitar costo de comparaciones sin valor comprobado. Se permiten delegación selectiva y evolución del método dentro del mandato temporal. Se mantienen garantías y autoridad humana. Los antecedentes SF no sustituyen estos acuerdos.

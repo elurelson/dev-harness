@@ -19,3 +19,5 @@ git diff --check
 ```
 
 El build revisa el árbol de trabajo. La suite exporta el último commit local, así que repetila después de cada commit.
+
+- En experiment/factory consultar DH-20 y docs/FACTORY.md. El mandato fechado vence y no autoriza futuras ejecuciones.
