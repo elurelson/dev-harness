@@ -350,8 +350,8 @@ export function detallar(c: Contexto, cual: string | undefined, valores: { [camp
 export function decidir(c: Contexto, cual: string | undefined, resultado: string | undefined, cita: string | undefined): Evento {
   return transaccion(c, (v) => {
     const e = decisionAnotada(v, cual);
-    if (resultado !== "ratificada" && resultado !== "rechazada") throw new Error("resultado admite ratificada o rechazada");
-    return { tipo: "decision.resuelta", ...(e.proyecto ? { proyecto: e.proyecto } : {}), datos: { referencia: e.id, decision: e.datos["decision"], resultado, cita: exigirTexto(cita, "la cita textual del usuario") } };
+    if (!["ratificada", "rechazada", "postergada"].includes(resultado ?? "")) throw new Error("resultado admite ratificada, rechazada o postergada");
+    return { tipo: "decision.resuelta", ...(e.proyecto ? { proyecto: e.proyecto } : {}), datos: { referencia: e.id, decision: e.datos["decision"], resultado: resultado!, cita: exigirTexto(cita, "la cita textual del usuario") } };
   });
 }
 

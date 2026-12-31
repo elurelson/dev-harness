@@ -33,7 +33,7 @@ const AYUDA = `Órdenes
     mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
   aceptar --proyecto --tarea --cita                      Solo con palabras del usuario, también después del plazo
   detallar --decision nombre|id --recomendacion --siAprobas --siRechazas      Completa una decisión ya anotada
-  decidir --decision nombre|id --resultado ratificada|rechazada --cita
+  decidir --decision nombre|id --resultado ratificada|rechazada|postergada --cita
   cuotas | informe --archivo ruta
   fin-sesion --motivo | fin-ejecucion --motivo`;
 

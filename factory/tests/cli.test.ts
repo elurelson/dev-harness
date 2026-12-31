@@ -86,9 +86,10 @@ test("la respuesta del usuario a una decisión se anota con cita, aun vencido el
   anotar("Usar tal cosa"); anotar("Otra"); anotar("Otra");
   const tarde = { ...c, sesion: "s-2", reloj: () => new Date("2026-06-12T12:00:00-03:00") };
   assert.throws(() => f.decidir(tarde, "Usar tal cosa", "ratificada", " "), /cita/);
-  assert.throws(() => f.decidir(tarde, "Usar tal cosa", "quizás", "«dale»"), /ratificada o rechazada/);
+  assert.throws(() => f.decidir(tarde, "Usar tal cosa", "quizás", "«dale»"), /ratificada, rechazada o postergada/);
   assert.throws(() => f.decidir(tarde, "Inexistente", "ratificada", "«dale»"), /No hay una decisión/);
   assert.throws(() => f.decidir(tarde, "Otra", "ratificada", "«dale»"), /Usá el id/);
+  assert.equal(f.decidir(tarde, "Usar tal cosa", "postergada", "todavía no").datos["resultado"], "postergada");
   f.decidir(tarde, "Usar tal cosa", "ratificada", "dale, usalo");
   const informe = actualizarInforme("", f.ver(tarde));
   assert.match(informe, /Respondidas por el usuario\n\n- \*\*Usar tal cosa\.\*\* ratificada\. «dale, usalo»/);
