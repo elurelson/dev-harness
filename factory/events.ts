@@ -102,7 +102,9 @@ function leerArchivo(ruta: string, nombre: string): Lectura {
       valor = JSON.parse(linea);
     } catch {
       // Una última línea a medias es un corte durante la escritura. El hecho no llegó a registrarse.
-      problemas.push({ archivo: nombre, linea: i + 1, motivo: i === lineas.length - 1 ? "línea final truncada por un corte" : "línea ilegible" });
+      // En el medio, un hueco en la numeración dice si además se perdió un hecho. Entera y al final, sin nada que la siga, se perdió seguro.
+      const sigue = lineas.slice(i + 1).some((l) => l.trim());
+      problemas.push({ archivo: nombre, linea: i + 1, motivo: i === lineas.length - 1 ? "línea final truncada por un corte" : sigue ? "línea ilegible" : "línea final ilegible" });
       return;
     }
     const motivo = revisar(valor);

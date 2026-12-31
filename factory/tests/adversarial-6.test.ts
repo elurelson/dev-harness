@@ -25,19 +25,18 @@ test("un comando que corre en todos los paquetes alcanza a los que no nombra", (
     assert.equal(nota(comando, "packages/app/package.json"), true, comando);
   }
   assert.equal(nota("npm run todo", "packages/app/package.json", { todo: "npm test --workspaces" }), true, "desde otro script");
-  assert.equal(nota("npm test -w packages/app", "packages/otro/package.json"), false, "elige uno solo");
   assert.equal(nota("npm test", "packages/app/package.json"), false);
 });
 
 test("un script del paquete principal que no se usa se puede cambiar", () => {
-  for (const comando of ["npm --prefix pkg test", "npm test --prefix=pkg", "npm -C ./pkg test", "cd pkg && npm test", "cd packages && npm --prefix app test", "npm test --workspaces", "yarn --cwd pkg test", "node --test test/ok.test.js", "vitest run test", "tsc -p test"]) {
+  for (const comando of ["npm --prefix pkg test", "npm test --prefix=pkg", "npm -C ./pkg test", "cd pkg && npm test", "cd packages && npm --prefix app test", "node --test test/ok.test.js", "vitest run test", "tsc -p test"]) {
     assert.equal(nota(comando, "package.json"), false, comando);
   }
   assert.equal(nota("npm run otro", "package.json", { otro: "npm --prefix pkg test" }), false, "desde otro script");
 });
 
-test("ante una forma que no reconoce, el paquete principal cuenta", () => {
-  for (const comando of ["npm test", "npm.cmd test", "node --run test", "npm --prefix pkg test && npm test", "(cd pkg && npm test) && npm test", "cd pkg && npm --prefix .. test", "npm test -- --prefix pkg", "npm --prefix falta test", "cd falta && npm test",
+test("ante una forma que no reconoce cuentan todos los paquetes", () => {
+  for (const comando of ["npm test --workspaces", "yarn --cwd pkg test", "npm test -w pkg", "npm test", "npm.cmd test", "node --run test", "npm --prefix pkg test && npm test", "(cd pkg && npm test) && npm test", "cd pkg && npm --prefix .. test", "npm test -- --prefix pkg", "npm --prefix falta test", "cd falta && npm test",
     "npm test --workspaces --include-workspace-root", "yarn --prefix pkg test", "npm --prefix pkg --prefix . test", "cd pkg || npm test", "npm --prefix $DIR test", "bash -c 'npm test'"]) {
     assert.equal(nota(comando, "package.json"), true, comando);
   }

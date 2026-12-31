@@ -12,8 +12,6 @@ export type TareaViva = {
   fallos: number; verificada: string | null;
   /** Último dictamen independiente de cada commit. */
   dictamenes: Map<string, boolean>;
-  /** Cuándo se dictó cada uno, para ordenarlos entre ejecuciones. */
-  dictados: Map<string, string>;
   cierres: Cierre[];
   exigeRevision: boolean;
   escritores: string[];
@@ -51,7 +49,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
           proyecto: e.proyecto!, tarea: e.tarea!, titulo: texto(d["titulo"], e.tarea!), objetivo: texto(d["objetivo"]),
           riesgo: texto(d["riesgo"]), aceptacion: texto(d["aceptacion"]), estado: "en curso", sesion: e.sesion, ruta: texto(d["ruta"]),
           base: texto(d["base"]), definicion: texto(d["definicion"]), empezada: e.ts, actualizada: e.ts, commit: null, motivo: null,
-          fallos: 0, verificada: null, dictamenes: new Map(), dictados: new Map(), cierres: [], exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], verificar: lista(d["verificar"]), evidencia: [], certificacion: null, aceptada: false,
+          fallos: 0, verificada: null, dictamenes: new Map(), cierres: [], exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], verificar: lista(d["verificar"]), evidencia: [], certificacion: null, aceptada: false,
         });
         continue;
       }
@@ -73,7 +71,6 @@ export function calcular(eventos: readonly Evento[]): Estado {
             if (d["resultado"] === "aprobada") break;
           }
           previa.dictamenes.set(e.commit ?? "", d["resultado"] === "aprobada");
-          previa.dictados.set(e.commit ?? "", e.ts);
           break;
         }
         case "tarea.completada":
@@ -118,7 +115,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
     }
   }
   // La certificación se deduce de la evidencia que sobrevive. Lo que afirme un evento no alcanza.
-  for (const t of estado.tareas.values()) if (t.estado === "completada") t.certificacion = certificar(t, t.commit!);
+  for (const t of estado.tareas.values()) if (t.estado === "completada") t.certificacion = certificar(t.dictamenes.get(t.commit!), t.exigeRevision);
   return estado;
 }
 
@@ -130,7 +127,5 @@ export function contrastar(estado: Estado, comprobar: (s: Salida) => boolean): v
   }
 }
 
-export function certificar(t: Pick<TareaViva, "dictamenes" | "exigeRevision">, commit: string): "certificada" | "pendiente de revisión" {
-  const dictamen = t.dictamenes.get(commit);
-  return dictamen === false || (t.exigeRevision && dictamen === undefined) ? "pendiente de revisión" : "certificada";
-}
+export const certificar = (dictamen: boolean | undefined, exigeRevision: boolean): "certificada" | "pendiente de revisión" =>
+  dictamen === false || (exigeRevision && dictamen === undefined) ? "pendiente de revisión" : "certificada";

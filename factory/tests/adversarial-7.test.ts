@@ -1,4 +1,4 @@
-/** Hallazgos de la séptima revisión independiente. El verificador se compara por plan y lo terminado se decide por commit. */
+/** Hallazgos de la séptima y la octava revisión independiente. Lo que no se reconoce con exactitud cuenta entero, y lo terminado se decide por commit. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,12 +32,33 @@ test("nota que otro paquete ocupa el lugar del que se probaba", () => {
 });
 
 test("los scripts que un comando no corre se pueden cambiar", () => {
-  for (const comando of ['npm --prefix "packages/app" test', "npm test --workspace=otro", "npm test -w otro", "npm run build && node --test test/ok.test.js", "npm run build; vitest run test", "npm test --workspaces", "yarn --cwd packages/app test", "bun test"]) {
+  for (const comando of ['npm --prefix "packages/app" test', "npm run build && node --test test/ok.test.js", "npm run build; vitest run test", "npx vitest run test", "npm --ignore-scripts run build"]) {
     assert.equal(nota(comando, test0("")), false, comando);
   }
-  assert.equal(nota("npm test --workspaces", test0("examples/lib/")), false, "fuera del espacio de trabajo");
-  assert.equal(nota("npm run check", { "packages/app/": { ...BASE["packages/app/"], scripts: { test: "node a.mjs", check: "true" } } }), false, "el check de la raíz corre test, no check");
-  assert.equal(nota("npm test --workspace=otro", test0("packages/app/")), false);
+  // Los pasos previos cuentan solo si el comando los corre.
+  const previo = (comando: string): boolean => nota(comando, { "": { ...BASE[""], scripts: { ...BASE[""]!.scripts, pretest: "node -e 0" } } });
+  assert.deepEqual(["npm test", "npm test --ignore-scripts", "node --run test", "node --run=test"].map(previo), [true, false, false, false]);
+});
+
+test("una forma válida que no se sigue con exactitud no deja pasar un cambio", () => {
+  const con = (comando: string, archivo: string, scripts: Record<string, string>, raiz = {}): boolean => {
+    const a = (x: Record<string, string>): Arbol => arbol({ "package.json": JSON.stringify(raiz), [archivo]: JSON.stringify({ scripts: x }) });
+    return cambioLaVara([comando], a(scripts), a(Object.fromEntries(Object.keys(scripts).map((k) => [k, "node -e 0"]))));
+  };
+  assert.equal(con('npm --prefix "packages\\app" test', "packages/app/package.json", { test: "x" }), true, "barra de Windows entre comillas");
+  assert.equal(con("npm test --workspaces", "tools/uno/package.json", { test: "x" }, { workspaces: ["{packages,tools}/*"] }), true, "patrón con llaves");
+  assert.equal(con('npm run "test unit"', "package.json", { "test unit": "x" }), true, "nombre con espacios");
+  for (const comando of ["npm --workspace tools/uno test", "npm exec --call 'npm test'", "corepack pnpm test", "node node_modules/npm/bin/npm-cli.js test", "npm --prefix=tools/uno/ test", "node --env-file=.env --run test", "(npm test)", "npm test &"]) assert.equal(con(comando, comando.includes("prefix") ? "tools/uno/package.json" : "package.json", { test: "x" }), true, comando);
+  // Lo que ejecutan esos scripts también cuenta.
+  const conArchivo = (texto: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: "node ver.mjs" } }), "ver.mjs": texto });
+  assert.equal(cambioLaVara(["pnpm test"], conArchivo("1"), conArchivo("2")), true);
+});
+
+test("dos archivos con el mismo nombre no se confunden si el comando dice la carpeta", () => {
+  const nombra = (comando: string, archivo: string): boolean => cambioLaVara([comando], arbol({ [archivo]: "1" }), arbol({ [archivo]: "2" }));
+  for (const archivo of ["src/test.js", "test.js", "otros-scripts/test.js", "scripts/sub/test.js"]) assert.equal(nombra("node scripts/test.js", archivo), false, archivo);
+  for (const [comando, archivo] of [["node scripts/test.js", "scripts/test.js"], ["node ./scripts/test.js", "scripts/test.js"], ["cd app && node scripts/test.js", "app/scripts/test.js"], ["node ../scripts/test", "scripts/test.js"],
+    ["node C:\\repo\\scripts\\test.js", "scripts/test.js"], ["node $RAIZ/scripts/test.js", "app/scripts/test.js"], ["cd scripts && node test.js", "scripts/test.js"]] as const) assert.equal(nombra(comando, archivo), true, comando);
 });
 
 test("sigue los comandos entre comillas y los que corren varios scripts", () => {
@@ -51,9 +72,9 @@ test("sigue los comandos entre comillas y los que corren varios scripts", () => 
 
 const ENCARGO = { proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Mirar", proyecto: "app" };
 /** Todas las ejecuciones con la misma hora fija: el orden no puede salir del reloj. */
-function tres(t: TestContext) {
+function tres(t: TestContext, riesgo?: "alto") {
   const base = temporal(t);
-  const ruta = proyecto(base, "app", [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]);
+  const ruta = proyecto(base, "app", [{ id: "uno-1", ...(riesgo ? { riesgo } : {}) }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]);
   const abrir = (id: string) => {
     const c = contexto(join(base, "fabrica", id));
     f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } }, { id })));
@@ -85,8 +106,11 @@ test("una corrección vale en todas las ejecuciones aunque los relojes no ayuden
   dictar(a, viejo, "observada", 5);
   assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
   assert.ok(!f.candidatas(f.ver(c)).some((x) => x.id === "uno-1"));
+  // Lo pendiente de revisión señala la corrección, aunque lo último que se tocó sea el commit viejo.
+  assert.deepEqual(f.revisionesHeredadas(f.ver(c)), []);
   // Observar la corrección desde otra ejecución frena en todas, y quien la cerró puede retomarla.
   dictar(a, nuevo, "observada", 10);
+  assert.equal(f.ver(b).estado.tareas.get("app/uno-1")!.certificacion, "pendiente de revisión", "la certificación propia también se retira");
   assert.deepEqual([a, b, c].map(sigue), [false, false, false]);
   f.retomar(b, "app", "uno-1", "corregir");
   f.detener(b, "tarea.pausada", "app", "uno-1", "espera");
@@ -94,6 +118,57 @@ test("una corrección vale en todas las ejecuciones aunque los relojes no ayuden
   dictar(a, nuevo, "aprobada", 20);
   assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
   assert.throws(() => f.empezar(c, "app", "uno-1"), /ya se completó en la ejecución bb/);
+});
+
+test("un cierre no certifica un commit que otra ejecución ya observó", async (t) => {
+  const { ruta, a, b, c, dictar, cerrar, sigue } = tres(t);
+  f.empezar(a, "app", "uno-1");
+  dictar(a, await cerrar(a, "bien"));
+  f.empezar(b, "app", "uno-1");
+  const corregido = confirmar(ruta, "bien\n");
+  dictar(a, corregido, "observada", 0);
+  assert.equal((await f.cerrar(b, "app", "uno-1")).certificacion, "pendiente de revisión");
+  // B lo aprueba con la hora adelantada y A vuelve a mirarlo después con la suya: la observación sigue frenando en todas.
+  dictar(b, corregido, "aprobada", 10);
+  dictar(a, corregido, "observada", 1);
+  assert.deepEqual([a, b, c].map(sigue), [false, false, false]);
+  dictar(a, corregido, "aprobada", 2);
+  assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
+  assert.equal(f.ver(b).estado.tareas.get("app/uno-1")!.certificacion, "certificada");
+});
+
+test("lo heredado sin revisar nombra el commit que vale", async (t) => {
+  const { a, b, c, dictar, cerrar } = tres(t, "alto");
+  f.empezar(a, "app", "uno-1");
+  const viejo = await cerrar(a, "bien");
+  dictar(a, viejo);
+  f.empezar(b, "app", "uno-1");
+  const nuevo = await cerrar(b, "bien\n");
+  dictar(a, viejo, "observada", 5);
+  assert.deepEqual(f.revisionesHeredadas(f.ver(c)), [`app/uno-1 · completada en bb, commit ${nuevo.slice(0, 7)}`]);
+  dictar(b, nuevo, "aprobada");
+  assert.deepEqual(f.revisionesHeredadas(f.ver(c)), []);
+});
+
+test("a un registro con huecos no se le cree en ninguna ejecución, y a uno cortado a media línea sí", async (t) => {
+  const { a, b, cerrar, sigue } = tres(t);
+  f.empezar(a, "app", "uno-1");
+  await cerrar(a, "bien");
+  const archivo = join(a.carpeta, "eventos", "opus-1.jsonl");
+  const sano = readFileSync(archivo, "utf8");
+  // Un corte a media escritura: ese hecho no llegó a registrarse y no quita nada.
+  writeFileSync(archivo, `${sano}{"v":1,"id":`);
+  assert.deepEqual([a, b].map(sigue), [true, true]);
+  f.registrar(a, "hito", { texto: "sigue" });
+  assert.equal(f.ver(a).problemas.length, 1);
+  assert.deepEqual([a, b].map(sigue), [true, true]);
+  // Una línea perdida deja un hueco. Tampoco vale para quien la escribió, y se puede volver a trabajar.
+  writeFileSync(archivo, sano.split("\n").filter((l) => !l.includes("sesion.iniciada")).join("\n"));
+  f.iniciarSesion({ ...a, sesion: "otra-1" }, DIRECTOR);
+  const otra = { ...a, sesion: "otra-1" };
+  assert.deepEqual([otra, b].map(sigue), [false, false]);
+  assert.throws(() => f.empezar(otra, "app", "tres-3"), /depende de uno-1/);
+  f.retomar(otra, "app", "uno-1", "el registro perdió una línea");
 });
 
 test("un dictamen no puede apoyarse en el revisor de otra tarea", async (t) => {

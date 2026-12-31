@@ -7,6 +7,9 @@ import { analizarMandato, sellar, type Mandato } from "./mandate.ts";
 import { calcular, claveTarea, contrastar, type TareaViva } from "./state.ts";
 import { salidaIntacta } from "./verify.ts";
 
+/** Un corte a mitad de una línea no quita nada: ese hecho no llegó a registrarse. Un hueco o una contradicción, sí. */
+export const incompleto = (problemas: readonly Problema[]): boolean => problemas.some((p) => !/^línea (final truncada|ilegible)/.test(p.motivo));
+
 export type Previa = { ejecucion: string; tarea: TareaViva; /** Al registro le faltan líneas o se contradice. No alcanza para dar algo por hecho. */ danada: boolean };
 export type Historia = {
   /** Última noticia de cada tarea, con el nombre que el proyecto tiene en el mandato actual. */
@@ -48,7 +51,7 @@ export function historia(carpeta: string, actual: Mandato, ahora: Date): Histori
         const nombre = ruta && nombres.get(fisica(ruta));
         if (!nombre) continue;
         const clave = claveTarea(nombre, tarea.tarea);
-        const previa: Previa = { ejecucion: id, tarea, danada: problemas.length > 0 };
+        const previa: Previa = { ejecucion: id, tarea, danada: incompleto(problemas) };
         h.todas.set(clave, [...(h.todas.get(clave) ?? []), previa]);
         const otra = h.previas.get(clave);
         if (otra && Date.parse(otra.tarea.actualizada) >= Date.parse(tarea.actualizada)) continue;

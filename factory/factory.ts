@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
 import { arbolDe, cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio } from "./git.ts";
-import { historia, type Historia, type Previa } from "./history.ts";
+import { historia, incompleto, type Historia, type Previa } from "./history.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
@@ -14,7 +14,7 @@ import { huellaArchivo, salidaIntacta, verificar, type Verificacion } from "./ve
 import { cambioLaVara } from "./vara.ts";
 
 export type Contexto = { carpeta: string; sesion: string; arnes: string; reloj: () => Date };
-export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; historia: Historia; problemas: Problema[] };
+export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; historia: Historia; problemas: Problema[]; /** A este registro le faltan hechos o se contradice. */ danada: boolean };
 type Hecho = Omit<Nuevo, "ejecucion" | "sesion" | "arnes">;
 
 const eventosDe = (c: Contexto): string => join(c.carpeta, "eventos");
@@ -59,7 +59,10 @@ export function ver(c: Contexto): Vista {
   if (estado.abierta.datos["sello"] !== sellar(texto)) throw new Error("El mandato cambió después de abrir. No se puede seguir con esta ejecución");
   contrastar(estado, (s) => salidaIntacta(c.carpeta, s));
   const h = historia(c.carpeta, mandato, c.reloj());
-  return { mandato, estado, eventos, historia: h, problemas: [...problemas, ...estado.problemas, ...h.problemas] };
+  const v: Vista = { mandato, estado, eventos, historia: h, problemas: [...problemas, ...estado.problemas, ...h.problemas], danada: incompleto([...problemas, ...estado.problemas]) };
+  // Lo que otra ejecución dictaminó sobre el mismo commit también cuenta acá.
+  for (const [clave, t] of estado.tareas) if (t.estado === "completada" && t.certificacion !== "sin evidencia") t.certificacion = certificar(dictamen(v, clave, t.commit!), t.exigeRevision);
+  return v;
 }
 
 const ultimaFecha = (v: Vista): number => v.eventos.reduce((m, e) => Math.max(m, Date.parse(e.ts)), 0);
@@ -133,19 +136,16 @@ const mismoPedido = (c: CierreTarea, actual: Tarea | undefined): boolean =>
 /** Esta ejecución y las otras que trabajaron en la tarea. */
 const versiones = (v: Vista, clave: string): Previa[] => {
   const propia = v.estado.tareas.get(clave);
-  return [...(propia ? [{ ejecucion: v.mandato.id, tarea: propia, danada: false }] : []), ...(v.historia.todas.get(clave) ?? [])];
+  return [...(propia ? [{ ejecucion: v.mandato.id, tarea: propia, danada: v.danada }] : []), ...(v.historia.todas.get(clave) ?? [])];
 };
-/** Dictamen vigente de un commit entre todas las ejecuciones. Vale el último y, a la misma hora, el adverso. */
+/**
+ * Dictamen vigente de un commit. Dentro de una ejecución vale el último. Entre ejecuciones ningún reloj dice cuál fue después,
+ * así que una observación frena hasta que la levante la misma ejecución que la hizo o la corrija otro commit.
+ */
 function dictamen(v: Vista, clave: string, commit: string): boolean | undefined {
-  let vigente: { ts: number; bien: boolean } | undefined;
-  for (const { tarea: t, danada } of versiones(v, clave)) {
-    const bien = t.dictamenes.get(commit);
-    // De un registro dañado solo se cree lo que frena.
-    if (bien === undefined || (danada && bien)) continue;
-    const ts = Date.parse(t.dictados.get(commit)!);
-    if (!vigente || ts > vigente.ts || (ts === vigente.ts && !bien)) vigente = { ts, bien };
-  }
-  return vigente?.bien;
+  // De un registro dañado solo se cree lo que frena.
+  const dictados = versiones(v, clave).map(({ tarea, danada }) => ({ bien: tarea.dictamenes.get(commit), danada })).filter((d) => d.bien === false || (d.bien && !d.danada));
+  return dictados.length ? dictados.every((d) => d.bien) : undefined;
 }
 type Hecha = { ejecucion: string; commit: string; certificada: boolean };
 /**
@@ -214,11 +214,10 @@ export function retomar(c: Contexto, proyecto: string, id: string, motivo: strin
     if (fase(v.mandato, ahora) === "vencida") exigirAbierta(v.mandato, ahora);
     const t = v.estado.tareas.get(claveTarea(proyecto, id));
     if (!t) throw new Error(`${id} no se empezó`);
-    // Una observación independiente la reabre, venga de la ejecución que venga. Sin ella, lo completado no se toca.
-    if (t.estado === "completada" && dictamen(v, claveTarea(proyecto, id), t.commit!) !== false) throw new Error(`${id} ya está completada. Creá otra tarea para cambiarla`);
     const carpeta = carpetaDeTrabajo(v, proyecto, t.ruta);
     const ajena = hecha(v, proyecto, id, leerBacklog(carpeta, proyecto), carpeta);
-    if (ajena) throw new Error(`${id} ya se completó en la ejecución ${ajena.ejecucion}. No hay nada que retomar`);
+    // Se reabre lo que dejó de valer: una observación, un commit que ya no está, la evidencia perdida, otro pedido o un registro incompleto.
+    if (ajena) throw new Error(ajena.ejecucion === v.mandato.id ? `${id} ya está completada. Creá otra tarea para cambiarla` : `${id} ya se completó en la ejecución ${ajena.ejecucion}. No hay nada que retomar`);
     exigirLibre(v, carpeta, claveTarea(proyecto, id));
     if (!desciende(carpeta, t.base, "HEAD")) throw new Error(`La base ${t.base.slice(0, 7)} ya no está en la historia. Revisá antes de seguir`);
     return {
@@ -280,7 +279,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
       const vigente = condiciones(c, actual, ahora, proyecto, id, motivoCambio);
       if (vigente.punta !== punta) throw new Error("Apareció otro commit durante la verificación. Repetila");
       const riesgo = peorRiesgo(vigente.t.riesgo, vigente.d.tarea.riesgo);
-      certificacion = certificar({ dictamenes: vigente.t.dictamenes, exigeRevision: vigente.t.exigeRevision || cambio || riesgo === "alto" || riesgo === "critico" }, punta);
+      certificacion = certificar(dictamen(actual, claveTarea(proyecto, id), punta), vigente.t.exigeRevision || cambio || riesgo === "alto" || riesgo === "critico");
       return { tipo: "tarea.completada", proyecto, tarea: id, commit: punta, datos: { base: vigente.t.base, certificacion, riesgo, aceptacion: vigente.d.tarea.aceptacion, verificar: vigente.d.tarea.verificar } };
     });
     return { evento, verificaciones, certificacion };
@@ -435,11 +434,13 @@ export function candidatas(v: Vista): Candidata[] {
 /** Lo terminado en otras ejecuciones que nadie revisó. No se pierde por empezar otra noche. */
 export function revisionesHeredadas(v: Vista): string[] {
   return [...v.historia.previas].flatMap(([clave, p]) => {
-    if (v.estado.tareas.has(clave) || p.tarea.certificacion !== "pendiente de revisión") return [];
+    if (v.estado.tareas.has(clave)) return [];
     const [proyecto, id] = [clave.slice(0, clave.indexOf("/")), clave.slice(clave.indexOf("/") + 1)];
     const ruta = v.mandato.proyectos[proyecto]!.ruta;
-    // Si otro cierre lo superó o ya se aprobó en otra ejecución, no queda nada por revisar.
-    return hecha(v, proyecto, id, leerBacklog(ruta, proyecto), ruta)?.certificada ? [] : [`${clave} · ${resumen(v, clave, p)}`];
+    // Se señala el cierre que vale, no el que se tocó último.
+    const vale = hecha(v, proyecto, id, leerBacklog(ruta, proyecto), ruta);
+    if (vale) return vale.certificada ? [] : [`${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}`];
+    return p.tarea.certificacion === "pendiente de revisión" ? [`${clave} · ${resumen(v, clave, p)}`] : [];
   });
 }
 
