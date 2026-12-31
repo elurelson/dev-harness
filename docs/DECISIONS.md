@@ -170,7 +170,7 @@ El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
 - **Límites.** No nota una prueba debilitada sin perder líneas, y de esos 3 avisos uno era falsa alarma. Se midió sobre una sola noche ya terminada.
 - **Alcance.** Cambia solo el texto. `factory/` conserva su detector hasta que se adopte.
 
-**Prueba en otro trabajo.** El usuario respondió «sí, arrancá con SAAS NUEVA» a probar la fábrica en una copia local, con dos arreglos de pagos, pagos simulados, sin subir nada y revisión final de otro modelo. El resultado está en [estado](STATUS.md). La adopción sigue sin decidirse.
+**Prueba en otro trabajo.** El usuario respondió «sí, arrancá con SAAS NUEVA» a probar la fábrica en una copia local, con dos arreglos de pagos, pagos simulados, sin subir nada y revisión final de otro modelo. Después respondió «si» a sumar C2 en la misma copia, otra vez con revisión final de otro modelo. El resultado está en [estado](STATUS.md). La adopción sigue sin decidirse.
 
 ## DH-24 · Frenos de texto después de la primera noche · 2026-12-31
 

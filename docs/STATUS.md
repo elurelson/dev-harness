@@ -19,10 +19,12 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acu
 
 **Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
 
-**Ensayo en SAAS NUEVA.** Primer uso de la fábrica en un proyecto ajeno a la noche, en una copia local (`C:/dev/saas-nueva`, rama `ensayo/arnes`, sin subir). Dos arreglos de pagos de riesgo alto, A5 y A1, quedaron certificados en `3b1d0f8` y `aca8689`. El tercero (C2) no se empezó.
-- **Sirvió la revisión independiente.** Con todos los controles en verde, Astra reprodujo dos defectos en A1. En los dos casos las pruebas propias no pasaban por el código real. Se corrigieron en una sola ronda extra, como pide DH-24.
+**Ensayo en SAAS NUEVA.** Primer uso de la fábrica en un proyecto ajeno a la noche, en una copia local (`C:/dev/saas-nueva`, rama `ensayo/arnes`, sin subir). Dos arreglos de pagos de riesgo alto, A5 y A1, quedaron certificados en `3b1d0f8` y `aca8689`. El tercero, C2, de riesgo crítico (confianza entre servicios y administración por negocio), quedó certificado en `f0d6919`.
+- **Sirvió la revisión independiente.** Con todos los controles en verde, Astra reprodujo dos defectos en A1. En los dos casos las pruebas propias no pasaban por el código real. En C2 encontró otros dos, y en los dos la prueba no miraba el lugar del defecto. Cada vez alcanzó una sola ronda extra, como pide DH-24.
 - **Verificadores a la vez.** `cerrar` los supone independientes. En este proyecto un control reinstala dependencias y rompe a los otros. Se evitó con una sola cadena en serie, de unos 80 s.
 - **Carpeta `.devharness` dentro del proyecto.** El control de formato del proyecto leyó esos archivos y falló. Hubo que usar una carpeta que ya estaba ignorada.
+- **Aviso de cambio en los controles.** En C2 se activó en las dos tareas por archivos que no son pruebas: `package.json` sin comandos cambiados y dos scripts que preparan el entorno. Son falsas alarmas del detector actual que la regla simple de DH-23 no daría.
+- **Versión de Node.** `cerrar` usa la de quien lo llama. Un cierre falló por correr con otra versión que la del proyecto.
 - **Seguimiento por T3.** El segundo mensaje al mismo revisor le llegó sin texto y no revisó nada. Funcionó un encargo nuevo y completo. Es de la herramienta, no del método.
 
 **Qué falta demostrar.** No se comparó la fábrica con trabajar sin ella. El ensayo muestra que sirve en un proyecto complicado, no que sea mejor que otra forma de trabajo.
