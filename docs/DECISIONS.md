@@ -223,4 +223,4 @@ El usuario vio que un hilo lanzado con el arnés no aparecía en DevBoard y pidi
 - **Qué no es.** Figurar no da permisos ni reemplaza un mandato. Tampoco es evidencia. Se guarda aparte de las ejecuciones y no cambia qué cuenta como revisado.
 - **Alternativa descartada.** Que DevBoard lea los chats de T3. Dependería de cómo T3 guarda sus datos y habría que adivinar cuáles usan el arnés.
 - **Límite.** Depende de que el agente siga la instrucción. Si no la sigue, ese hilo no aparece.
-- **Adopción.** El usuario lo ve funcionando y decide antes de que llegue a la carpeta que leen sus agentes.
+- **Adopción.** Aprobada por el usuario: «Claro que habría que activarlo para todos los agentes que usen el arnés». Se activó después de la revisión, que pidió escribir completas las órdenes de cierre y aclarar que un subagente no se anota.
