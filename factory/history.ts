@@ -31,6 +31,8 @@ export function historia(carpeta: string, actual: Mandato, ahora: Date): Histori
       // Una ejecución cuyo mandato cambió no sirve como antecedente: ante la duda, el trabajo se vuelve a ofrecer.
       if (estado.abierta?.datos["sello"] !== sellar(texto)) throw new Error("el mandato no coincide con el sellado");
       contrastar(estado, (s) => salidaIntacta(join(lugar, id), s));
+      // Un registro que se contradice vale tan poco como uno con líneas rotas.
+      problemas.push(...estado.problemas);
       h.problemas.push(...problemas.map((p) => ({ ...p, archivo: `${id}/${p.archivo}` })));
       const vigente = !estado.cerrada && ahora.getTime() < Date.parse(mandato.fin);
       // Pausar una tarea no detiene a quien la implementa por encargo.

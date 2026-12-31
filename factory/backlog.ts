@@ -1,7 +1,7 @@
 /** Lista de tareas de cada proyecto, en docs/backlog.json. Define trabajo; el estado sale del registro. */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { esId } from "./events.ts";
 import type { Arbol } from "./git.ts";
 
@@ -64,9 +64,12 @@ function menciona(texto: string, ruta: string): boolean {
 }
 /** Formas cortas de npm para correr «test». */
 const NPM_TEST = ["t", "tst", "it", "cit", "sit", "install-test", "install-ci-test", "clean-install-test"];
+/** Programas que corren scripts de package.json. Sin ninguno, «node --test test/a.js» no usa el script «test». */
+const CORREDOR = /(?<![\p{L}\p{N}_-])(npm|npm_execpath|npx|pnpm|pnpx|yarn|bun|bunx|corepack|npm-run-all2?|run-[sp]|concurrently|turbo|lerna|nx|wsrun|ultra|rush|nr)(?![\p{L}\p{N}_-])|(?<!\S)--run(?![\p{L}\p{N}_-])/u;
 /** Si un texto usa un script de npm. «test:unit» no usa «test», pero «npm:test» y «test:*» sí nombran scripts. */
 function usaScript(texto: string, script: string): boolean {
   const plano = texto.toLowerCase(), nombre = script.toLowerCase();
+  if (!CORREDOR.test(plano) && !CORREDOR.test(plano.replace(/["']/g, ""))) return false;
   if (nombre === "test" && menciona(plano, "npm") && NPM_TEST.some((a) => menciona(plano, a))) return true;
   for (const [, grupo] of plano.matchAll(/([\p{L}\p{N}_:-]+:)\*/gu)) if (nombre.startsWith(grupo!.replace(/^npm:/, ""))) return true;
   return plano.split(/[^\p{L}\p{N}_:.-]+/u).some((p) => p === nombre || p === `npm:${nombre}`) || (/[^\p{L}\p{N}_:.-]/u.test(nombre) && menciona(plano, nombre));
@@ -78,8 +81,39 @@ function nombres(archivo: string): string[] {
 }
 const ultimo = (ruta: string): string => ruta.slice(ruta.lastIndexOf("/") + 1);
 type Scripts = Record<string, unknown>;
-function scriptsDe(arbol: Arbol, archivo: string): Scripts {
-  try { return (JSON.parse(arbol.leer(archivo)) as { scripts?: Scripts }).scripts ?? {}; } catch { return {}; }
+function paqueteDe(arbol: Arbol, archivo: string): { nombre: string; scripts: Scripts } {
+  try {
+    const p = JSON.parse(arbol.leer(archivo)) as { name?: unknown; scripts?: Scripts };
+    return { nombre: typeof p.name === "string" ? p.name : "", scripts: p.scripts ?? {} };
+  } catch { return { nombre: "", scripts: {} }; }
+}
+/** Un comando que corre en todos los paquetes no los nombra: «npm test --workspaces», «pnpm -r test». */
+const EN_TODOS = /(?<!\S)(--workspaces|--?ws|-r|--recursive|--filter|-F|workspaces)(?=\s|=(?!false)|$)|(?<![\p{L}\p{N}_-])(turbo|lerna|nx|wsrun|ultra|rush)(?![\p{L}\p{N}_-])/u;
+/** Con «-w grupo» npm corre en el paquete de esa carpeta y en los que tiene adentro. */
+const elegidos = (texto: string): string[] => [...texto.matchAll(/(?<!\S)(?:-w|--workspace)[\s=]+["']?([^\s"']+)/g)].map((m) => posix.normalize(m[1]!.replaceAll("\\", "/")).replace(/\/$/, ""));
+const OTRA_CARPETA: Record<string, RegExp> = { npm: /^(--prefix|-C)$/, pnpm: /^(--dir|-C|--prefix)$/, yarn: /^--cwd$/, bun: /^--cwd$/ };
+/**
+ * Si un comando corre scripts de otro paquete y seguro no los del principal, como «npm --prefix pkg test».
+ * Solo reconoce formas simples. Ante cualquier otra cosa dice que no.
+ */
+function esquivaRaiz(texto: string, carpeta: string, paquetes: ReadonlySet<string>): boolean {
+  if (/[^\w\s@:=./&;*-]|(?<!&)&(?!&)|npm_/.test(texto)) return false;
+  let actual = carpeta;
+  for (const tramo of texto.split(/&&|;/)) {
+    const palabras = tramo.split(/\s-- /)[0]!.trim().split(/[\s=]+/);
+    if (palabras[0] === "cd" && palabras.length === 2 && /^[\w.@]/.test(palabras[1]!)) { actual = posix.join(actual, palabras[1]!).replace(/\/$/, ""); continue; }
+    if (palabras.some((p) => /^(cd|chdir|pushd|popd|env)$/.test(p))) return false;
+    if (!CORREDOR.test(tramo.toLowerCase())) continue;
+    const opcion = OTRA_CARPETA[palabras[0]!];
+    if (!opcion) return false;
+    if (palabras[0] === "npm" && /(?<!\S)(--workspaces?|--?ws|-w)(?=\s|$)/.test(tramo) && !/include-workspace-root|-iwr/.test(tramo)) continue;
+    const donde = palabras.flatMap((p, i) => (opcion.test(p) ? [palabras[i + 1] ?? ""] : []));
+    if (donde.length > 1) return false;
+    const destino = posix.join(actual, donde[0] ?? ".").replace(/\/$/, "");
+    // Sin un package.json en esa carpeta, npm sube a buscarlo.
+    if (destino === "." || !paquetes.has(destino.toLowerCase())) return false;
+  }
+  return true;
 }
 
 /**
@@ -91,19 +125,24 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   const previos = [...antes.huellas.keys()];
   const cambiaron = previos.filter((a) => antes.huellas.get(a) !== ahora.huellas.get(a));
   const textos = [...comandos];
-  const paquetes = previos.filter((a) => /(^|\/)package\.json$/.test(a)).map((archivo) => ({ archivo, carpeta: archivo.slice(0, -"/package.json".length), scripts: scriptsDe(antes, archivo) }));
+  /** Carpeta desde la que corre cada texto: la del paquete, si es uno de sus scripts. */
+  const origen = comandos.map(() => "");
+  const paquetes = previos.filter((a) => /(^|\/)package\.json$/.test(a)).map((archivo) => ({ archivo, carpeta: archivo.slice(0, -"/package.json".length), ...paqueteDe(antes, archivo) }));
+  const carpetas = new Set(paquetes.map((p) => p.carpeta.toLowerCase()));
   // Un paquete se puede nombrar por partes: «cd packages && npm --prefix api test».
-  const alcanza = (carpeta: string): boolean => !carpeta || textos.some((t) => menciona(t, ultimo(carpeta)));
+  const alcanza = ({ carpeta, nombre }: { carpeta: string; nombre: string }): boolean => textos.some((t) => EN_TODOS.test(t) || menciona(t, ultimo(carpeta)) || (nombre !== "" && menciona(t, nombre))
+    || elegidos(t).some((e) => e === "." || carpeta === e || carpeta.startsWith(`${e}/`)));
   const usados = new Set<string>();
   // La lista crece mientras se recorre: cada script usado puede mencionar otros paquetes y scripts.
-  for (const texto of textos) {
+  for (const [i, texto] of textos.entries()) {
     for (const p of paquetes) {
-      if (!alcanza(p.carpeta)) continue;
+      if (p.carpeta ? !alcanza(p) : esquivaRaiz(texto, origen[i]!, carpetas)) continue;
       for (const [nombre, orden] of Object.entries(p.scripts)) {
         const clave = `${p.archivo} ${nombre}`;
         if (usados.has(clave) || !usaScript(texto, nombre.replace(/^(pre|post)(?=.)/, "")) && !usaScript(texto, nombre)) continue;
         usados.add(clave);
         textos.push(String(orden));
+        origen.push(p.carpeta);
       }
     }
   }
@@ -118,7 +157,7 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   // De cada paquete importan los scripts que se usan, con sus pasos previos y posteriores. Los demás son trabajo común.
   return paquetes.some((p) => {
     if (!cambiaron.includes(p.archivo)) return false;
-    const actuales = ahora.huellas.has(p.archivo) ? scriptsDe(ahora, p.archivo) : {};
+    const actuales = ahora.huellas.has(p.archivo) ? paqueteDe(ahora, p.archivo).scripts : {};
     return [...new Set([...Object.keys(p.scripts), ...Object.keys(actuales)])].some((nombre) => {
       const dueno = nombre.replace(/^(pre|post)(?=.)/, "");
       return (usados.has(`${p.archivo} ${nombre}`) || usados.has(`${p.archivo} ${dueno}`)) && p.scripts[nombre] !== actuales[nombre];

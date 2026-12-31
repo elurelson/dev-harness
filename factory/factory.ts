@@ -126,19 +126,22 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
   if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
   return elegida;
 }
-/** Sigue siendo el mismo pedido: igual aceptación y, si quedaron anotados, los mismos verificadores propios. */
+/** Sigue siendo el mismo pedido: igual aceptación e iguales verificadores propios. Si el registro es anterior a anotarlos, hoy no tiene que haber ninguno. */
 const mismoPedido = (t: TareaViva, actual: Tarea | undefined): boolean =>
-  actual !== undefined && t.aceptacion === actual.aceptacion && (t.verificar === null || JSON.stringify(t.verificar) === JSON.stringify(actual.verificar));
+  actual !== undefined && t.aceptacion === actual.aceptacion && JSON.stringify(t.verificar ?? []) === JSON.stringify(actual.verificar);
 /** Terminada con su evidencia, con su commit en la historia de esta carpeta y sin que nadie la observara ni cambiara lo pedido. */
 const terminada = (t: TareaViva, actual: Tarea | undefined, carpeta: string): boolean =>
   t.estado === "completada" && t.certificacion !== "sin evidencia" && t.dictamenes.get(t.commit!) !== false && mismoPedido(t, actual) && desciende(carpeta, t.commit!, "HEAD");
 function hechaAntes(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): Previa | null {
   const p = v.historia.previas.get(claveTarea(proyecto, id));
+  const propia = v.estado.tareas.get(claveTarea(proyecto, id));
+  // Si acá también se cerró, la otra ejecución vale solo si es una corrección posterior.
+  if (p && propia?.estado === "completada" && (propia.dictamenes.get(p.tarea.commit ?? "") === false || Date.parse(p.tarea.cerrada ?? "") <= Date.parse(propia.observada ?? propia.cerrada!))) return null;
   return p && !p.danada && terminada(p.tarea, backlog?.tareas.find((t) => t.id === id), carpeta) ? p : null;
 }
 function cumplida(v: Vista, proyecto: string, id: string, backlog: Backlog, carpeta: string): boolean {
   const propia = v.estado.tareas.get(claveTarea(proyecto, id));
-  if (propia?.estado === "completada") return terminada(propia, backlog.tareas.find((t) => t.id === id), carpeta);
+  if (propia?.estado === "completada" && terminada(propia, backlog.tareas.find((t) => t.id === id), carpeta)) return true;
   return hechaAntes(v, proyecto, id, backlog, carpeta) !== null;
 }
 
@@ -196,7 +199,7 @@ export function retomar(c: Contexto, proyecto: string, id: string, motivo: strin
     // Una observación independiente la reabre. Sin ella, lo completado no se toca.
     if (t.estado === "completada" && t.dictamenes.get(t.commit!) !== false) throw new Error(`${id} ya está completada. Creá otra tarea para cambiarla`);
     const carpeta = carpetaDeTrabajo(v, proyecto, t.ruta);
-    const ajena = t.estado === "completada" ? null : hechaAntes(v, proyecto, id, leerBacklog(carpeta, proyecto), carpeta);
+    const ajena = hechaAntes(v, proyecto, id, leerBacklog(carpeta, proyecto), carpeta);
     if (ajena) throw new Error(`${id} ya se completó en la ejecución ${ajena.ejecucion}. No hay nada que retomar`);
     exigirLibre(v, carpeta, claveTarea(proyecto, id));
     if (!desciende(carpeta, t.base, "HEAD")) throw new Error(`La base ${t.base.slice(0, 7)} ya no está en la historia. Revisá antes de seguir`);
