@@ -21,11 +21,15 @@ const AYUDA = `Órdenes
   abrir --mandato archivo            Sella la autorización y abre la ejecución
   sesion --modelo --esfuerzo --rol --herramienta [--hilo]
   siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
-  empezar|cerrar|bloquear|pausar|tomar --proyecto --tarea [--ruta] [--motivo]
+  empezar|cerrar --proyecto --tarea [--ruta] [--motivo]
+  tomar|pausar|bloquear --proyecto --tarea --motivo      tomar sigue una tarea de otra sesión o una observada
   revision --proyecto --tarea --delegacion --resultado aprobada|observada --hallazgos --commit
   delegar --delegacion --proveedor --modelo --esfuerzo --rol --encargo --proyecto --tarea [--motivo]
   fin-delegacion --delegacion --resultado util|parcial|descartada|cancelada --nota
-  anotar --tipo hito|decision|mejora|intervencion [campos] [--proyecto --tarea --commit]
+  anotar --tipo … [--proyecto --tarea --commit]
+    hito|intervencion --texto
+    decision --decision --clase autonoma|ratificar|estrategica --texto --motivo
+    mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
   cuotas | informe --archivo ruta | aceptar --proyecto --tarea --cita
   fin-sesion --motivo | fin-ejecucion --motivo`;
 

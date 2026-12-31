@@ -4,10 +4,12 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna en curso hasta 
 
 **Continuidad.** El estado vivo de la noche está en el [registro](registro.md). Para retomar corré `node factory/cli.ts retomar` y `node factory/cli.ts siguiente`. Las tareas están en `docs/backlog.json` de cada proyecto.
 
-**Verificado a las 01:15.**
-- Registro ejecutable de la fábrica con 26 pruebas propias, incluido matar el proceso durante una verificación. Falta la revisión independiente.
-- Emulador Android acelerado y SDK aislado en `C:/dev/lazo/.tools`, sin tocar el SDK global. La primera APK está compilando.
-- Delegación disponible en T3 para Astra y Neon en modo automático. Todavía sin usar.
+**Dónde está cada cosa.**
+- Resultados, mejoras, decisiones y pendientes en el [informe](INFORME-2026-12-31.md). DevBoard muestra lo mismo en vivo con `C:/dev/dev-board/DevBoard.cmd`.
+- El registro ejecutable (DH-21) dirige la noche y tiene pruebas propias que incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados. Seis revisiones independientes encontraron defectos reales, corregidos con una prueba por caso.
+- El método incorporó el trabajo sin supervisión en [continuidad](../method/continuity.md), dentro de los límites de palabras.
+
+**Qué falta demostrar.** Revisión independiente de `vara-verificador` y `vara-precisa`, prevista para después de las 03:36 por cuota. No se comparó trabajar con y sin registro.
 
 # Estado · 2026-12-30
 

@@ -9,7 +9,7 @@ if ($LASTEXITCODE) { throw 'Git no disponible' }
 
 $files = @(
     'README.md','AGENTS.md','docs/STATUS.md','docs/DECISIONS.md','docs/guarantees.md','docs/distribution.md',
-    'docs/FACTORY.md','docs/NOCHE-2026-12-31.md',
+    'docs/FACTORY.md','docs/NOCHE-2026-12-31.md','docs/INFORME-2026-12-31.md','evals/recuperacion.md',
     'docs/design/software-factory.md','docs/design/plan-v0.3.md',
     'docs/design/research-alternatives.md','docs/design/research-moelab.md',
     'docs/archive/origins.md','docs/archive/selection.md','docs/archive/cases-v0.2.md','docs/archive/status-v0.2.md',

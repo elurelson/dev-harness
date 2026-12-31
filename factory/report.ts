@@ -19,9 +19,13 @@ export function seccion(v: Vista): string {
   }
   const verificadas = eventos.filter((e) => e.tipo === "tarea.verificada");
   if (verificadas.length) {
-    lineas.push("", "### Verificaciones", "", "| Hora | Tarea | Comando | Resultado | Segundos |", "| --- | --- | --- | --- | --- |");
-    for (const e of verificadas) for (const r of e.datos["verificaciones"] as Verificacion[]) {
-      lineas.push(`| ${hora(e.ts)} | ${e.tarea} | \`${celda(r.comando)}\` | ${r.codigo === 0 ? "pasó" : `falló (${r.codigo})`} | ${r.segundos} |`);
+    // Un renglón por intento. Lo que falló se nombra con su salida; lo que pasó se cuenta.
+    lineas.push("", "### Verificaciones", "", "| Hora | Tarea | Commit | Resultado | Segundos |", "| --- | --- | --- | --- | --- |");
+    for (const e of verificadas) {
+      const todas = e.datos["verificaciones"] as Verificacion[];
+      const malas = todas.filter((r) => r.codigo !== 0);
+      const resultado = malas.length ? `fallaron ${malas.length} de ${todas.length}: ${malas.map((r) => `\`${celda(r.comando)}\` (${r.codigo})`).join(", ")}` : `pasaron las ${todas.length}`;
+      lineas.push(`| ${hora(e.ts)} | ${e.tarea} | ${e.commit ? `\`${e.commit.slice(0, 7)}\`` : "—"} | ${resultado} | ${Math.max(...todas.map((r) => r.segundos))} |`);
     }
   }
   const mejoras = eventos.filter((e) => e.tipo === "mejora.registrada");
