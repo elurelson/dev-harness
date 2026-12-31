@@ -195,3 +195,12 @@ Después del ensayo en SAAS NUEVA, el usuario respondió «sí, hacé los cuatro
 5. **Node.** `cerrar` frena si la terminal usa una versión que el proyecto no admite.
 
 **Interpretación propia.** Un control que los comandos del backlog nombran con su ruta cuenta como prueba, aunque no esté en una carpeta de pruebas. Sin eso se podría vaciar el verificador sin aviso. No cambió la medición. Pasar la fábrica a la rama principal sigue sin decidirse.
+
+## DH-26 · Probabilidad y daño de cada hallazgo · 2026-12-31
+
+El usuario trajo la captura de un tuit que propone pedirle al revisor la probabilidad de cada problema, y respondió «sí, agregá las dos frases y prepará la propuesta para Lazo».
+
+- **Regla.** Por cada hallazgo, el revisor dice qué tiene que pasar, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Está en [entrega](../method/delivery.md) y en la consigna que imprime `delegar`.
+- **Motivo.** El detector tuvo ocho rondas sobre casos cada vez más raros. En SAAS NUEVA dos bloqueos llegaron con el mismo peso y no eran igual de graves. También cubre el límite del punto 4 de DH-24.
+- **Límites.** La probabilidad es una estimación del modelo. Un control obligatorio fallido sigue bloqueando. Quedan 14 palabras libres en implementación.
+- **Cómo se comprueba.** En el próximo encargo, cada hallazgo debe traer los tres datos y ninguna ronda debe abrirse por un caso raro sin daño serio.

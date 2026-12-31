@@ -36,7 +36,7 @@ Buscá si el patrón se repite. Preferí prevenirlo en este orden. Dominio, tipo
 
 ## Revisar y cerrar
 
-Al encargar una revisión, acotá el foco al riesgo concreto y pedí distinguir bloqueos de mejoras opcionales y proponer qué simplificar, eliminar o postergar. Solo bloquea un control obligatorio fallido o un daño que sufriría un usuario real. Lo demás se anota y no abre otra ronda. Contrastá el diff con el pedido original, primero conducta, seguridad y alcance, después mantenibilidad. Buscá un caso donde la prueba pasaría con un resultado incorrecto. Un desacuerdo técnico se resuelve con evidencia.
+Al encargar una revisión, acotá el foco al riesgo concreto y pedí distinguir bloqueos de mejoras opcionales y proponer qué simplificar, eliminar o postergar. Solo bloquea un control obligatorio fallido o un daño que sufriría un usuario real. Lo demás se anota y no abre otra ronda. Por cada hallazgo pedí qué tiene que pasar para que ocurra, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Contrastá el diff con el pedido original, primero conducta, seguridad y alcance, después mantenibilidad. Buscá un caso donde la prueba pasaría con un resultado incorrecto. Un desacuerdo técnico se resuelve con evidencia.
 
 Informá por separado implementación, verificación, revisión y cierre, sin promedios que oculten bloqueos. Vinculá cada criterio con evidencia, resultado y pendiente, desde el plan hasta el cierre. Registrá riesgos nuevos sin ampliar el encargo. Para algo simple basta una frase.
 

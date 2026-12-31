@@ -101,7 +101,7 @@ async function principal(): Promise<void> {
       listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${v.mandato.fin}`);
       if (o["rol"] === "revisión") {
         avisar(v, ...pt());
-        listo("Incluí en el encargo: enfocá la revisión en el riesgo concreto. Separá bloqueos de mejoras opcionales. Si se repiten parches, proponé un diseño más simple. ¿Qué eliminarías o postergarías? ¿El riesgo residual justifica otra ronda?");
+        listo("Incluí en el encargo: enfocá la revisión en el riesgo concreto. Separá bloqueos de mejoras opcionales. Por cada hallazgo decí en una línea qué tiene que pasar para que ocurra, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Si se repiten parches, proponé un diseño más simple. ¿Qué eliminarías o postergarías? ¿El riesgo residual justifica otra ronda?");
       }
       break;
     }

@@ -4,7 +4,7 @@
 
 **DH-22 · Revisión proporcional.** El aviso de tres rondas detectó el caso histórico vara-verificador al ejecutar `siguiente`. Pasaron tipos y las 95 pruebas de fábrica. Falta observar si reduce el retrabajo en el próximo encargo. No cambia las certificaciones.
 
-**DH-24 · Frenos de texto.** El método suma cinco reglas: revisar el producto completo, condición de fin por producto, una sola ronda extra, qué bloquea y decisiones a la vista. Son solo texto. Falta ver si cambian la conducta en el próximo encargo.
+**DH-24 · Frenos de texto.** El método suma cinco reglas: revisar el producto completo, condición de fin por producto, una sola ronda extra, qué bloquea y decisiones a la vista. Son solo texto. DH-26 suma que cada hallazgo diga probabilidad y daño. Falta ver si cambian la conducta en el próximo encargo.
 
 Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
 
