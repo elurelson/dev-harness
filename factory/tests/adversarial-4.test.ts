@@ -1,4 +1,4 @@
-/** Un caso por hallazgo de la tercera revisión, sobre 3624024. */
+/** Un caso por hallazgo de la tercera revisión, sobre 3624024, salvo el verificador, que está en vara.test.ts. */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,30 +17,6 @@ function preparar(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }]) {
   f.empezar(c, ...P);
   return { base, ruta, c };
 }
-
-test("el verificador se sigue con comillas, espacios, mayúsculas y cualquier forma de --prefix", async (t) => {
-  const pkg = (x: string): string => JSON.stringify({ scripts: { x } });
-  for (const [comando, archivo, antes, despues] of [
-    ['node "mi prueba.mjs"', "mi prueba.mjs", "process.exit(3)", "process.exit(0)"],
-    ["node ./PRUEBA.mjs", "prueba.mjs", "process.exit(3)", "process.exit(0)"],
-    ["npm --prefix=pkg run --silent x", "pkg/package.json", pkg("node -e process.exit(3)"), pkg("node -e 0")],
-    ['npm --prefix "pkg" run --silent x', "pkg/package.json", pkg("node -e process.exit(3)"), pkg("node -e 0")],
-  ] as const) {
-    const base = temporal(t);
-    const ruta = proyecto(base, "app", [{ id: "uno-1", verificar: [comando] }]);
-    mkdirSync(join(ruta, "pkg"));
-    writeFileSync(join(ruta, archivo), antes);
-    git(ruta, "add", "-A");
-    git(ruta, "commit", "-qm", "verificador");
-    const c = contexto(join(base, "registro"));
-    f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } })));
-    f.iniciarSesion(c, DIRECTOR);
-    f.empezar(c, ...P);
-    writeFileSync(join(ruta, archivo), despues);
-    confirmar(ruta, "bien");
-    await assert.rejects(f.cerrar(c, ...P), /Explicá el motivo/, comando);
-  }
-});
 
 test("un rechazo por vencimiento sigue valiendo si después retrocede el reloj", async (t) => {
   const { ruta, c } = preparar(t);

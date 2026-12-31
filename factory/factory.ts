@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
-import { huellaTarea, leerBacklog, piezasVerificador, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
-import { cabeza, commitsDesde, lectorEn, desciende, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { huellaTarea, leerBacklog, cambioLaVara, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
+import { arbolDe, cabeza, commitsDesde, desciende, pendientes, raizDe, rama, repositorio } from "./git.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
@@ -202,10 +202,7 @@ function condiciones(c: Contexto, v: Vista, ahora: Date, proyecto: string, id: s
   if (punta === t.base) throw new Error("No hay ningún commit nuevo");
   if (!desciende(t.ruta, t.base, punta)) throw new Error("La base ya no está en la historia de la rama");
   const comandos = [...d.backlog.verificar, ...d.tarea.verificar];
-  const piezas = (commit: string): (string | null)[] => piezasVerificador(comandos, lectorEn(t.ruta, commit));
-  const antes = piezas(t.base);
-  // Un verificador nuevo no debilita nada. Uno que ya existía y cambió, puede.
-  const vara = piezas(punta).some((p, i) => antes[i] !== null && antes[i] !== p);
+  const vara = cambioLaVara(comandos, arbolDe(t.ruta, t.base), arbolDe(t.ruta, punta));
   const cambio = vara || huellaTarea(d.tarea, d.backlog) !== t.definicion;
   if (cambio && !lleno(motivoCambio)) throw new Error("La aceptación, el riesgo o el verificador cambiaron desde que empezó. Explicá el motivo");
   return { t, d, punta, cambio };

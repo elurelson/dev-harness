@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esId } from "./events.ts";
+import type { Arbol } from "./git.ts";
 
 export const RIESGOS = ["bajo", "medio", "alto", "critico"] as const;
 export type Riesgo = (typeof RIESGOS)[number];
@@ -48,20 +49,44 @@ export function huellaTarea(t: Tarea, b: Backlog): string {
   return createHash("sha256").update(JSON.stringify([t.objetivo, t.aceptacion, t.riesgo, t.verificar, b.verificar])).digest("hex").slice(0, 16);
 }
 
+const LETRA = /[\p{L}\p{N}_-]/u;
+/** Si un texto menciona una ruta como palabra completa. No interpreta la consola: las comillas, los «=» y las redirecciones solo separan. */
+function menciona(texto: string, ruta: string): boolean {
+  const buscada = ruta.toLowerCase();
+  const plano = texto.toLowerCase().replaceAll("\\", "/");
+  return [plano, plano.replace(/["']/g, "")].some((t) => {
+    for (let i = t.indexOf(buscada); i >= 0; i = t.indexOf(buscada, i + 1)) {
+      const antes = t[i - 1] ?? "", despues = t.slice(i + buscada.length, i + buscada.length + 2);
+      if (!LETRA.test(antes) && antes !== "." && !LETRA.test(despues[0] ?? "") && !(despues[0] === "." && LETRA.test(despues[1] ?? ""))) return true;
+    }
+    return false;
+  });
+}
+/** Node completa la extensión y el índice de una carpeta. */
+function nombres(archivo: string): string[] {
+  const raiz = /^(.+)\.[cm]?[jt]s$/.exec(archivo)?.[1];
+  return raiz ? [archivo, raiz, ...(raiz.endsWith("/index") ? [raiz.slice(0, -6)] : [])] : [archivo];
+}
+type Scripts = Record<string, unknown>;
+function scriptsDe(arbol: Arbol, archivo: string): Scripts {
+  try { return (JSON.parse(arbol.leer(archivo)) as { scripts?: Scripts }).scripts ?? {}; } catch { return {}; }
+}
+
 /**
- * Lo que de verdad ejecutan los comandos: los archivos que nombran y, con npm, los scripts de su package.json.
- * Cada palabra se prueba como archivo y como carpeta de paquete, también después de un «=». Así no depende de la forma de cada opción.
- * Las pruebas no entran, porque cambian con el trabajo. `leer` devuelve el contenido en un commit, o null si no existía.
+ * Si cambió con qué se mide: un archivo que los comandos mencionan, o los scripts del package.json que usan y lo que esos scripts mencionan.
+ * Recorre los archivos que ya existían, no las palabras del comando. Ante la duda avisa de más: el costo es explicar el motivo.
+ * Las pruebas sueltas no entran, porque cambian con el trabajo.
  */
-export function piezasVerificador(comandos: readonly string[], leer: (archivo: string) => string | null): (string | null)[] {
-  const scripts = (archivo: string): string | null => {
-    const texto = leer(archivo);
-    if (texto === null) return null;
-    try { return JSON.stringify((JSON.parse(texto) as { scripts?: unknown }).scripts ?? {}); } catch { return texto; }
-  };
-  return comandos.flatMap((comando) => {
-    const palabras = (comando.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []).map((p) => p.replace(/["']/g, ""));
-    const nombradas = palabras.flatMap((p) => (p.includes("=") ? [p, p.slice(p.indexOf("=") + 1)] : [p])).filter(Boolean);
-    return [scripts("package.json"), ...nombradas.flatMap((p) => [/package\.json$/i.test(p) ? null : leer(p), scripts(`${p}/package.json`)])];
+export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: Arbol): boolean {
+  const distinto = (archivo: string): boolean => antes.huellas.get(archivo) !== ahora.huellas.get(archivo);
+  const cambiaron = [...antes.huellas.keys()].filter(distinto);
+  if (comandos.some((c) => cambiaron.some((a) => nombres(a).some((n) => menciona(c, n))))) return true;
+  return [...antes.huellas.keys()].filter((a) => /(^|\/)package\.json$/.test(a)).some((archivo) => {
+    const carpeta = archivo.slice(0, -"package.json".length);
+    if (carpeta && !comandos.some((c) => menciona(c, carpeta.slice(0, -1)))) return false;
+    const previos = scriptsDe(antes, archivo);
+    if (distinto(archivo) && JSON.stringify(previos) !== JSON.stringify(ahora.huellas.has(archivo) ? scriptsDe(ahora, archivo) : null)) return true;
+    const usados = Object.entries(previos).filter(([nombre]) => comandos.some((c) => menciona(c, nombre))).map(([, orden]) => String(orden));
+    return cambiaron.some((a) => a.startsWith(carpeta) && nombres(a.slice(carpeta.length)).some((n) => usados.some((u) => menciona(u, n))));
   });
 }
