@@ -149,7 +149,7 @@ Reglas que se sumaron durante la noche, cada una por un problema observado:
 4. **Las ejecuciones se recuerdan.** Una nueva no repite lo terminado, hereda lo pendiente de revisión y no entra donde otra vigente trabaja. A un registro con hechos perdidos no se le cree.
 5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
 
-**Aprobado en DH-23 para cuando se adopte la fábrica.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se reemplaza así: cualquier cambio en un script o un archivo de pruebas pide motivo y revisión. No se cambió esta noche para no abrir otra ronda.
+**Aprobado en DH-23 para cuando se adopte la fábrica.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se reemplaza por la regla simple, con el texto corregido en DH-23. No se cambió esta noche para no abrir otra ronda.
 
 Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
 
@@ -163,6 +163,12 @@ El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
 
 - **Lazo.** Sigue leyendo PDF, fotos y escaneados dentro del teléfono. El respaldo cifrado espera a que se pruebe en un teléfono. Todavía no se usa con documentos reales.
 - **Fábrica.** El registro queda como está (DH-21). Todavía no pasa a la rama principal, antes se prueba en otro trabajo. Si se adopta, el detector de cambios en las pruebas se reemplaza por la regla simple.
+
+**Regla simple, corregida el 2026-12-31.** El usuario respondió «sí, cambiá el rótulo en DevBoard y corregí DH-23». Si una prueba que ya existía pierde más líneas de las que gana, o cambia un comando que ya existía en `package.json`, pide motivo y revisión. La redacción anterior era «cualquier cambio en un script o un archivo de pruebas pide motivo y revisión».
+
+- **Motivo.** Sobre las 33 tareas de la noche, la anterior habría pedido revisión en 28, porque casi todo trabajo agrega pruebas. El detector actual la pidió en 7. La corregida la pediría en 3.
+- **Límites.** No nota una prueba debilitada sin perder líneas, y de esos 3 avisos uno era falsa alarma. Se midió sobre una sola noche ya terminada.
+- **Alcance.** Cambia solo el texto. `factory/` conserva su detector hasta que se adopte.
 
 ## DH-24 · Frenos de texto después de la primera noche · 2026-12-31
 
