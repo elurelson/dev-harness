@@ -4,7 +4,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
-import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, MEDIODIA, proyecto, temporal, type TareaLab } from "./lab.ts";
+import { cli, confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, MEDIODIA, proyecto, temporal, type TareaLab } from "./lab.ts";
 
 const P = ["app", "uno-1"] as const;
 function preparar(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }]) {
@@ -86,4 +86,29 @@ test("6. no delega sobre algo ajeno, sin empezar o con la ejecución cerrada", (
   f.cerrarEjecucion(c, "fin");
   assert.throws(() => f.delegar(c, d), /está cerrada/);
   assert.throws(() => f.iniciarSesion({ ...c, sesion: "otra" }, DIRECTOR), /está cerrada/);
+});
+
+test("tres revisiones adversas distintas piden reevaluar sin certificar ni bloquear", (t) => {
+  const { ruta, c } = preparar(t);
+  f.empezar(c, ...P);
+  const commit = confirmar(ruta, "bien");
+  const revisar = (delegacion: string, resultado = "observada") => {
+    const r = cli("revision", "--ejecucion", c.carpeta, "--sesion", c.sesion, "--proyecto", P[0], "--tarea", P[1],
+      "--delegacion", delegacion, "--resultado", resultado, "--hallazgos", "caso límite", "--commit", commit);
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  for (const delegacion of ["primera", "segunda", "tercera", "cuarta"]) {
+    f.delegar(c, { delegacion, proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: P[0], tarea: P[1] });
+  }
+  for (const id of ["primera", "segunda", "segunda"]) assert.doesNotMatch(revisar(id), /Reevaluá/);
+  assert.match(revisar("tercera"), /Reevaluá/);
+  assert.equal(viva(c).dictamenes.get(commit), false);
+  const v = f.ver(c);
+  assert.equal(f.reevaluar(v.eventos, "otro", P[1]), false);
+  assert.equal(f.reevaluar(v.eventos, P[0], "otra"), false);
+  const siguiente = cli("siguiente", "--ejecucion", c.carpeta);
+  assert.match(siguiente.stdout, /Reevaluá app\/uno-1/);
+  assert.doesNotMatch(revisar("tercera", "aprobada"), /Reevaluá/);
+  assert.doesNotMatch(revisar("cuarta"), /Reevaluá/);
 });

@@ -2,6 +2,12 @@
 
 Experimental, DH-21. Un programa de Node sin dependencias (`factory/cli.ts`) anota hechos y comprueba permisos, plazo y evidencia. Decide quien dirige. No llama a modelos, no hace commits y no usa la red. El [método](../method/route.md) se puede usar sin él.
 
+## Cuándo volver a evaluar una tarea
+
+Desde el tercer dictamen observado de delegaciones distintas para el mismo proyecto y tarea en una ejecución, `revision`, `siguiente` y `delegar --rol revisión` avisan que toca [reevaluar](../method/delivery.md). Una aprobación de esa tarea reinicia la cuenta. Cambiar de sesión o commit, repetir un dictamen o revisar otra tarea no suma una ronda por sí solo. El aviso no bloquea, certifica ni sustituye revisiones.
+
+Antes de lanzar al revisor, transmitile también la consigna que imprime `delegar`. Al recibir el aviso, registrá la decisión con `anotar --tipo hito --proyecto … --tarea … --texto …`. Por ejemplo, postergar una excepción rara y dejar el control observado, o continuar hasta demostrar que un corte no pierde originales.
+
 ## Qué guarda y dónde
 
 | Pregunta | Fuente |

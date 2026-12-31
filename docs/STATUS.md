@@ -1,5 +1,7 @@
 # Estado · 2026-12-31
 
+**DH-22 · Revisión proporcional.** El aviso de tres rondas detectó el caso histórico vara-verificador al ejecutar `siguiente`. Pasaron tipos y las 95 pruebas de fábrica. Falta observar si reduce el retrabajo en el próximo encargo. No cambia las certificaciones.
+
 Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna en curso hasta las 09:00. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
 
 **Continuidad.** El estado vivo de la noche está en el [registro](registro.md). Para retomar corré `node factory/cli.ts retomar` y `node factory/cli.ts siguiente`. Las tareas están en `docs/backlog.json` de cada proyecto.

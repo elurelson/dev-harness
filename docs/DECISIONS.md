@@ -150,3 +150,7 @@ Reglas que se sumaron durante la noche, cada una por un problema observado:
 5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
 
 Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
+
+## DH-22 · Reevaluar antes de otra ronda · 2026-12-31
+
+El usuario aprobó criterio de valor marginal, aviso mecánico y revisión orientada a simplificar tras ocho rondas sobre vara-verificador. El [registro](registro.md) avisa desde tres revisiones adversas distintas consecutivas de una tarea en la ejecución. La dirección explica riesgo, alternativa y decisión antes de seguir. Una observación no obliga a seguir corrigiendo ni se elimina por postergar. Se mantienen los controles obligatorios. El umbral es local. Referencias de criterio: [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) para ajustar el foco al riesgo y [pstack architect](https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md) para reconsiderar parches repetidos.

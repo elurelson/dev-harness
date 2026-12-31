@@ -63,6 +63,12 @@ async function principal(): Promise<void> {
   const pt = (): [string, string] => [pedir("proyecto"), pedir("tarea")];
   const listo = (texto: string): void => console.log(texto);
 
+  const avisar = (v: f.Vista, proyecto: string, tarea: string): void => {
+    if (f.reevaluar(v.eventos, proyecto, tarea)) {
+      listo(`Reevaluá ${proyecto}/${tarea} antes de seguir. Tres o más revisiones observadas. Anotá la alternativa más simple, el riesgo y la decisión. Si continuás, indicá beneficio y condición de salida.`);
+    }
+  };
+
   switch (orden) {
     case "abrir": f.abrir(c, readFileSync(pedir("mandato"), "utf8")); listo(`Ejecución abierta en ${c.carpeta}`); break;
     case "sesion": f.iniciarSesion(c, { modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), herramienta: pedir("herramienta"), ...opcional("hilo") }); listo(`Sesión ${c.sesion}`); break;
@@ -79,11 +85,23 @@ async function principal(): Promise<void> {
     case "detallar": f.detallar(c, o["decision"], o); listo("Decisión explicada"); break;
     case "decidir": f.decidir(c, o["decision"], o["resultado"], o["cita"]); listo("Respuesta anotada"); break;
     case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
-    case "revision": { const [p, t] = pt(); f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") }); listo(`Revisión registrada en ${t}`); break; }
-    case "delegar":
-      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), proyecto: pedir("proyecto"), tarea: pedir("tarea"), ...opcional("motivo") });
-      listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${f.ver(c).mandato.fin}`);
+    case "revision": {
+      const [p, t] = pt();
+      f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") });
+      listo(`Revisión registrada en ${t}`);
+      avisar(f.ver(c), p, t);
       break;
+    }
+    case "delegar": {
+      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), proyecto: pedir("proyecto"), tarea: pedir("tarea"), ...opcional("motivo") });
+      const v = f.ver(c);
+      listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${v.mandato.fin}`);
+      if (o["rol"] === "revisión") {
+        avisar(v, ...pt());
+        listo("Incluí en el encargo: enfocá la revisión en el riesgo concreto. Separá bloqueos de mejoras opcionales. Si se repiten parches, proponé un diseño más simple. ¿Qué eliminarías o postergarías? ¿El riesgo residual justifica otra ronda?");
+      }
+      break;
+    }
     case "fin-delegacion": f.terminarDelegacion(c, pedir("delegacion"), o["resultado"], o["nota"]); listo("Delegación cerrada"); break;
     case "anotar": {
       const tipo = pedir("tipo");
@@ -97,6 +115,7 @@ async function principal(): Promise<void> {
       const v = f.ver(c);
       const minutos = Math.floor((Date.parse(v.mandato.fin) - Date.now()) / 60_000);
       listo(`Quedan ${Math.max(0, minutos)} minutos`);
+      for (const t of v.estado.tareas.values()) avisar(v, t.proyecto, t.tarea);
       const abiertas = f.reconciliar(c, v);
       for (const s of abiertas) listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
       for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]${t.antecedente ? ` · ${t.antecedente}` : ""}`);

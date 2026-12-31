@@ -288,6 +288,18 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
   }
 }
 
+/** Señal de costo, independiente de la certificación. Una delegación puede repetir su dictamen. */
+export function reevaluar(eventos: readonly Evento[], proyecto: string, tarea: string): boolean {
+  const rondas = new Set<string>();
+  for (const e of eventos) {
+    if (e.tipo !== "tarea.revisada" || e.proyecto !== proyecto || e.tarea !== tarea) continue;
+    const id = e.datos["delegacion"];
+    if (e.datos["resultado"] === "aprobada") rondas.clear();
+    else if (e.datos["resultado"] === "observada" && typeof id === "string") rondas.add(id);
+  }
+  return rondas.size >= 3;
+}
+
 /** El dictamen lo firma una delegación de revisión registrada para esa tarea, nunca una sesión que la escribió. */
 export function revisarTarea(c: Contexto, proyecto: string, id: string, d: { delegacion: string; resultado: string; hallazgos: string; commit: string }): Evento {
   return transaccion(c, (v) => {

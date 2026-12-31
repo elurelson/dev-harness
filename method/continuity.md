@@ -26,7 +26,7 @@ Requiere un mandato del usuario con objetivos, permisos y hora límite. Lo hered
 
 1. Si hay una ejecución abierta en el registro de DevHarness, usala. `retomar` muestra dónde quedó cada tarea y `siguiente` cuál sigue. Sin ese programa, anotá los mismos hechos en STATUS.
 2. Empezá con el árbol limpio y una base anotada. Mantené un solo escritor por copia de trabajo.
-3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Lo observado se corrige y se vuelve a revisar.
+3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Ante observaciones, aplicá el criterio de [entrega](delivery.md) antes de invertir otra ronda. Si postergás, queda sin certificar. Para certificar, resolvé el bloqueo y obtené la revisión requerida.
 4. Si algo se bloquea, anotalo y seguí con trabajo independiente dentro del mandato.
 5. Reservá tiempo para consolidar. Vencido el plazo, solo cerrá, restaurá e informá.
 
