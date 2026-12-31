@@ -2,16 +2,20 @@
 
 **DH-22 · Revisión proporcional.** El aviso de tres rondas detectó el caso histórico vara-verificador al ejecutar `siguiente`. Pasaron tipos y las 95 pruebas de fábrica. Falta observar si reduce el retrabajo en el próximo encargo. No cambia las certificaciones.
 
-Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna en curso hasta las 09:00. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
+Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
 
 **Continuidad.** El estado vivo de la noche está en el [registro](registro.md). Para retomar corré `node factory/cli.ts retomar` y `node factory/cli.ts siguiente`. Las tareas están en `docs/backlog.json` de cada proyecto.
 
 **Dónde está cada cosa.**
 - Resultados, mejoras, decisiones y pendientes en el [informe](INFORME-2026-12-31.md). DevBoard muestra lo mismo en vivo con `C:/dev/dev-board/DevBoard.cmd`.
-- El registro ejecutable (DH-21) dirige la noche y tiene pruebas propias que incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados. Seis revisiones independientes encontraron defectos reales, corregidos con una prueba por caso.
+- El registro ejecutable (DH-21) dirigió la noche y tiene 95 pruebas, que incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados.
 - El método incorporó el trabajo sin supervisión en [continuidad](../method/continuity.md), dentro de los límites de palabras.
 
-**Qué falta demostrar.** Revisión independiente de `vara-verificador` y `vara-precisa`, prevista para después de las 03:36 por cuota. No se comparó trabajar con y sin registro.
+**La fábrica no se amplía más.** El usuario preguntó si estábamos sobreingenierizando, y en el detector de cambios de las pruebas la respuesta es sí. Ocho revisiones encontraron cada vez una forma más rara. `vara-verificador` queda observada, con su límite escrito. Se propone reemplazarlo por una regla simple.
+
+**Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
+
+**Qué falta demostrar.** El registro no se usó en un proyecto fuera de los tres de esta noche ni se comparó con trabajar sin él.
 
 # Estado · 2026-12-30
 

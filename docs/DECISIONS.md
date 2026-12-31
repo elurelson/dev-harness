@@ -149,6 +149,8 @@ Reglas que se sumaron durante la noche, cada una por un problema observado:
 4. **Las ejecuciones se recuerdan.** Una nueva no repite lo terminado, hereda lo pendiente de revisión y no entra donde otra vigente trabaja. A un registro con hechos perdidos no se le cree.
 5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
 
+**Para ratificar.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se propone reemplazarla: cualquier cambio en un script o un archivo de pruebas pide motivo y revisión. No se cambió esta noche para no abrir otra ronda.
+
 Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
 
 ## DH-22 · Reevaluar antes de otra ronda · 2026-12-31
