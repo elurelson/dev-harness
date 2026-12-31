@@ -102,6 +102,13 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   const nombrado = (a: string): boolean => [...nombres(a), ultimo(a)].some((n) => textos.some((t) => menciona(t, n)))
     || nombres(ultimo(a)).some((n) => textos.some((t) => menciona(t, "node") && menciona(t, n)));
   if (cambiaron.some(nombrado)) return true;
-  return paquetes.some((p) => cambiaron.includes(p.archivo) && alcanza(p.carpeta)
-    && JSON.stringify(p.scripts) !== JSON.stringify(ahora.huellas.has(p.archivo) ? scriptsDe(ahora, p.archivo) : null));
+  // De cada paquete importan los scripts que se usan, con sus pasos previos y posteriores. Los demás son trabajo común.
+  return paquetes.some((p) => {
+    if (!cambiaron.includes(p.archivo)) return false;
+    const actuales = ahora.huellas.has(p.archivo) ? scriptsDe(ahora, p.archivo) : {};
+    return [...new Set([...Object.keys(p.scripts), ...Object.keys(actuales)])].some((nombre) => {
+      const dueno = nombre.replace(/^(pre|post)(?=.)/, "");
+      return (usados.has(`${p.archivo} ${nombre}`) || usados.has(`${p.archivo} ${dueno}`)) && p.scripts[nombre] !== actuales[nombre];
+    });
+  });
 }

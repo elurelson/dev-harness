@@ -27,7 +27,11 @@ test("nota el cambio en los scripts de npm y en lo que esos scripts nombran", ()
     assert.equal(cambioLaVara([comando], arbol(antes), arbol({ ...antes, "pkg/x.mjs": "2" })), true, comando);
     assert.equal(cambioLaVara([comando], arbol(antes), arbol({ ...antes, "pkg/y.mjs": "2" })), false, "start no se usa");
   }
-  assert.equal(cambia("npm test", "package.json", pkg({ test: "x" }), pkg({ test: "x" }, "2")), false, "la versión no es el verificador");
+  const scripts = (ahora: object): boolean => cambia("npm test", "package.json", pkg({ test: "x", start: "y" }), pkg(ahora, "2"));
+  assert.equal(scripts({ test: "x", start: "y" }), false, "la versión no es el verificador");
+  assert.equal(scripts({ test: "x", start: "otro", capturas: "z" }), false, "scripts que nadie usa");
+  assert.equal(scripts({ test: "x", start: "y", pretest: "z" }), true, "un paso previo nuevo");
+  assert.equal(scripts({ start: "y" }), true, "borrar el que se usa");
 });
 
 test("sigue scripts que llaman a otros, sus pasos previos y archivos de otra carpeta", () => {
