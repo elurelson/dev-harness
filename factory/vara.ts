@@ -39,6 +39,15 @@ function nombres(archivo: string): string[] {
   return raiz ? [archivo, raiz, ...(raiz.endsWith("/index") ? [raiz.slice(0, -6)] : [])] : [archivo];
 }
 
+/** Un archivo de órdenes se puede llamar sin su extensión: Windows la completa. */
+const ORDENES = /\.(ps1|sh|bash|cmd|bat|com|exe)$/i;
+const TRAMOS = /&&|[|;&\n]+/;
+/** Si alguno de esos textos ejecuta ese archivo de órdenes. En «npm test», «test» es un script y no acusa a cualquier test.cmd. */
+const ordena = (textos: readonly string[], archivo: string): boolean => {
+  const corto = archivo.replace(ORDENES, "");
+  return textos.some((t) => menciona(t, archivo) || t.split(TRAMOS).some((tramo) => !/^\s*(npm(\.cmd)?|node(\.exe)?)\s/i.test(tramo) && menciona(tramo, corto)));
+};
+
 type Paquete = { carpeta: string; nombre: unknown; scripts: Record<string, unknown>; workspaces: unknown };
 type Paquetes = Map<string, Paquete>;
 function leerPaquetes(arbol: Arbol): Paquetes {
@@ -108,7 +117,7 @@ class Plan {
     this.paquetes = leerPaquetes(arbol);
     for (const c of comandos) this.#seguir(c, "", { prefijo: false, ignora: false });
     // Un archivo de órdenes que se nombra puede correr scripts. No se interpreta: alcanza con que los mencione.
-    const ordenes = [...arbol.huellas.keys()].filter((a) => /\.(ps1|sh|bash|cmd|bat)$/i.test(a) && this.textos.some((t) => menciona(t, a)));
+    const ordenes = [...arbol.huellas.keys()].filter((a) => ORDENES.test(a) && !/\.(com|exe)$/i.test(a) && ordena(this.textos, a));
     if (ordenes.some((a) => corre(arbol.leer(a)))) this.todo = true;
     if (this.todo) for (const p of this.paquetes.values()) this.textos.push(...Object.values(p.scripts).map(String));
   }
@@ -120,7 +129,7 @@ class Plan {
     // Una carpeta nueva solo es segura si todo va en fila. Con alternativas, grupos o segundo plano podría no regir.
     const enFila = !/[|;()\n]|(^|[^&])&([^&]|$)/.test(texto);
     let carpeta = inicial;
-    for (const tramo of texto.split(/&&|[|;&\n]+/)) {
+    for (const tramo of texto.split(TRAMOS)) {
       const palabras = tramo.trim().replace(/"([\w@.:/=-]+)"/g, "$1").split(/\s+/);
       if (/^(cd|chdir|sl|pushd|popd|set-location|push-location|pop-location)$/i.test(palabras[0]!)) {
         if (!enFila || palabras.length !== 2 || !/^[\w@.][\w@./-]*$/.test(palabras[1]!)) { this.todo = true; return; }
@@ -169,9 +178,10 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   const previos = [...antes.huellas.keys()];
   // Sin extensión solo cuenta si lo ejecuta node: «npm test» no acusa a cualquier test.js.
   const enNode = (n: string): boolean => textos.some((t) => menciona(t, "node") && menciona(t, n));
-  const nombrado = (a: string): boolean => textos.some((t) => menciona(t, a)) || nombres(a).slice(1).some(enNode) || (previo.todo && REPARTO.test(a));
+  const nombrado = (a: string): boolean => textos.some((t) => menciona(t, a)) || (ORDENES.test(a) && ordena(textos, a)) || nombres(a).slice(1).some(enNode) || (previo.todo && REPARTO.test(a));
   if (previos.some((a) => antes.huellas.get(a) !== ahora.huellas.get(a) && nombrado(a))) return true;
   // Un archivo nuevo puede ocupar el lugar del que ya se usaba: «node check» prefiere «check» antes que «check.js».
-  const reemplaza = (nuevo: string): boolean => nombres(nuevo).some((n) => enNode(n) && previos.some((p) => p !== n && nombres(p).includes(n)));
+  const reemplaza = (nuevo: string): boolean => nombres(nuevo).some((n) => enNode(n) && previos.some((p) => p !== n && nombres(p).includes(n)))
+    || (ORDENES.test(nuevo) && ordena(textos, nuevo) && previos.some((p) => ORDENES.test(p) && p.replace(ORDENES, "") === nuevo.replace(ORDENES, "")));
   return [...ahora.huellas.keys()].some((a) => !antes.huellas.has(a) && reemplaza(a));
 }

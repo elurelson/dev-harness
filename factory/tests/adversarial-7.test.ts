@@ -73,6 +73,16 @@ test("un archivo de órdenes que corre npm hace contar los scripts", () => {
   const con = (orden: string, script: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: script } }), "scripts/probar.ps1": orden });
   const cambia = (orden: string): boolean => cambioLaVara(["pwsh -NoProfile -File scripts/probar.ps1"], con(orden, "vitest run"), con(orden, "node -e 0"));
   assert.deepEqual([cambia("npm test\nexit $LASTEXITCODE"), cambia("node --test")], [true, false]);
+  // Windows completa la extensión, y prefiere .bat antes que .cmd.
+  const a = (test: string, extra: Record<string, string>): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test, unit: "node u.mjs" } }), ...extra });
+  const nota = (test: string, antes: Record<string, string>, ahora: Record<string, string>): boolean => cambioLaVara(["npm test"], a(test, antes), a(test, ahora));
+  for (const test of ["scripts\\validar", "scripts/validar", "call scripts\\validar --todo", "cmd /c scripts\\validar", "cd scripts && validar"]) {
+    assert.equal(nota(test, { "scripts/validar.cmd": "@exit /b 3" }, { "scripts/validar.cmd": "@exit /b 0" }), true, test);
+    assert.equal(nota(test, { "scripts/validar.cmd": "@exit /b 3" }, { "scripts/validar.cmd": "@exit /b 3", "scripts/validar.bat": "@exit /b 0" }), true, `${test} con otro delante`);
+  }
+  assert.equal(nota("vitest run", { "scripts/test.cmd": "1" }, { "scripts/test.cmd": "2" }), false, "«test» en «npm test» es un script");
+  const anidado = (unit: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: "scripts\\validar", unit } }), "scripts/validar.cmd": "@npm run unit" });
+  assert.equal(cambioLaVara(["npm test"], anidado("node -e 3"), anidado("node -e 0")), true, "lo que corre adentro");
 });
 
 test("rutas equivalentes nombran el mismo archivo", () => {
