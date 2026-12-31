@@ -1,12 +1,14 @@
-# Mantener dev-harness
+# Mantener DevHarness
 
-Este repositorio conserva el método común, adaptaciones y evaluaciones. Sus reglas locales no se trasladan automáticamente a los proyectos de trabajo.
+Este repositorio conserva el método común, sus adaptadores y evaluaciones. Sus reglas locales no se trasladan a los proyectos de trabajo.
 
-- Para cambios relevantes leé [estado](docs/STATUS.md) y [decisiones](docs/DECISIONS.md). Empezá por [entrada](method/route.md).
-- El método debe poder leerse sin skills ni aplicaciones. Toda regla necesaria vive en method. Las adaptaciones solo indican cómo acceder. Separá casos de producto en examples y evals.
-- Mantené los enlaces Markdown relativos a archivos completos y agregá cada nuevo documento o script a la lista del build.
-- Conservá el alcance. No tocar configuraciones globales ni proyectos de referencia. Probar copias aisladas, sin sobrescribir destinos. Delegación y evaluaciones con modelos requieren autorización específica previa.
-- Al cerrar actualizá STATUS y registrá decisiones relevantes en DECISIONS. Explicá cambios de contrato y cómo volver. No publiques sin permiso.
+- Para cambios relevantes leé [estado](docs/STATUS.md) y [decisiones](docs/DECISIONS.md). Empezá por la [entrada](method/route.md).
+- El método debe poder leerse sin skills ni aplicaciones. Toda regla necesaria vive en `method`. Los adaptadores solo indican cómo acceder.
+- El build limita las palabras por recorrido. Si una regla nueva no entra, recortá otra en vez de subir el límite. Cambiar un límite es una decisión del usuario.
+- Las reglas de DH-05 a DH-13 están vinculadas a pasajes en [garantías](docs/guarantees.md). No retires una sin aprobación.
+- Agregá cada documento o script nuevo a la lista del build. `docs/archive` y `docs/design` son antecedentes. No los uses como reglas vigentes.
+- No toques configuraciones globales ni proyectos de referencia. Delegar o evaluar con modelos requiere autorización específica.
+- Al cerrar actualizá STATUS y registrá en DECISIONS lo que el usuario apruebe. No publiques sin permiso.
 
 ## Verificar desde la raíz en PowerShell 7
 
@@ -16,4 +18,4 @@ pwsh -NoProfile -File ./scripts/test.ps1
 git diff --check
 ```
 
-El build valida el árbol de trabajo. La suite también exporta el último commit local, por lo que hay que repetirla tras versionar los cambios. La comprobación adicional de las fuentes del caso se activa con `-PromptStudio C:\dev\PromptStudio` en test.ps1. No ejecuta código de ese proyecto. Distinguir resultados mecánicos de los [ensayos con agentes](evals/cases.md).
+El build revisa el árbol de trabajo. La suite exporta el último commit local, así que repetila después de cada commit.

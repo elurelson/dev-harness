@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([string]$PromptStudio)
+param()
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 & "$PSScriptRoot/build.ps1"
@@ -33,15 +33,33 @@ try {
 
     $entry = "$copy/method/route.md"
     $skill = "$copy/skills/dev-harness/SKILL.md"
-    foreach ($start in $entry,$skill) { Assert-Contains $start 'continuity.md)' }
+    Assert-Contains $entry 'continuity.md)'
     Assert-Contains $skill '../../method/route.md)'
-    $example = "$copy/examples/selection.md"
-    Assert-Contains $example '../method/route.md)'
-    Assert-Contains $example '../skills/dev-harness/SKILL.md)'
-    $request = (Get-Content -LiteralPath $example | Where-Object { $_.StartsWith('> Consultá la tríada') })
-    if (!$request) { throw 'Falta encargo' }
-    Assert-Contains "$copy/evals/cases.md" $request
-    'OK - rutas documentales y mismo encargo de ida'
+    foreach ($tool in 'codex','antigravity','claude') {
+        Assert-Contains "$copy/adapters/$tool.md" 'H/skills/dev-harness/SKILL.md'
+    }
+    'OK - las entradas llevan al mismo método'
+
+    # Cada control debe fallar por su propio motivo y volver a pasar al deshacer el cambio.
+    $delivery = "$copy/method/delivery.md"
+    $changes = @(
+        @{ File = $entry; Edit = { param($text) $text + ('palabra ' * 400) }; Error = 'Límite de palabras superado en consulta' }
+        @{ File = $delivery; Edit = { param($text) $text + ('palabra ' * 900) }; Error = 'Límite de palabras superado en implementación' }
+        @{ File = $delivery; Edit = { param($text) $text.Replace('Conservá lo de origen incierto', 'Borrá lo de origen incierto') }; Error = 'Garantía sin respaldo: DH-09.4' }
+        @{ File = "$copy/docs/guarantees.md"; Edit = { param($text) $text -replace '(?m)^\| DH-07 .*\n', '' }; Error = 'Garantía sin fila: DH-07' }
+        @{ File = "$copy/method/record.json"; Edit = { param($text) $text + '}' }; Error = 'JSON inválido' }
+    )
+    foreach ($change in $changes) {
+        $original = [IO.File]::ReadAllText($change.File)
+        [IO.File]::WriteAllText($change.File, (& $change.Edit $original))
+        Assert-Failure { & "$copy/scripts/build.ps1" } $change.Error
+        [IO.File]::WriteAllText($change.File, $original)
+    }
+    Set-Content -LiteralPath "$copy/method/extra.md" -Value 'guía suelta'
+    Assert-Failure { & "$copy/scripts/build.ps1" } 'Guía sin declarar'
+    Remove-Item -LiteralPath "$copy/method/extra.md"
+    & "$copy/scripts/build.ps1"
+    'OK - límites, garantías y guías sin declarar'
 
     $local = "$copy/nota local.md"
     Add-Content -LiteralPath $entry -Value '[edición local](ausente.md)'
@@ -61,31 +79,4 @@ try {
     Remove-Item -LiteralPath $lab -Recurse -Force
 }
 
-if ($PromptStudio) {
-    $sources = @{
-        'AGENTS.md' = 'Prompt Studio'
-        'docs/DECISIONS.md' = '2026-12-12 · Revisión aprobada.'
-        'docs/STATUS.md' = 'Rama 6.3 revisada'
-        'docs/MODEL-GUIDANCE-AUDIT.md' = 'Las 12 salidas'
-        'docs/HARNESS-RESEARCH.md' = 'Dos ciclos de corrección'
-        'docs/DEV-HARNESS-V0.1.md' = 'C:\dev\dev-harness'
-        'docs/PRODUCT-AUDIT.md' = $request
-        'docs/HARNESS-DISTRIBUTION.md' = 'Prueba de activación progresiva'
-        'src/PromptStudio.Core/Services/PromptCompiler.cs' = 'Modelo y esfuerzo recomendados:'
-        'src/PromptStudio.Core/Services/ChatGptBridgePolicy.cs' = 'StripTrailingMetaCard'
-        'src/PromptStudio.Core/Services/DocumentLoader.cs' = 'CountLines'
-    }
-    $origins = Join-Path $root 'docs/origins.md'
-    $base = git -C $PromptStudio rev-parse --verify HEAD
-    if ($LASTEXITCODE) { throw 'No se pudo identificar el proyecto de referencia' }
-    Assert-Contains $origins $base
-    foreach ($file in $sources.Keys) {
-        $path = Join-Path $PromptStudio $file
-        Assert-Contains $path $sources[$file]
-        $hash = (Get-FileHash -LiteralPath $path).Hash
-        "$file $hash"
-        Assert-Contains $origins "| $(Split-Path $file -Leaf) | $($hash.Substring(0,16)) |"
-    }
-    'OK - referencias externas del caso, solo lectura'
-}
 'Suite determinista OK'

@@ -1,7 +1,7 @@
-# Codex · fragmento para instrucciones revisadas
+# Codex
 
-Copiá el párrafo siguiente a la sesión y sustituí H por la raíz absoluta de la versión elegida. En una futura adopción puede integrarse a las instrucciones de Codex tras revisar las existentes.
+Sustituí H por la raíz de la versión elegida y pegá el párrafo en la sesión.
 
-> Para pedidos de desarrollo aplicá H/method/route.md según la intención, también cuando te pidan «usá el harness». Si está disponible dev-harness de esa misma revisión, podés entrar por H/skills/dev-harness/SKILL.md. Respetá el AGENTS.md del proyecto y su árbol local. Respondé directamente a consultas concretas. Para retomar, contrastá acuerdos y cambios. Ante incertidumbre de producto, una pregunta por turno. Antes de acciones sensibles revisá permisos y recuperación. Sin delegación ni evaluaciones con modelos sin autorización específica.
+> Para trabajo de desarrollo usá H/skills/dev-harness/SKILL.md, leído como archivo. Respetá el AGENTS.md del proyecto. No uses otra skill con el mismo nombre.
 
-Para uso manual abrí la [coordinadora](../skills/dev-harness/SKILL.md) como documento. Si ya está registrada y verificada, también podés pedir `$dev-harness`. Respetá desactivaciones. No asumas que el nombre apunta a esta revisión ni que el enlace de una carpeta conserva rutas relativas. Comprobá el acceso al [método](../method/route.md) desde el destino real.
+Las rutas de la [skill](../skills/dev-harness/SKILL.md) parten de su carpeta, así que copiá siempre el árbol completo. Si `$dev-harness` está registrada, comprobá primero a qué versión apunta. La activación global espera el resultado de la comparación.

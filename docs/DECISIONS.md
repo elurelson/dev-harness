@@ -1,6 +1,6 @@
 # Decisiones de dev-harness
 
-2026-12-12 · vigentes para el piloto 0.1. Base de autoridad y revisiones en [procedencia](origins.md). Las elecciones operativas locales se pueden revisar con evidencia del piloto.
+2026-12-12 · vigentes para el piloto 0.1. Base de autoridad y revisiones en [procedencia](archive/origins.md). Las elecciones operativas locales se pueden revisar con evidencia del piloto.
 
 ## DH-01 · Una fuente de método
 
@@ -38,13 +38,13 @@ En la segunda ronda de T6, la búsqueda general omitió el acuerdo histórico au
 
 ## DH-08 · Separar continuidad y preparación técnica en T6
 
-2026-12-13 · El usuario aprobó revisar la [evaluación](../evals/cases.md) y el [ejemplo](../examples/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
+2026-12-13 · El usuario aprobó revisar la [evaluación](archive/cases-v0.2.md) y el [ejemplo](archive/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
 
 En la primera ronda, citar el método de recorte no garantizó transmitir el límite de copia manual. La otra vía conservó ese límite sin nombrar el método. Separar las preguntas permite localizar la pérdida y pedir el detalle técnico cuando haga falta. Se mantienen DH-07, la skill y las calificaciones históricas. Para consultar o reproducir la rúbrica y el ejemplo anteriores, usar la revisión `116f00d` según [distribución](distribution.md).
 
 ## Diseño de v0.2 experimental · 2026-12-13
 
-**Alcance y autoridad.** Diseño cerrado a partir de la [revisión de D14](STATUS.md). El usuario aprobó DH-09.1 a DH-09.4, el principio de DH-10 y sus cuatro apartados, DH-11.1 a DH-11.3 y DH-12.1 a DH-12.3. Delegó terminar el grilling siguiendo las recomendaciones del agente. Así se resolvieron DH-12.4 y DH-13.1 a DH-13.5. Después pidió consolidar los acuerdos. Los 20 apartados describen el comportamiento esperado de v0.2. La implementación se encarga por separado.
+**Alcance y autoridad.** Diseño cerrado a partir de la [revisión de D14](archive/status-v0.2.md). El usuario aprobó DH-09.1 a DH-09.4, el principio de DH-10 y sus cuatro apartados, DH-11.1 a DH-11.3 y DH-12.1 a DH-12.3. Delegó terminar el grilling siguiendo las recomendaciones del agente. Así se resolvieron DH-12.4 y DH-13.1 a DH-13.5. Después pidió consolidar los acuerdos. Los 20 apartados describen el comportamiento esperado de v0.2. La implementación se encarga por separado.
 
 Se conservan DH-01 a DH-08, el mapa 0–6 y la arquitectura documental. Cada control debe justificar su costo por el riesgo que cubre. Reutilizar las guías comunes y los registros de cada proyecto. Evitar formularios, etapas, herramientas y cantidades de pruebas obligatorias adicionales.
 

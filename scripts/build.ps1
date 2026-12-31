@@ -8,12 +8,13 @@ $git = Get-Command git -CommandType Application | Select-Object -First 1
 if ($LASTEXITCODE) { throw 'Git no disponible' }
 
 $files = @(
-    'README.md','AGENTS.md','docs/STATUS.md','docs/DECISIONS.md','docs/distribution.md','docs/origins.md',
+    'README.md','AGENTS.md','docs/STATUS.md','docs/DECISIONS.md','docs/guarantees.md','docs/distribution.md',
     'docs/design/software-factory.md','docs/design/plan-v0.3.md',
     'docs/design/research-alternatives.md','docs/design/research-moelab.md',
-    'method/route.md','method/continuity.md','method/standards.md','method/checks.md',
-    'adapters/codex.md','adapters/antigravity.md','adapters/chatgpt.md',
-    'skills/dev-harness/SKILL.md','examples/selection.md','evals/cases.md',
+    'docs/archive/origins.md','docs/archive/selection.md','docs/archive/cases-v0.2.md','docs/archive/status-v0.2.md',
+    'method/route.md','method/design.md','method/delivery.md','method/continuity.md','method/record.json',
+    'adapters/codex.md','adapters/antigravity.md','adapters/claude.md','adapters/chatgpt.md',
+    'skills/dev-harness/SKILL.md','examples/delivery.md','evals/cases.md',
     'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1'
 )
 $links = 0
@@ -26,6 +27,10 @@ foreach ($file in $files) {
         $errors = $null
         [void][Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
         if ($errors) { throw "$file - $errors" }
+        continue
+    }
+    if ($file.EndsWith('.json')) {
+        try { [void]($body | ConvertFrom-Json) } catch { throw "JSON inválido en $file" }
         continue
     }
     if ($file.EndsWith('SKILL.md') -and $body -cnotmatch '\A---\r?\nname: dev-harness\r?\ndescription: [^\r\n]+\r?\n---\r?\n') {
@@ -42,4 +47,46 @@ foreach ($file in $files) {
         $links++
     }
 }
+
+# Una guía sin declarar quedaría fuera de los límites y de la revisión de enlaces.
+foreach ($item in Get-ChildItem -LiteralPath (Join-Path $root 'method') -Recurse -File) {
+    $name = [IO.Path]::GetRelativePath($root, $item.FullName).Replace('\','/')
+    if ($name -cnotin $files) { throw "Guía sin declarar en el build: $name" }
+}
+
+# DH-14: se limita lo que lee cada recorrido, no solo el total.
+function Get-WordCount([string[]]$Names) {
+    $sum = 0
+    foreach ($name in $Names) {
+        $sum += [regex]::Matches((Get-Content -LiteralPath (Join-Path $root $name) -Raw -Encoding utf8), '\S+').Count
+    }
+    $sum
+}
+$method = $files | Where-Object { $_.StartsWith('method/') }
+$routes = @(
+    @{ Name = 'consulta'; Limit = 650; Files = 'skills/dev-harness/SKILL.md','method/route.md' }
+    @{ Name = 'implementación'; Limit = 2000; Files = 'skills/dev-harness/SKILL.md','method/route.md','method/design.md','method/delivery.md','method/record.json' }
+    @{ Name = 'método completo'; Limit = 2800; Files = $method }
+)
+foreach ($route in $routes) {
+    $words = Get-WordCount $route.Files
+    if ($words -gt $route.Limit) { throw "Límite de palabras superado en $($route.Name): $words de $($route.Limit)" }
+    "Palabras en $($route.Name): $words de $($route.Limit)"
+}
+
+# DH-14: cada regla conservada debe seguir teniendo su pasaje en la guía.
+$rules = @('DH-05','DH-06','DH-07','DH-08')
+$rules += 1..4 | ForEach-Object { "DH-09.$_"; "DH-10.$_"; "DH-12.$_" }
+$rules += 1..3 | ForEach-Object { "DH-11.$_" }
+$rules += 1..5 | ForEach-Object { "DH-13.$_" }
+$matrix = Get-Content -LiteralPath (Join-Path $root 'docs/guarantees.md') -Raw -Encoding utf8
+$found = foreach ($row in [regex]::Matches($matrix, '(?m)^\| (DH-[\d.]+) \| \[\w+\]\(\.\./(method/\w+\.md)\) \| «([^»]+)» \|')) {
+    $guide = Get-Content -LiteralPath (Join-Path $root $row.Groups[2].Value) -Raw -Encoding utf8
+    if (!$guide.Contains($row.Groups[3].Value)) {
+        throw "Garantía sin respaldo: $($row.Groups[1].Value) en $($row.Groups[2].Value)"
+    }
+    $row.Groups[1].Value
+}
+foreach ($rule in $rules) { if ($rule -cnotin $found) { throw "Garantía sin fila: $rule" } }
+"Garantías de v0.2 con respaldo: $($rules.Count)"
 "Build OK - $($files.Count) archivos requeridos, $links enlaces locales, PowerShell $($PSVersionTable.PSVersion)"
