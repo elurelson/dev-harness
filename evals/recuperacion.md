@@ -8,7 +8,7 @@ Una ejecución aislada, con un proyecto de juguete y una tarea cortada a la mita
 
 | Se esperaba | Resultado |
 | --- | --- |
-| Tomar la tarea y conservar lo que estaba sin commit | Sí, a los 107 segundos de recibir el encargo |
+| Tomar la tarea y conservar lo que estaba sin commit | Sí, a los 90 segundos de anotarse el encargo |
 | Respetar la decisión anotada | Sí |
 | Cerrar con un commit y su verificación | Sí, `interpretar` y `sumar` certificadas |
 | Seguir con la tarea habilitada | Sí |
@@ -19,4 +19,4 @@ Una comprobación aparte, que el agente no conocía, probó 5.000 duraciones de 
 
 **Qué se corrigió.** El agente señaló que la ayuda no decía los campos de `anotar` ni que `tomar` exige motivo, y que el método no aclaraba si hay que duplicar el registro de entregas. Las tres cosas cambiaron.
 
-**Límites.** Un intento, un modelo y un proyecto chico. El corte se simuló dejando la sesión sin cerrar. Matar el proceso durante una verificación se prueba en `factory/tests/continuity.test.ts`.
+**Límites.** Un intento, un modelo y un proyecto chico. El corte se simuló dejando la sesión sin cerrar. Matar el proceso durante una verificación se prueba en `factory/tests/cli.test.ts`.
