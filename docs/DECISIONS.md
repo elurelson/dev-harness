@@ -204,3 +204,13 @@ El usuario trajo la captura de un tuit que propone pedirle al revisor la probabi
 - **Motivo.** El detector tuvo ocho rondas sobre casos cada vez más raros. En SAAS NUEVA dos bloqueos llegaron con el mismo peso y no eran igual de graves. También cubre el límite del punto 4 de DH-24.
 - **Límites.** La probabilidad es una estimación del modelo. Un control obligatorio fallido sigue bloqueando. Quedan 14 palabras libres en implementación.
 - **Cómo se comprueba.** En el próximo encargo, cada hallazgo debe traer los tres datos y ninguna ronda debe abrirse por un caso raro sin daño serio.
+
+## DH-27 · Acceso corto por nombre · 2026-12-31
+
+El usuario pidió simplificar el comienzo y, con el texto exacto a la vista, respondió «sí, instalalo en los dos y mové el viejo».
+
+- **Acceso.** `/dev-harness` en Claude y `$dev-harness` en Codex, con un pedido, solos o con «trabajo largo». Es el mismo archivo corto en `~/.claude/skills/dev-harness` y `~/.agents/skills/dev-harness`. Manda a la skill de este repositorio y al [registro](registro.md) para la fábrica.
+- **Arnés de siete etapas.** Tenía el mismo nombre en Codex. Pasó completo a `~/.agents/respaldo/dev-harness-siete-etapas`. Para volver, se intercambian las carpetas.
+- **Motivo.** Había que pegar una ruta en cada hilo y la fábrica pedía un archivo y comandos que puede preparar el agente.
+- **Límites.** Usa lo que esté abierto en `C:/dev/dev-harness`, también un cambio a medio hacer. La condición de activarse solo por nombre es texto, no un bloqueo. Sigue la parte de DH-17 sobre activación automática, que no se decidió. El acceso no autoriza delegar, gastar ni publicar.
+- **Cómo se comprueba.** En un hilo nuevo, el agente debe abrir la [entrada](../method/route.md) de este repositorio sin que el usuario pegue rutas.

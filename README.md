@@ -4,7 +4,13 @@ Un método en Git y Markdown para que un agente entienda el pedido, trabaje dent
 
 ## Usarlo
 
-Desde el proyecto de trabajo, pegá esto y seguí con tu pedido.
+Abrí el hilo en la carpeta del proyecto y escribí `/dev-harness` en Claude o `$dev-harness` en Codex.
+
+- **Con un pedido** trabaja con el método.
+- **Sin nada más** cuenta en qué quedó el proyecto y propone un próximo paso.
+- **Con «trabajo largo» y el pedido** el agente prepara la [fábrica](docs/registro.md) y te muestra resultado, exclusiones, plazo y permisos antes de arrancar.
+
+En otra herramienta, o si el acceso no aparece, pegá esto y seguí con tu pedido.
 
 > Para este encargo usá C:\dev\dev-harness\skills\dev-harness\SKILL.md, leído como archivo.
 
@@ -12,7 +18,7 @@ Ejemplo.
 
 > Agregá la exportación CSV acordada en el plan. Comprobá al reabrir el archivo que se conservan las columnas y los textos con comas. Sin commit.
 
-Hay notas para [Codex](adapters/codex.md), [Antigravity](adapters/antigravity.md), [Claude](adapters/claude.md) y [ChatGPT](adapters/chatgpt.md). La ruta de arriba sigue la rama que esté abierta. Para fijar una versión, [exportala](docs/distribution.md).
+Hay notas para [Codex](adapters/codex.md), [Antigravity](adapters/antigravity.md), [Claude](adapters/claude.md) y [ChatGPT](adapters/chatgpt.md). El acceso y la ruta de arriba siguen la rama que esté abierta. Para fijar una versión, [exportala](docs/distribution.md).
 
 ## Las guías
 
