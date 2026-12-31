@@ -13,7 +13,9 @@
 
 **Primera sesión real.** Neon retomó un trabajo sin commit de otro proyecto. Respetó los límites pedidos y separó lo comprobado de lo pendiente. En el registro anotó la carpeta de DevHarness en `arnes`, no la revisión.
 
-**Paso siguiente.** Entrega 7, etapa 1 de la comparación: 12 sesiones de Neon. Requiere permiso para gastar cuota y para desactivar la skill antigua de Antigravity durante las sesiones de v0.2 y v0.3. La revisión comparada es `7d0c074`.
+- **7 · Comparación.** Empezada y en pausa por pedido del usuario. Tres de las 12 sesiones de Neon, todas de la misma tarea. Las tres configuraciones aprobaron al primer intento, sin intervenciones ni cierres falsos. v0.2 y v0.3 informaron qué quedó sin verificar y la habitual no. v0.3 fue la más lenta (8,8 minutos, contra 7,5 y 7,1). No alcanza para decidir la adopción.
+
+**Paso siguiente.** Que el usuario decida cómo seguir la comparación. Las 9 sesiones restantes de Neon y cualquier otra requieren permiso. La revisión comparada es `7d0c074`.
 
 ## Qué falta demostrar
 
