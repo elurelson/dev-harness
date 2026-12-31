@@ -47,3 +47,22 @@ export function leerBacklog(ruta: string, nombre: string): Backlog | null {
 export function huellaTarea(t: Tarea, b: Backlog): string {
   return createHash("sha256").update(JSON.stringify([t.objetivo, t.aceptacion, t.riesgo, t.verificar, b.verificar])).digest("hex").slice(0, 16);
 }
+
+/**
+ * Lo que de verdad ejecutan los comandos: los archivos que nombran y, con npm, los scripts de su package.json.
+ * Las pruebas no entran, porque cambian con el trabajo. `leer` devuelve el contenido en un commit, o null si no existía.
+ */
+export function piezasVerificador(comandos: readonly string[], leer: (archivo: string) => string | null): (string | null)[] {
+  return comandos.flatMap((comando) => {
+    const palabras = comando.split(/[\s"']+/).filter(Boolean);
+    const piezas = palabras.filter((p) => /^[\w./\\-]+\.\w+$/.test(p) && !p.startsWith("-")).map((p) => leer(p.replaceAll("\\", "/").replace(/^\.\//, "")));
+    if (palabras[0] === "npm") {
+      const i = palabras.indexOf("--prefix");
+      const texto = leer(i > 0 && palabras[i + 1] ? `${palabras[i + 1]!.replace(/\/$/, "")}/package.json` : "package.json");
+      let scripts: unknown = null;
+      try { scripts = texto === null ? null : ((JSON.parse(texto) as { scripts?: unknown }).scripts ?? {}); } catch { scripts = "ilegible"; }
+      piezas.push(scripts === null ? null : JSON.stringify(scripts));
+    }
+    return piezas;
+  });
+}

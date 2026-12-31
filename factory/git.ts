@@ -14,6 +14,13 @@ export function pendientes(ruta: string): string[] {
   return [...estado, ...ocultos];
 }
 export const repositorio = (ruta: string): string => git(ruta, "rev-parse", "--path-format=absolute", "--git-common-dir").toLowerCase();
+/** Raíz de la copia de trabajo, aunque se indique una subcarpeta. */
+export const raizDe = (ruta: string): string => git(ruta, "rev-parse", "--show-toplevel");
+/** Contenido en un commit, o null si no existía. */
+export function contenidoEn(ruta: string, commit: string, archivo: string): string | null {
+  const r = spawnSync("git", ["-C", ruta, "show", `${commit}:${archivo}`], { encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+  return r.status === 0 ? r.stdout : null;
+}
 export function desciende(ruta: string, base: string, punta: string): boolean {
   return spawnSync("git", ["-C", ruta, "merge-base", "--is-ancestor", base, punta], { windowsHide: true }).status === 0;
 }

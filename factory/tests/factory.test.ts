@@ -90,12 +90,12 @@ test("riesgo alto queda sin certificar hasta que otra sesión apruebe ese mismo 
   f.empezar(c, "app", "uno-1");
   const viejo = confirmar(ruta, "previo");
   const punta = confirmar(ruta, "bien");
+  const astra = { proveedor: "codex", modelo: "astra", esfuerzo: "medium", encargo: "x", proyecto: "app", tarea: "uno-1" };
+  f.delegar(c, { ...astra, delegacion: "imp-1", rol: "implementación" });
   const r = await f.cerrar(c, "app", "uno-1");
   assert.equal(r.certificacion, "pendiente de revisión");
   const revision = { delegacion: "rev-1", resultado: "aprobada", hallazgos: "Sin defectos" };
   assert.throws(() => f.revisarTarea(c, "app", "uno-1", { ...revision, commit: punta }), /no es una delegación de revisión/);
-  const astra = { proveedor: "codex", modelo: "astra", esfuerzo: "medium", encargo: "x", proyecto: "app", tarea: "uno-1" };
-  f.delegar(c, { ...astra, delegacion: "imp-1", rol: "implementación" });
   assert.throws(() => f.revisarTarea(c, "app", "uno-1", { ...revision, delegacion: "imp-1", commit: punta }), /no es una delegación de revisión/);
   f.delegar(c, { ...astra, delegacion: "rev-1", rol: "revisión" });
   f.revisarTarea(c, "app", "uno-1", { ...revision, commit: viejo });
