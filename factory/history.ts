@@ -4,14 +4,15 @@ import { basename, dirname, join } from "node:path";
 import { leer, type Problema } from "./events.ts";
 import { fisica } from "./git.ts";
 import { analizarMandato, sellar, type Mandato } from "./mandate.ts";
-import { calcular, claveTarea, type TareaViva } from "./state.ts";
+import { calcular, claveTarea, contrastar, type TareaViva } from "./state.ts";
+import { salidaIntacta } from "./verify.ts";
 
-export type Previa = { ejecucion: string; tarea: TareaViva; observada: boolean };
+export type Previa = { ejecucion: string; tarea: TareaViva; observada: boolean; /** Al registro le faltan líneas. No alcanza para dar algo por hecho. */ danada: boolean };
 export type Historia = {
   /** Última noticia de cada tarea, con el nombre que el proyecto tiene en el mandato actual. */
   previas: Map<string, Previa>;
-  /** Tareas en curso de ejecuciones que siguen vigentes. */
-  ocupadas: { ejecucion: string; tarea: TareaViva }[];
+  /** Quién escribe en cada carpeta, en ejecuciones que siguen vigentes. */
+  ocupadas: { ejecucion: string; ruta: string; quien: string }[];
   problemas: Problema[];
 };
 
@@ -25,19 +26,27 @@ export function historia(carpeta: string, actual: Mandato, ahora: Date): Histori
     try {
       const texto = readFileSync(archivo, "utf8");
       const mandato = analizarMandato(texto);
-      const estado = calcular(leer(join(lugar, id, "eventos")).eventos);
+      const { eventos, problemas } = leer(join(lugar, id, "eventos"));
+      const estado = calcular(eventos);
       // Una ejecución cuyo mandato cambió no sirve como antecedente: ante la duda, el trabajo se vuelve a ofrecer.
       if (estado.abierta?.datos["sello"] !== sellar(texto)) throw new Error("el mandato no coincide con el sellado");
+      contrastar(estado, (s) => salidaIntacta(join(lugar, id), s));
+      h.problemas.push(...problemas.map((p) => ({ ...p, archivo: `${id}/${p.archivo}` })));
       const vigente = !estado.cerrada && ahora.getTime() < Date.parse(mandato.fin);
+      // Pausar una tarea no detiene a quien la implementa por encargo.
+      if (vigente) for (const d of estado.delegaciones.values()) {
+        const t = d.proyecto && d.tarea ? estado.tareas.get(claveTarea(d.proyecto, d.tarea)) : undefined;
+        if (t && !d.terminada && d.rol === "implementación") h.ocupadas.push({ ejecucion: id, ruta: t.ruta, quien: `la delegación ${d.id}` });
+      }
       for (const tarea of estado.tareas.values()) {
-        if (vigente && tarea.estado === "en curso") h.ocupadas.push({ ejecucion: id, tarea });
+        if (vigente && tarea.estado === "en curso") h.ocupadas.push({ ejecucion: id, ruta: tarea.ruta, quien: tarea.tarea });
         const ruta = mandato.proyectos[tarea.proyecto]?.ruta;
         const nombre = ruta && nombres.get(fisica(ruta));
         if (!nombre) continue;
         const clave = claveTarea(nombre, tarea.tarea);
         const otra = h.previas.get(clave);
         if (otra && Date.parse(otra.tarea.actualizada) >= Date.parse(tarea.actualizada)) continue;
-        h.previas.set(clave, { ejecucion: id, tarea, observada: tarea.commit !== null && tarea.dictamenes.get(tarea.commit) === false });
+        h.previas.set(clave, { ejecucion: id, tarea, observada: tarea.commit !== null && tarea.dictamenes.get(tarea.commit) === false, danada: problemas.length > 0 });
       }
     } catch (e) {
       h.problemas.push({ archivo: `${id}/mandato.json`, linea: 0, motivo: `no se puede usar como antecedente: ${e instanceof Error ? e.message : String(e)}` });

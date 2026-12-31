@@ -2,6 +2,7 @@
 import type { Evento, Problema } from "./events.ts";
 
 export type EstadoTarea = "en curso" | "pausada" | "bloqueada" | "completada";
+export type Salida = { salida: string; sha256: string };
 export type TareaViva = {
   proyecto: string; tarea: string; titulo: string; objetivo: string; riesgo: string; aceptacion: string;
   estado: EstadoTarea; sesion: string; ruta: string; base: string; definicion: string;
@@ -11,7 +12,11 @@ export type TareaViva = {
   dictamenes: Map<string, boolean>;
   exigeRevision: boolean;
   escritores: string[];
-  certificacion: "certificada" | "pendiente de revisión" | null; aceptada: boolean;
+  /** Verificadores propios de la tarea. Null si el registro es anterior a guardarlos. */
+  verificar: string[] | null;
+  /** Salidas de la última verificación aprobada. Quien lee comprueba que sigan iguales. */
+  evidencia: Salida[];
+  certificacion: "certificada" | "pendiente de revisión" | "sin evidencia" | null; aceptada: boolean;
 };
 export type SesionViva = { sesion: string; modelo: string; esfuerzo: string; rol: string; herramienta: string; iniciada: string; ultima: string; terminada: string | null };
 export type DelegacionViva = { id: string; proyecto: string | null; tarea: string | null; modelo: string; rol: string; encargo: string; iniciada: string; terminada: string | null; resultado: string | null };
@@ -23,6 +28,7 @@ export type Estado = {
 
 const texto = (v: unknown, falta = "desconocido"): string => (typeof v === "string" && v !== "" ? v : falta);
 const sensible = (riesgo: unknown): boolean => riesgo === "alto" || riesgo === "critico";
+const lista = (v: unknown): string[] | null => (Array.isArray(v) ? v.map(String) : null);
 const evidenciaCompleta = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every((x: { codigo?: unknown; sha256?: unknown }) => x?.codigo === 0 && typeof x.sha256 === "string");
 export const claveTarea = (proyecto: string, tarea: string): string => `${proyecto}/${tarea}`;
 
@@ -40,7 +46,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
           proyecto: e.proyecto!, tarea: e.tarea!, titulo: texto(d["titulo"], e.tarea!), objetivo: texto(d["objetivo"]),
           riesgo: texto(d["riesgo"]), aceptacion: texto(d["aceptacion"]), estado: "en curso", sesion: e.sesion, ruta: texto(d["ruta"]),
           base: texto(d["base"]), definicion: texto(d["definicion"]), empezada: e.ts, actualizada: e.ts, commit: null, motivo: null,
-          fallos: 0, verificada: null, dictamenes: new Map(), exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], certificacion: null, aceptada: false,
+          fallos: 0, verificada: null, dictamenes: new Map(), exigeRevision: sensible(d["riesgo"]), escritores: [e.sesion], verificar: lista(d["verificar"]), evidencia: [], certificacion: null, aceptada: false,
         });
         continue;
       }
@@ -49,7 +55,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
       switch (e.tipo) {
         case "tarea.retomada": previa.estado = "en curso"; previa.sesion = e.sesion; previa.escritores.push(e.sesion); previa.motivo = null; previa.commit = null; previa.certificacion = null; break;
         case "tarea.verificada":
-          if (d["resultado"] === "paso" && evidenciaCompleta(d["verificaciones"])) previa.verificada = e.commit ?? null;
+          if (d["resultado"] === "paso" && evidenciaCompleta(d["verificaciones"])) { previa.verificada = e.commit ?? null; previa.evidencia = d["verificaciones"] as Salida[]; }
           else { previa.fallos += 1; previa.verificada = null; }
           // Quien cambia la vara con la que se mide necesita otra mirada.
           if (d["definicionCambiada"] !== undefined) previa.exigeRevision = true;
@@ -69,6 +75,8 @@ export function calcular(eventos: readonly Evento[]): Estado {
           }
           previa.estado = "completada"; previa.commit = e.commit ?? null; previa.motivo = null;
           previa.exigeRevision ||= sensible(d["riesgo"]);
+          // Lo que se pidió puede haber cambiado en el camino, con motivo. Vale lo que regía al cerrar.
+          previa.aceptacion = texto(d["aceptacion"], previa.aceptacion); previa.verificar = lista(d["verificar"]) ?? previa.verificar;
           break;
         case "tarea.bloqueada": previa.estado = "bloqueada"; previa.motivo = texto(d["motivo"]); break;
         case "tarea.pausada": previa.estado = "pausada"; previa.motivo = texto(d["motivo"]); break;
@@ -104,7 +112,12 @@ export function calcular(eventos: readonly Evento[]): Estado {
   return estado;
 }
 
-export function certificar(t: Pick<TareaViva, "dictamenes" | "exigeRevision">, commit: string): NonNullable<TareaViva["certificacion"]> {
+/** Sin la salida que lo demuestra, o si alguien la cambió, un cierre deja de estar certificado. */
+export function contrastar(estado: Estado, comprobar: (s: Salida) => boolean): void {
+  for (const t of estado.tareas.values()) if (t.estado === "completada" && !t.evidencia.every(comprobar)) t.certificacion = "sin evidencia";
+}
+
+export function certificar(t: Pick<TareaViva, "dictamenes" | "exigeRevision">, commit: string): "certificada" | "pendiente de revisión" {
   const dictamen = t.dictamenes.get(commit);
   return dictamen === false || (t.exigeRevision && dictamen === undefined) ? "pendiente de revisión" : "certificada";
 }

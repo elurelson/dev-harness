@@ -62,6 +62,15 @@ function menciona(texto: string, ruta: string): boolean {
     return false;
   });
 }
+/** Formas cortas de npm para correr «test». */
+const NPM_TEST = ["t", "tst", "it", "cit", "sit", "install-test", "install-ci-test", "clean-install-test"];
+/** Si un texto usa un script de npm. «test:unit» no usa «test», pero «npm:test» y «test:*» sí nombran scripts. */
+function usaScript(texto: string, script: string): boolean {
+  const plano = texto.toLowerCase(), nombre = script.toLowerCase();
+  if (nombre === "test" && menciona(plano, "npm") && NPM_TEST.some((a) => menciona(plano, a))) return true;
+  for (const [, grupo] of plano.matchAll(/([\p{L}\p{N}_:-]+:)\*/gu)) if (nombre.startsWith(grupo!.replace(/^npm:/, ""))) return true;
+  return plano.split(/[^\p{L}\p{N}_:.-]+/u).some((p) => p === nombre || p === `npm:${nombre}`) || (/[^\p{L}\p{N}_:.-]/u.test(nombre) && menciona(plano, nombre));
+}
 /** Node completa la extensión y el índice de una carpeta. */
 function nombres(archivo: string): string[] {
   const raiz = /^(.+)\.[cm]?[jt]s$/.exec(archivo)?.[1];
@@ -92,7 +101,7 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
       if (!alcanza(p.carpeta)) continue;
       for (const [nombre, orden] of Object.entries(p.scripts)) {
         const clave = `${p.archivo} ${nombre}`;
-        if (usados.has(clave) || !menciona(texto, nombre.replace(/^(pre|post)(?=.)/, "")) && !menciona(texto, nombre)) continue;
+        if (usados.has(clave) || !usaScript(texto, nombre.replace(/^(pre|post)(?=.)/, "")) && !usaScript(texto, nombre)) continue;
         usados.add(clave);
         textos.push(String(orden));
       }
@@ -102,6 +111,10 @@ export function cambioLaVara(comandos: readonly string[], antes: Arbol, ahora: A
   const nombrado = (a: string): boolean => [...nombres(a), ultimo(a)].some((n) => textos.some((t) => menciona(t, n)))
     || nombres(ultimo(a)).some((n) => textos.some((t) => menciona(t, "node") && menciona(t, n)));
   if (cambiaron.some(nombrado)) return true;
+  // Un archivo nuevo puede ocupar el lugar del que ya se usaba: «node check» prefiere «check» antes que «check.js».
+  const enNode = (n: string): boolean => textos.some((t) => menciona(t, "node") && (menciona(t, n) || menciona(t, ultimo(n))));
+  const reemplaza = (nuevo: string): boolean => nombres(nuevo).some((n) => enNode(n) && previos.some((p) => p !== n && nombres(p).includes(n)));
+  if ([...ahora.huellas.keys()].some((a) => !antes.huellas.has(a) && reemplaza(a))) return true;
   // De cada paquete importan los scripts que se usan, con sus pasos previos y posteriores. Los demás son trabajo común.
   return paquetes.some((p) => {
     if (!cambiaron.includes(p.archivo)) return false;

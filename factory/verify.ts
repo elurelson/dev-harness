@@ -1,7 +1,7 @@
 /** Ejecuta los verificadores declarados. Son independientes entre sí, por eso corren a la vez. */
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, createReadStream, existsSync, mkdirSync, openSync, writeSync } from "node:fs";
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
 export type Verificacion = { comando: string; codigo: number | "sin terminar"; segundos: number; salida: string; sha256: string };
@@ -16,6 +16,12 @@ export async function huellaArchivo(ruta: string): Promise<string | null> {
   const resumen = createHash("sha256");
   for await (const parte of createReadStream(ruta)) resumen.update(parte as Buffer);
   return resumen.digest("hex");
+}
+
+/** Igual que la anterior pero inmediata, para comprobar la evidencia en cada lectura. */
+export function salidaIntacta(carpeta: string, s: { salida: string; sha256: string }): boolean {
+  const ruta = join(carpeta, s.salida);
+  return existsSync(ruta) && createHash("sha256").update(readFileSync(ruta)).digest("hex") === s.sha256;
 }
 
 async function correr(comando: string, ruta: string, minutos: number, archivo: string, relativo: string): Promise<Verificacion> {

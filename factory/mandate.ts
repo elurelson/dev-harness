@@ -1,5 +1,6 @@
 /** Mandato: la autorización del usuario, sellada al abrir. Editar Git, un backlog o este archivo no la amplía. */
 import { createHash } from "node:crypto";
+import { normalize, resolve } from "node:path";
 import { esId } from "./events.ts";
 
 export type Proyecto = { ruta: string; rama: string };
@@ -35,6 +36,9 @@ export function analizarMandato(texto: string): Mandato {
   if (!Number.isInteger(m.margenCierreMin) || m.margenCierreMin < 0) fallo("margenCierreMin");
   if (!m.proyectos || !Object.keys(m.proyectos).length) fallo("sin proyectos");
   for (const [nombre, p] of Object.entries(m.proyectos)) if (!esId(nombre) || !lleno(p?.ruta) || !lleno(p?.rama)) fallo(`proyecto ${nombre}`);
+  // Una ruta relativa cambiaría de proyecto según desde dónde se corra, sin tocar el sello.
+  const completa = (ruta: string): boolean => resolve(ruta) === normalize(ruta).replace(/(?<=[^\\/:])[\\/]+$/, "");
+  for (const [nombre, p] of Object.entries(m.proyectos)) if (!completa(p.ruta)) fallo(`${nombre} necesita la ruta completa`);
   if (!Array.isArray(m.objetivos) || !m.objetivos.length) fallo("sin objetivos");
   const vistos = new Set<string>();
   for (const o of m.objetivos) {
