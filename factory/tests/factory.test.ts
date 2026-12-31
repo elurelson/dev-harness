@@ -59,10 +59,10 @@ test("el plazo se hereda: en el margen no empieza trabajo y vencido no delega ni
   const a = (hora: string) => ({ ...c, reloj: () => new Date(`2026-06-10T${hora}-03:00`) });
   f.empezar(c, "app", "uno-1");
   confirmar(ruta, "bien");
-  await assert.rejects(f.cerrar(a("18:00:30"), "app", "uno-1"), /venció/);
   assert.throws(() => f.empezar(a("17:30:00"), "app", "otra"), /Margen de cierre/);
+  await assert.rejects(f.cerrar(a("18:00:30"), "app", "uno-1"), /venció/);
   const encargo = { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: "app", tarea: "uno-1" };
-  assert.throws(() => f.delegar(a("18:00:00"), encargo), /venció/);
+  assert.throws(() => f.delegar(a("18:00:40"), encargo), /venció/);
   f.detener(a("18:01:00"), "tarea.pausada", "app", "uno-1", "venció el plazo");
   assert.throws(() => f.retomar(a("18:02:00"), "app", "uno-1", "seguir"), /venció/);
   f.cerrarEjecucion(a("18:03:00"), "consolidado");

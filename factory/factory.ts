@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, piezasVerificador, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
-import { cabeza, commitsDesde, contenidoEn, desciende, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { cabeza, commitsDesde, lectorEn, desciende, pendientes, raizDe, rama, repositorio } from "./git.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
@@ -29,22 +29,25 @@ function fisica(ruta: string): string {
 
 export function abrir(c: Contexto, texto: string): Evento {
   const mandato = analizarMandato(texto);
-  exigirAbierta(mandato, c.reloj());
+  const lectura = c.reloj();
+  exigirAbierta(mandato, lectura);
+  if (!esId(c.sesion)) throw new Error("sesion necesita un identificador simple");
   for (const [nombre, p] of Object.entries(mandato.proyectos)) {
     const actual = rama(p.ruta);
     if (actual !== p.rama) throw new Error(`${nombre} está en «${actual}», no en «${p.rama}»`);
-    const dentro = relative(resolve(p.ruta), resolve(c.carpeta));
+    const dentro = relative(resolve(raizDe(p.ruta)), resolve(c.carpeta));
     const oculta = dentro.split(/[\\/]/)[0] === ".devharness";
     if (!oculta && !dentro.startsWith("..") && !isAbsolute(dentro)) throw new Error("El registro no puede quedar versionado dentro de un proyecto");
   }
   mkdirSync(c.carpeta, { recursive: true });
   return conCandado(c.carpeta, "ejecucion", () => {
-    if (existsSync(join(c.carpeta, "mandato.json"))) throw new Error("La ejecución ya está abierta. Un mandato nuevo exige otra ejecución");
+    // Un corte entre el mandato y su primer hecho no selló nada: se puede volver a abrir.
+    if (existsSync(join(c.carpeta, "mandato.json")) && leer(eventosDe(c)).eventos.length) throw new Error("La ejecución ya está abierta. Un mandato nuevo exige otra ejecución");
     writeFileSync(join(c.carpeta, "mandato.json"), texto);
     return agregar(eventosDe(c), {
       ejecucion: mandato.id, sesion: c.sesion, tipo: "ejecucion.abierta", arnes: c.arnes,
       datos: { sello: sellar(texto), objetivo: mandato.objetivo, fin: mandato.fin, proyectos: Object.keys(mandato.proyectos), objetivos: mandato.objetivos },
-    }, c.reloj());
+    }, lectura);
   });
 }
 
@@ -61,16 +64,27 @@ export function ver(c: Contexto): Vista {
 }
 
 const ultimaFecha = (v: Vista): number => v.eventos.reduce((m, e) => Math.max(m, Date.parse(e.ts)), 0);
-/** Un reloj que retrocede no devuelve plazo: nunca es antes de lo último registrado. */
-const instante = (v: Vista, lectura: Date): Date => new Date(Math.max(lectura.getTime(), ultimaFecha(v)));
+/** Un reloj que retrocede no devuelve plazo: nunca es antes de lo último registrado ni de la hora más tardía que se vio. */
+function instante(c: Contexto, v: Vista, lectura: Date): Date {
+  const marca = join(c.carpeta, "reloj");
+  const vista = existsSync(marca) ? Number(readFileSync(marca, "utf8")) || 0 : 0;
+  return new Date(Math.max(lectura.getTime(), ultimaFecha(v) + 1, vista));
+}
+/** Deja constancia de la hora antes de decidir, así un rechazo por vencimiento también vale después. */
+function fijarHora(c: Contexto, v: Vista, lectura: Date): Date {
+  const ahora = instante(c, v, lectura);
+  writeFileSync(join(c.carpeta, "reloj"), String(ahora.getTime()));
+  return ahora;
+}
 
 /** Lee, comprueba y registra sin que otra sesión se meta en el medio. La hora que se comprueba es la que se escribe. */
 function transaccion(c: Contexto, decidir: (v: Vista, ahora: Date) => Hecho): Evento {
   return conCandado(c.carpeta, "ejecucion", () => {
     const v = ver(c);
     const lectura = c.reloj();
-    const hecho = decidir(v, instante(v, lectura));
-    return agregar(eventosDe(c), { ejecucion: v.mandato.id, sesion: c.sesion, arnes: c.arnes, ...hecho }, lectura, ultimaFecha(v));
+    const ahora = fijarHora(c, v, lectura);
+    const hecho = decidir(v, ahora);
+    return agregar(eventosDe(c), { ejecucion: v.mandato.id, sesion: c.sesion, arnes: c.arnes, ...hecho }, lectura, ahora.getTime() - 1);
   });
 }
 function exigirEjecucion(v: Vista): void {
@@ -108,7 +122,7 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
   if (!existsSync(pedida)) throw new Error(`Falta la carpeta ${pedida}`);
   const elegida = resolve(raizDe(pedida));
   const actual = rama(elegida);
-  if (fisica(elegida) === fisica(p.ruta)) {
+  if (fisica(elegida) === fisica(raizDe(p.ruta))) {
     if (actual !== p.rama) throw new Error(`${proyecto} cambió a la rama «${actual}»`);
   } else if (repositorio(elegida) !== repositorio(p.ruta)) throw new Error(`${elegida} no es una copia de ${proyecto}`);
   if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
@@ -117,6 +131,11 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
 function exigirLibre(v: Vista, carpeta: string, clave: string): void {
   for (const [otra, t] of v.estado.tareas) {
     if (otra !== clave && t.estado === "en curso" && fisica(t.ruta) === fisica(carpeta)) throw new Error(`${carpeta} ya tiene un escritor: ${t.tarea}, sesión ${t.sesion}`);
+  }
+  // Pausar una tarea no detiene a quien la implementa.
+  for (const d of v.estado.delegaciones.values()) {
+    const t = d.proyecto && d.tarea ? v.estado.tareas.get(claveTarea(d.proyecto, d.tarea)) : undefined;
+    if (t && !d.terminada && d.rol === "implementación" && claveTarea(d.proyecto!, d.tarea!) !== clave && fisica(t.ruta) === fisica(carpeta)) throw new Error(`${carpeta} ya tiene un escritor: la delegación ${d.id} sigue abierta`);
   }
 }
 
@@ -183,7 +202,7 @@ function condiciones(c: Contexto, v: Vista, ahora: Date, proyecto: string, id: s
   if (punta === t.base) throw new Error("No hay ningún commit nuevo");
   if (!desciende(t.ruta, t.base, punta)) throw new Error("La base ya no está en la historia de la rama");
   const comandos = [...d.backlog.verificar, ...d.tarea.verificar];
-  const piezas = (commit: string): (string | null)[] => piezasVerificador(comandos, (archivo) => contenidoEn(t.ruta, commit, archivo));
+  const piezas = (commit: string): (string | null)[] => piezasVerificador(comandos, lectorEn(t.ruta, commit));
   const antes = piezas(t.base);
   // Un verificador nuevo no debilita nada. Uno que ya existía y cambió, puede.
   const vara = piezas(punta).some((p, i) => antes[i] !== null && antes[i] !== p);
@@ -198,8 +217,10 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
   const exclusivo = tomar(c.carpeta, `cierre-${proyecto}-${id}`, 0);
   if (!exclusivo) throw new Error(`${id} ya se está verificando`);
   try {
-    const v = ver(c);
-    const { t, d, punta, cambio } = condiciones(c, v, instante(v, c.reloj()), proyecto, id, motivoCambio);
+    const { v, t, d, punta, cambio } = conCandado(c.carpeta, "ejecucion", () => {
+      const v = ver(c);
+      return { v, ...condiciones(c, v, fijarHora(c, v, c.reloj()), proyecto, id, motivoCambio) };
+    });
     const verificaciones = await verificar([...d.backlog.verificar, ...d.tarea.verificar], t.ruta, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
     const fallidas = verificaciones.filter((r) => r.codigo !== 0);
     let impedimento: string | null = fallidas.length ? `No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}` : null;
@@ -341,7 +362,7 @@ export type Situacion = { tarea: string; proyecto: string; estado: string; sesio
 /** Contrasta el registro con Git y el disco antes de repetir una operación interrumpida. */
 export function reconciliar(c: Contexto, v: Vista): Situacion[] {
   return [...v.estado.tareas.values()].filter((t) => t.estado !== "completada").map((t) => {
-    const comun = { tarea: t.tarea, proyecto: t.proyecto, estado: t.estado, sesion: t.sesion, ruta: t.ruta, minutosSinRegistro: Math.round((instante(v, c.reloj()).getTime() - Date.parse(t.actualizada)) / 60_000) };
+    const comun = { tarea: t.tarea, proyecto: t.proyecto, estado: t.estado, sesion: t.sesion, ruta: t.ruta, minutosSinRegistro: Math.round((instante(c, v, c.reloj()).getTime() - Date.parse(t.actualizada)) / 60_000) };
     if (!existsSync(t.ruta)) return { ...comun, commits: [], sinCommit: [], aviso: "falta la carpeta de trabajo" };
     const historia = desciende(t.ruta, t.base, "HEAD");
     const commits = historia ? commitsDesde(t.ruta, t.base) : [];

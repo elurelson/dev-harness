@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { isAbsolute, posix, relative } from "node:path";
 
 export function git(ruta: string, ...argumentos: string[]): string {
   const r = spawnSync("git", ["-C", ruta, ...argumentos], { encoding: "utf8", windowsHide: true });
@@ -16,10 +17,17 @@ export function pendientes(ruta: string): string[] {
 export const repositorio = (ruta: string): string => git(ruta, "rev-parse", "--path-format=absolute", "--git-common-dir").toLowerCase();
 /** Raíz de la copia de trabajo, aunque se indique una subcarpeta. */
 export const raizDe = (ruta: string): string => git(ruta, "rev-parse", "--show-toplevel");
-/** Contenido en un commit, o null si no existía. */
-export function contenidoEn(ruta: string, commit: string, archivo: string): string | null {
-  const r = spawnSync("git", ["-C", ruta, "show", `${commit}:${archivo}`], { encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
-  return r.status === 0 ? r.stdout : null;
+/** Lee archivos tal como estaban en un commit. Devuelve null si no existían. Como en Windows, no distingue mayúsculas. */
+export function lectorEn(ruta: string, commit: string): (archivo: string) => string | null {
+  const opciones = { encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 } as const;
+  const lista = spawnSync("git", ["-C", ruta, "ls-tree", "-r", "-z", "--full-tree", "--name-only", commit], opciones);
+  if (lista.status !== 0) throw new Error(`Git no pudo leer ${commit}`);
+  const reales = new Map(lista.stdout.split("\0").filter(Boolean).map((a) => [a.toLowerCase(), a]));
+  return (archivo) => {
+    const interno = isAbsolute(archivo) ? relative(ruta, archivo) : archivo;
+    const real = reales.get(posix.normalize(interno.replaceAll("\\", "/")).toLowerCase());
+    return real === undefined ? null : git(ruta, "show", `${commit}:${real}`);
+  };
 }
 export function desciende(ruta: string, base: string, punta: string): boolean {
   return spawnSync("git", ["-C", ruta, "merge-base", "--is-ancestor", base, punta], { windowsHide: true }).status === 0;
