@@ -33,7 +33,9 @@ export function seccion(v: Vista): string {
     lineas.push("", "### Mejoras del arnés", "");
     for (const e of mejoras) lineas.push(`- **${celda(e.datos["mejora"])}** (${celda(e.datos["estado"])}${e.commit ? `, \`${e.commit.slice(0, 7)}\`` : ""}). Problema: ${celda(e.datos["problema"])} Solución: ${celda(e.datos["solucion"])} Motivo: ${celda(e.datos["motivo"])} Efecto: ${celda(e.datos["efecto"])} Límites: ${celda(e.datos["limites"])}`);
   }
-  const decisiones = eventos.filter((e) => e.tipo === "decision.registrada");
+  const respuestas = new Map(eventos.filter((e) => e.tipo === "decision.resuelta").map((e) => [e.datos["referencia"], e]));
+  const decisiones = eventos.filter((e) => e.tipo === "decision.registrada" && !respuestas.has(e.id));
+  if (respuestas.size) lineas.push("", "### Decisiones. Respondidas por el usuario", "", ...[...respuestas.values()].map((e) => `- **${celda(e.datos["decision"])}.** ${celda(e.datos["resultado"])}. «${celda(e.datos["cita"])}»`));
   for (const [clase, titulo] of [["ratificar", "Pendientes de ratificación"], ["estrategica", "Reservadas al usuario"], ["autonoma", "Tomadas de forma autónoma"]] as const) {
     const propias = decisiones.filter((e) => e.datos["clase"] === clase);
     if (propias.length) lineas.push("", `### Decisiones. ${titulo}`, "", ...propias.map((e) => `- **${celda(e.datos["decision"])}.** ${celda(e.datos["texto"])} Motivo: ${celda(e.datos["motivo"])}`));

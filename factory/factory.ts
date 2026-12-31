@@ -277,6 +277,18 @@ export function aceptar(c: Contexto, proyecto: string, id: string, cita: string 
   });
 }
 
+/** Respuesta del usuario a una decisión anotada. Vale la última y, como la aceptación, puede llegar después del plazo. */
+export function decidir(c: Contexto, cual: string | undefined, resultado: string | undefined, cita: string | undefined): Evento {
+  return transaccion(c, (v) => {
+    const buscada = exigirTexto(cual, "decision");
+    const halladas = v.eventos.filter((e) => e.tipo === "decision.registrada" && (e.id === buscada || e.datos["decision"] === buscada));
+    if (halladas.length !== 1) throw new Error(halladas.length ? `Hay ${halladas.length} decisiones con ese nombre. Usá el id: ${halladas.map((e) => e.id).join(", ")}` : "No hay una decisión con ese nombre o id");
+    if (resultado !== "ratificada" && resultado !== "rechazada") throw new Error("resultado admite ratificada o rechazada");
+    const [e] = halladas as [Evento];
+    return { tipo: "decision.resuelta", ...(e.proyecto ? { proyecto: e.proyecto } : {}), datos: { referencia: e.id, decision: e.datos["decision"], resultado, cita: exigirTexto(cita, "la cita textual del usuario") } };
+  });
+}
+
 export function delegar(c: Contexto, d: { delegacion: string; proveedor: string; modelo: string; esfuerzo: string; rol: string; encargo: string; proyecto: string; tarea: string; motivo?: string }): Evento {
   return transaccion(c, (v, ahora) => {
     exigirSesion(c, v);

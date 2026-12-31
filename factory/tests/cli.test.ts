@@ -73,6 +73,25 @@ test("el informe conserva lo escrito a mano y no toca un archivo con marcas rota
   assert.ok(readFileSync(join(c.carpeta, "mandato.json"), "utf8"));
 });
 
+test("la respuesta del usuario a una decisión se anota con cita, aun vencido el plazo, y sale de pendientes", (t) => {
+  const base = temporal(t);
+  const ruta = proyecto(base, "app", [{ id: "uno-1" }]);
+  const c = contexto(join(base, "registro"));
+  f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } })));
+  f.iniciarSesion(c, DIRECTOR);
+  const anotar = (decision: string) => f.registrar(c, "decision", { decision, clase: "ratificar", texto: "Texto.", motivo: "Motivo." }, { proyecto: "app" });
+  anotar("Usar tal cosa"); anotar("Otra"); anotar("Otra");
+  const tarde = { ...c, sesion: "s-2", reloj: () => new Date("2026-06-12T12:00:00-03:00") };
+  assert.throws(() => f.decidir(tarde, "Usar tal cosa", "ratificada", " "), /cita/);
+  assert.throws(() => f.decidir(tarde, "Usar tal cosa", "quizás", "«dale»"), /ratificada o rechazada/);
+  assert.throws(() => f.decidir(tarde, "Inexistente", "ratificada", "«dale»"), /No hay una decisión/);
+  assert.throws(() => f.decidir(tarde, "Otra", "ratificada", "«dale»"), /Usá el id/);
+  f.decidir(tarde, "Usar tal cosa", "ratificada", "dale, usalo");
+  const informe = actualizarInforme("", f.ver(tarde));
+  assert.match(informe, /Respondidas por el usuario\n\n- \*\*Usar tal cosa\.\*\* ratificada\. «dale, usalo»/);
+  assert.equal(informe.match(/Usar tal cosa/g)!.length, 1);
+});
+
 test("las plantillas alcanzan para abrir una ejecución en un proyecto nuevo y certificar", (t) => {
   const base = temporal(t);
   const plantilla = (n: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../examples", n), "utf8"));
