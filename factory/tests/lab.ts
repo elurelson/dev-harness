@@ -54,4 +54,6 @@ export function contexto(carpeta: string, sesion = "opus-1", reloj: Date = MEDIO
   return { carpeta, sesion, arnes: SHA, reloj: () => reloj };
 }
 export const DIRECTOR = { modelo: "opus", esfuerzo: "high", rol: "dirección", herramienta: "ensayo" };
-export const cli = (...a: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, "../cli.ts"), ...a], { encoding: "utf8" });
+// `cerrar` corre estas pruebas con la sesión y la ejecución reales en el entorno. Acá no cuentan.
+const { DEVHARNESS_SESION: _s, DEVHARNESS_EJECUCION: _e, ...ENTORNO } = process.env;
+export const cli = (...a: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, "../cli.ts"), ...a], { encoding: "utf8", env: ENTORNO });
