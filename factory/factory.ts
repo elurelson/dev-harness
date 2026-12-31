@@ -60,8 +60,8 @@ export function ver(c: Contexto): Vista {
   contrastar(estado, (s) => salidaIntacta(c.carpeta, s));
   const h = historia(c.carpeta, mandato, c.reloj());
   const v: Vista = { mandato, estado, eventos, historia: h, problemas: [...problemas, ...estado.problemas, ...h.problemas], danada: incompleto([...problemas, ...estado.problemas]) };
-  // Lo que otra ejecución dictaminó sobre el mismo commit también cuenta acá.
-  for (const [clave, t] of estado.tareas) if (t.estado === "completada" && t.certificacion !== "sin evidencia") t.certificacion = certificar(dictamen(v, clave, t.commit!), t.exigeRevision);
+  // Lo que otra ejecución dictaminó sobre el mismo commit también cuenta acá. A un registro con hechos perdidos no se le cree ni acá.
+  for (const [clave, t] of estado.tareas) if (t.estado === "completada" && t.certificacion !== "sin evidencia") t.certificacion = v.danada ? "sin evidencia" : certificar(dictamen(v, clave, t.commit!), t.exigeRevision);
   return v;
 }
 
@@ -279,7 +279,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
       const vigente = condiciones(c, actual, ahora, proyecto, id, motivoCambio);
       if (vigente.punta !== punta) throw new Error("Apareció otro commit durante la verificación. Repetila");
       const riesgo = peorRiesgo(vigente.t.riesgo, vigente.d.tarea.riesgo);
-      certificacion = certificar(dictamen(actual, claveTarea(proyecto, id), punta), vigente.t.exigeRevision || cambio || riesgo === "alto" || riesgo === "critico");
+      certificacion = actual.danada ? "sin evidencia" : certificar(dictamen(actual, claveTarea(proyecto, id), punta), vigente.t.exigeRevision || cambio || riesgo === "alto" || riesgo === "critico");
       return { tipo: "tarea.completada", proyecto, tarea: id, commit: punta, datos: { base: vigente.t.base, certificacion, riesgo, aceptacion: vigente.d.tarea.aceptacion, verificar: vigente.d.tarea.verificar } };
     });
     return { evento, verificaciones, certificacion };
@@ -434,13 +434,12 @@ export function candidatas(v: Vista): Candidata[] {
 /** Lo terminado en otras ejecuciones que nadie revisó. No se pierde por empezar otra noche. */
 export function revisionesHeredadas(v: Vista): string[] {
   return [...v.historia.previas].flatMap(([clave, p]) => {
-    if (v.estado.tareas.has(clave)) return [];
     const [proyecto, id] = [clave.slice(0, clave.indexOf("/")), clave.slice(clave.indexOf("/") + 1)];
     const ruta = v.mandato.proyectos[proyecto]!.ruta;
     // Se señala el cierre que vale, no el que se tocó último.
     const vale = hecha(v, proyecto, id, leerBacklog(ruta, proyecto), ruta);
-    if (vale) return vale.certificada ? [] : [`${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}`];
-    return p.tarea.certificacion === "pendiente de revisión" ? [`${clave} · ${resumen(v, clave, p)}`] : [];
+    if (vale) return vale.certificada || vale.ejecucion === v.mandato.id ? [] : [`${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}`];
+    return p.tarea.certificacion === "pendiente de revisión" && !v.estado.tareas.has(clave) ? [`${clave} · ${resumen(v, clave, p)}`] : [];
   });
 }
 

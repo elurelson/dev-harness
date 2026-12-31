@@ -140,3 +140,13 @@ El usuario aprobó Q1–99 y autorizó el arranque. [Acuerdos](FACTORY.md) y [ma
 ## DH-21 · Registro ejecutable de la fábrica · 2026-12-31
 
 Decisión autónoma dentro de DH-20, pendiente de ratificación. Un programa chico en TypeScript sobre Node, sin dependencias, [registra hechos y comprueba](registro.md) mandato, plazo, escritor único, commits y evidencia. El criterio queda en quien dirige. Retoma ideas del borrador nocturno en PowerShell, que se conserva aparte. Cambia respecto de ese borrador que las tareas salen del backlog de cada proyecto, que hay un archivo de eventos por sesión y que la revisión independiente condiciona la certificación. Un registro por sesión evita escritores concurrentes. El método sigue siendo legible y utilizable sin este programa.
+
+Reglas que se sumaron durante la noche, cada una por un problema observado:
+
+1. **La certificación se calcula, no se guarda.** Sale de las verificaciones y los dictámenes de ese commit. Un dictamen adverso la retira, también si lo firmó otra ejecución, y permite retomar la tarea.
+2. **Cambiar el verificador se nota.** Se sigue con exactitud qué corren las formas simples de npm. Ante cualquier otra se compara todo y puede pedir un motivo de más. Seguir cada forma válida no terminaba nunca: cuatro revisiones seguidas encontraron otra. No juzga si el cambio debilita la prueba.
+3. **Ningún reloj decide.** Atrasar la hora no reabre un mandato vencido. Entre ejecuciones manda la historia de Git, y una observación la levanta quien la hizo u otro commit.
+4. **Las ejecuciones se recuerdan.** Una nueva no repite lo terminado, hereda lo pendiente de revisión y no entra donde otra vigente trabaja. A un registro con hechos perdidos no se le cree.
+5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
+
+Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
