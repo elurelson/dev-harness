@@ -1,5 +1,7 @@
 # Estado · 2026-12-31
 
+[Traspaso para la mañana](HANDOFF-2026-12-31.md). Cierre contrastado con la API local, las dos APK y los cambios posteriores de DevBoard. Inicio ya fue aceptado. Las siete decisiones están respondidas en DH-23.
+
 **DH-22 · Revisión proporcional.** El aviso de tres rondas detectó el caso histórico vara-verificador al ejecutar `siguiente`. Pasaron tipos y las 95 pruebas de fábrica. Falta observar si reduce el retrabajo en el próximo encargo. No cambia las certificaciones.
 
 Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
