@@ -42,7 +42,7 @@ Informá por separado implementación, verificación, revisión y cierre, sin pr
 
 Cerrá sin pedir otra confirmación cuando el alcance esté completo, la aceptación demostrada, los controles obligatorios en verde, la revisión sin bloqueos, el trabajo protegido, la continuidad actualizada y las validaciones humanas cumplidas. Un control obligatorio fallido impide certificar aunque ya fallara antes. Si no podés certificar, informá lo pendiente y la intervención mínima. Cerrar no autoriza commit, push, publicación, despliegue ni migración.
 
-Al terminar o cortar una implementación, guardá el [registro](record.json) en `.devharness/registros/<id>.json` del proyecto. Creá `.devharness/.gitignore` con `*` para que Git lo ignore. La evidencia que haga falta va en una carpeta `<id>` al lado. Si el trabajo quedó en el registro de DevHarness, no lo dupliques acá. Valores admitidos.
+Al terminar o cortar una implementación, guardá el [registro](record.json) en `.devharness/registros/<id>.json` del proyecto. Creá `.devharness/.gitignore` con `*`. La evidencia va al lado, en `<id>/`. Si quedó en una ejecución de DevHarness, no lo dupliques. Valores admitidos.
 
 - **implementacion.** completa, parcial, interrumpida, sin empezar.
 - **verificacion.** verificada, parcial, fallida, sin verificar.

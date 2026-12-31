@@ -5,10 +5,11 @@ description: Usar en trabajo de desarrollo, al pedir el harness o dev-harness, y
 
 # Entrar a DevHarness
 
-Resolvé las rutas desde esta carpeta. El proyecto de trabajo es otro. Si falta una guía, informá su ruta y no la sustituyas por otra skill con el mismo nombre.
+Resolvé las rutas desde esta carpeta. El proyecto de trabajo es otro. Si falta una guía, informá su ruta y no la sustituyas por otra skill homónima.
 
-1. Leé la [entrada](../../method/route.md). Si es una consulta concreta, respondé y terminá.
-2. Para diseñar, corregir, construir o revisar, sumá [diseño](../../method/design.md) y [entrega](../../method/delivery.md).
-3. Para retomar, cortar, traspasar, consolidar acuerdos o trabajar sin supervisión, sumá [continuidad](../../method/continuity.md).
+1. Leé la [entrada](../../method/route.md). Una consulta termina ahí, sin anotarse.
+2. Si vas a cambiar algo que ninguna ejecución abierta registra, anotalo con `node C:/dev/dev-harness/factory/cli.ts hilo empezar "qué harás" --modelo <modelo>`. Repetí con `hilo avance` por etapa y, al final, `hilo terminado`, `a-medias` o `abandonado` con una frase. Si falla, seguí.
+3. Para diseñar, corregir, construir o revisar, sumá [diseño](../../method/design.md) y [entrega](../../method/delivery.md).
+4. Para retomar, cortar, traspasar, consolidar acuerdos o trabajar sin supervisión, sumá [continuidad](../../method/continuity.md).
 
-Usá otra skill solo si aporta a la tarea, está disponible y respeta el encargo. Omití lo que delegue, instale, haga commits o publique sin permiso. Devolvé resultado y evidencia, sin informes de etapas.
+Usá otra skill solo si aporta y respeta el encargo. Omití lo que delegue, instale, haga commits o publique sin permiso. Sin informes de etapas.

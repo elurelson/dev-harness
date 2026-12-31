@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 import * as f from "./factory.ts";
 import { cabeza } from "./git.ts";
 import { actualizarInforme } from "./report.ts";
+import { ordenHilo } from "./threads.ts";
 
 const raiz = resolve(import.meta.dirname, "..");
 const opciones = Object.fromEntries([
@@ -18,6 +19,8 @@ const opciones = Object.fromEntries([
 ].map((n) => [n, { type: "string" as const }]));
 
 const AYUDA = `Órdenes
+  hilo empezar "qué vas a hacer" [--modelo]              Sin mandato. Deja a la vista qué hilo trabaja y en qué proyecto
+  hilo avance ["en qué andás"] | hilo terminado|a-medias|abandonado "cómo quedó" [--commit]
   abrir --mandato archivo            Sella la autorización y abre la ejecución
   sesion --modelo --esfuerzo --rol --herramienta [--hilo]
   siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
@@ -144,4 +147,6 @@ async function principal(): Promise<void> {
   }
 }
 
-principal().catch((e: unknown) => { console.error(e instanceof Error ? e.message : String(e)); process.exitCode = 1; });
+// Anotar un hilo no necesita ejecución ni sesión, y nunca falla hacia afuera: quien trabaja tiene que poder seguir.
+if (process.argv[2] === "hilo") console.log(ordenHilo(process.argv.slice(3), raiz));
+else principal().catch((e: unknown) => { console.error(e instanceof Error ? e.message : String(e)); process.exitCode = 1; });

@@ -63,10 +63,56 @@ Un cierre sin verificación aprobada del mismo commit no vale, aunque la línea 
 
 Los consumidores leen sin escribir. Deben ignorar una línea final truncada o marcada con `#cortada`, tomar cualquier otra que no se lea como un hecho perdido, descartar repetidos por `id`, informar los huecos y no dar por activa una sesión solo porque no figura terminada.
 
+## Hilos sin ejecución
+
+La mayoría de los hilos no tiene mandato. Para que igual se vean, quien va a cambiar algo se anota (DH-28). Es un aviso: no da permisos, no es evidencia, no cambia ninguna certificación y las demás órdenes no lo leen.
+
+```powershell
+node C:/dev/dev-harness/factory/cli.ts hilo empezar "Corregir el total del carrito" --modelo claude-opus-5-6
+node C:/dev/dev-harness/factory/cli.ts hilo avance "Falta probar en el teléfono"
+node C:/dev/dev-harness/factory/cli.ts hilo terminado "Total corregido y probado"
+```
+
+El cierre puede ser `terminado`, `a-medias` o `abandonado`. La frase de `avance` es optativa. El id del hilo y la herramienta salen del entorno (T3, Codex o Claude), y la carpeta, el repositorio, la rama y los commits, de Git. Se pueden indicar con `--hilo`, `--herramienta`, `--ruta` y `--commit`. Sin id conocido, `empezar` inventa uno y lo muestra para sumarlo a las órdenes siguientes. Una frase de más de 300 caracteres se recorta y una que parece tener un secreto se rechaza.
+
+Si algo falla, la orden dice «No se anotó», el motivo y termina con código 0. Con un Node anterior a 24 ni siquiera arranca. En los dos casos el trabajo sigue.
+
+### Formato
+
+Un archivo por hilo en `.devharness/hilos/*.jsonl` del repositorio principal de DevHarness, aunque la orden salga de otra copia de trabajo. El nombre del archivo no significa nada, el id está adentro. `candados/` no es parte del formato. Para ensayar sin tocar el registro real, `DEVHARNESS_HILOS` indica otra carpeta.
+
+```json
+{"v":1,"id":"uuid","n":1,"ts":"2026-12-31T18:36:31.491-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.empezado","texto":"Corregir el total del carrito","carpeta":"C:/copias/tienda-7","repositorio":"C:/dev/tienda","proyecto":"tienda","herramienta":"t3","modelo":"claude-opus-5-6","base":"SHA","rama":"arreglo"}
+{"v":1,"id":"uuid","n":2,"ts":"2026-12-31T18:50:02.120-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.avance","texto":"Falta probar en el teléfono","rama":"arreglo"}
+{"v":1,"id":"uuid","n":3,"ts":"2026-12-31T19:04:10.007-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.terminado","texto":"Total corregido y probado","rama":"arreglo","resultado":"terminado","commit":"SHA"}
+```
+
+- **Siempre están** `v`, `id`, `n`, `ts`, `hilo`, `arnes` y `tipo`. En `hilo.empezado`, también `texto`, `carpeta`, `repositorio`, `proyecto` y `herramienta` (`t3`, `codex`, `claude`, `desconocida` u otra indicada). En `hilo.terminado`, también `texto` y `resultado`. El resto puede faltar.
+- **`carpeta` y `repositorio`.** Difieren cuando el hilo usa una copia de trabajo aparte. Para agrupar por proyecto usá `repositorio`. `proyecto` es solo el nombre de esa carpeta, no el del mandato.
+- **`commit`.** Es el de la carpeta al terminar y falta si es igual a `base`. Si otro hilo trabajó en la misma carpeta, puede ser suyo. No prueba nada.
+- **`reloj`.** Aparece si la hora del equipo quedó atrasada, igual que en las ejecuciones.
+
+### Cómo leerlo
+
+Ordená por `n` dentro de cada archivo. Cada `hilo.empezado` abre un trabajo nuevo, que llega hasta el siguiente. Un hilo puede tener varios. Si uno empieza sin que el anterior terminara, el anterior quedó «sin cierre». Si hay más de un `hilo.terminado` en el mismo trabajo, vale el último.
+
+Para el último trabajo de cada hilo:
+
+| Qué hay | Qué decir |
+| --- | --- |
+| `hilo.terminado` | Su `resultado`, con la frase |
+| Sin terminar y última señal de hace 30 minutos o menos | «En curso», con la hora de esa señal |
+| Sin terminar y última señal más vieja, o con fecha futura | «Sin señal desde» esa hora |
+
+Una señal es cualquier línea del trabajo. «Sin señal» no significa que falló ni que terminó: el agente pudo olvidarse, cortarse o seguir trabajando. Nunca digas «activo» sin una señal reciente ni deduzcas un cierre. Los 30 minutos son una elección del lector, no parte del formato.
+
+Las líneas dañadas se tratan como en las ejecuciones: se ignora una final truncada o una marcada con `#cortada`, y cualquier otra ilegible, o un salto en `n`, es un hecho perdido que conviene mostrar. Ignorá los campos y tipos que no conozcas. Un cambio que rompa lectores exige otra `v`.
+
 ## Límites
 
 - Detecta un mandato cambiado, pero no impide que un agente con permiso de escritura rehaga toda la carpeta. La autoridad sigue en el pedido del usuario.
 - Los archivos ignorados por Git, como las dependencias instaladas, influyen en la verificación y no quedan identificados.
 - El filtro de secretos reconoce formatos comunes. No reemplaza el cuidado al escribir.
 - Un verificador puede seguir corriendo si se mata a quien lo lanzó. Antes de repetir, mirá los procesos. Los candados sí se liberan solos, porque son bloqueos del sistema.
+- Los hilos dependen de que el agente cumpla la indicación. El que no se anota no aparece. Un agente lanzado desde la terminal de otro hilo puede heredar su id, salvo que use `--hilo`. Un entorno que no deja escribir fuera del proyecto tampoco permite anotarse.
 - La cuota sale de las cachés de T3. Con más de una hora de antigüedad figura como desconocida.

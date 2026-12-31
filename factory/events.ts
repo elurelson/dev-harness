@@ -75,7 +75,12 @@ export function revisar(valor: unknown): string | null {
   if (e["commit"] !== undefined && !(typeof e["commit"] === "string" && /^[0-9a-f]{40}$/.test(e["commit"]))) return "commit debe ser un SHA completo";
   if ((e["tipo"] as string).startsWith("tarea.") && (!e["proyecto"] || !e["tarea"])) return "una tarea necesita proyecto y tarea";
   if (!e["datos"] || typeof e["datos"] !== "object" || Array.isArray(e["datos"])) return "datos debe ser un objeto";
-  for (const texto of textos(e["datos"])) {
+  return revisarTextos(e["datos"]);
+}
+
+/** Largo y secretos de todos los textos que haya dentro. Devuelve el motivo del rechazo o null. */
+export function revisarTextos(valor: unknown): string | null {
+  for (const texto of textos(valor)) {
     if (texto.length > LARGO_TEXTO) return "texto demasiado largo, guardalo como evidencia";
     if (SECRETOS.some((patron) => patron.test(texto))) return "parece contener un secreto";
   }
@@ -94,8 +99,11 @@ export function ahoraIso(fecha: Date): string {
 /** Lo que se agrega a una línea que quedó a medias antes de seguir en la próxima. */
 const CORTE = " #cortada";
 
-function leerArchivo(ruta: string, nombre: string): Lectura {
-  const eventos: Evento[] = [];
+type Linea = { n: number; ts: string };
+type Revisor = (valor: unknown) => string | null;
+
+export function leerArchivo<T extends Linea>(ruta: string, nombre: string, validar: Revisor): { eventos: T[]; problemas: Problema[] } {
+  const eventos: T[] = [];
   const problemas: Problema[] = [];
   const lineas = readFileSync(ruta, "utf8").split("\n");
   lineas.forEach((linea, i) => {
@@ -109,9 +117,9 @@ function leerArchivo(ruta: string, nombre: string): Lectura {
       problemas.push({ archivo: nombre, linea: i + 1, motivo: i === lineas.length - 1 || linea.endsWith(CORTE) ? "línea truncada por un corte" : "línea ilegible" });
       return;
     }
-    const motivo = revisar(valor);
+    const motivo = validar(valor);
     if (motivo) problemas.push({ archivo: nombre, linea: i + 1, motivo });
-    else eventos.push(valor as Evento);
+    else eventos.push(valor as T);
   });
   return { eventos, problemas };
 }
@@ -123,7 +131,7 @@ export function leer(carpeta: string): Lectura {
   const eventos: Evento[] = [];
   const problemas: Problema[] = [];
   for (const nombre of readdirSync(carpeta).filter((n) => n.endsWith(".jsonl")).sort()) {
-    const leido = leerArchivo(join(carpeta, nombre), nombre);
+    const leido = leerArchivo<Evento>(join(carpeta, nombre), nombre, revisar);
     problemas.push(...leido.problemas);
     let anterior = 0;
     for (const evento of leido.eventos) {
@@ -152,16 +160,23 @@ export type Nuevo = Pick<Evento, "ejecucion" | "sesion" | "tipo" | "arnes" | "da
 export function agregar(carpeta: string, nuevo: Nuevo, reloj: Date = new Date(), posteriorA = 0): Evento {
   if (!esId(nuevo.sesion)) throw new Error("Evento rechazado: sesion inválida");
   mkdirSync(carpeta, { recursive: true });
-  return conCandado(join(carpeta, ".."), `sesion-${nuevo.sesion}`, () => escribir(carpeta, nuevo, reloj, posteriorA));
+  return conCandado(join(carpeta, ".."), `sesion-${nuevo.sesion}`, () =>
+    agregarLinea<Evento>(join(carpeta, `${nuevo.sesion}.jsonl`), revisar, ({ n, ts, reloj }) => ({ v: 1, id: randomUUID(), n, ts, ...nuevo, ...reloj }), reloj, posteriorA));
 }
 
-function escribir(carpeta: string, nuevo: Nuevo, reloj: Date, posteriorA: number): Evento {
-  const ruta = join(carpeta, `${nuevo.sesion}.jsonl`);
+/** Lo que fija el archivo y no quien escribe. `reloj` trae la hora leída solo si el equipo quedó atrasado. */
+export type Sello = Linea & { reloj: { reloj?: string } };
+
+/** Agrega una línea y la asegura en disco. Quien llama ya tiene el candado del archivo. */
+export function agregarLinea<T extends Linea>(ruta: string, validar: Revisor, armar: (sello: Sello, previos: T[]) => T, reloj: Date, posteriorA = 0): T {
+  let previos: T[] = [];
   let n = 1;
   let separador = "";
   let minimo = posteriorA;
   if (existsSync(ruta)) {
-    const { eventos: previos, problemas } = leerArchivo(ruta, ruta);
+    const leido = leerArchivo<T>(ruta, ruta, validar);
+    const { problemas } = leido;
+    previos = leido.eventos;
     n = Math.max(0, ...previos.map((e) => e.n)) + 1;
     minimo = Math.max(minimo, ...previos.map((e) => Date.parse(e.ts)));
     const largo = statSync(ruta).size;
@@ -175,11 +190,11 @@ function escribir(carpeta: string, nuevo: Nuevo, reloj: Date, posteriorA: number
     }
   }
   const atrasado = reloj.getTime() <= minimo;
-  const evento: Evento = {
-    v: 1, id: randomUUID(), n, ts: ahoraIso(atrasado ? new Date(minimo + 1) : reloj), ...nuevo,
-    ...(minimo - reloj.getTime() > 1000 ? { reloj: ahoraIso(reloj) } : {}),
-  };
-  const motivo = revisar(evento);
+  const evento = armar({
+    n, ts: ahoraIso(atrasado ? new Date(minimo + 1) : reloj),
+    reloj: minimo - reloj.getTime() > 1000 ? { reloj: ahoraIso(reloj) } : {},
+  }, previos);
+  const motivo = validar(evento);
   if (motivo) throw new Error(`Evento rechazado: ${motivo}`);
   const linea = JSON.stringify(evento);
   if (Buffer.byteLength(linea) > LARGO_LINEA) throw new Error("Evento rechazado: demasiado grande");
