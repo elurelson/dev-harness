@@ -13,9 +13,9 @@ export function seccion(v: Vista): string {
   const tareas = [...estado.tareas.values()];
   const ultimo = eventos.at(-1)?.ts ?? mandato.fin;
   lineas.push(`Generado desde el registro con hechos hasta las ${hora(ultimo)}. No editar entre las marcas.`, "");
-  lineas.push("### Tareas", "", "| Proyecto | Tarea | Estado | Certificación | Commit | Horario | Intentos fallidos |", "| --- | --- | --- | --- | --- | --- | --- |");
+  lineas.push("### Tareas", "", "| Proyecto | Tarea | Estado | Respaldo | Commit | Horario | Intentos fallidos |", "| --- | --- | --- | --- | --- | --- | --- |");
   for (const t of tareas) {
-    lineas.push(`| ${t.proyecto} | ${celda(t.titulo)} | ${t.estado}${t.motivo ? `. ${celda(t.motivo)}` : ""} | ${t.certificacion ?? "sin certificar"} | ${t.commit ? `\`${t.commit.slice(0, 7)}\`` : "—"} | ${hora(t.empezada)} a ${hora(t.actualizada)} | ${t.fallos} |`);
+    lineas.push(`| ${t.proyecto} | ${celda(t.titulo)} | ${t.estado}${t.motivo ? `. ${celda(t.motivo)}` : ""} | ${t.certificacion ?? "sin cerrar"} | ${t.commit ? `\`${t.commit.slice(0, 7)}\`` : "—"} | ${hora(t.empezada)} a ${hora(t.actualizada)} | ${t.fallos} |`);
   }
   const verificadas = eventos.filter((e) => e.tipo === "tarea.verificada");
   if (verificadas.length) {

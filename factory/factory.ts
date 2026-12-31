@@ -4,14 +4,15 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
-import { arbolDe, cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio } from "./git.ts";
 import { historia, incompleto, type Historia, type Previa } from "./history.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
 import { medirCuotas, type Cuota } from "./quota.ts";
 import { calcular, certificar, claveTarea, contrastar, type Cierre as CierreTarea, type Estado, type TareaViva } from "./state.ts";
 import { huellaArchivo, salidaIntacta, verificar, type Verificacion } from "./verify.ts";
-import { cambioLaVara } from "./vara.ts";
+import { exigirNode } from "./node.ts";
+import { aflojaControles } from "./vara.ts";
 
 export type Contexto = { carpeta: string; sesion: string; arnes: string; reloj: () => Date };
 export type Vista = { mandato: Mandato; estado: Estado; eventos: Evento[]; historia: Historia; problemas: Problema[]; /** A este registro le faltan hechos o se contradice. */ danada: boolean };
@@ -147,7 +148,7 @@ function dictamen(v: Vista, clave: string, commit: string): boolean | undefined 
   const dictados = versiones(v, clave).map(({ tarea, danada }) => ({ bien: tarea.dictamenes.get(commit), danada })).filter((d) => d.bien === false || (d.bien && !d.danada));
   return dictados.length ? dictados.every((d) => d.bien) : undefined;
 }
-type Hecha = { ejecucion: string; commit: string; certificada: boolean };
+type Hecha = { ejecucion: string; commit: string; /** No le falta ninguna revisión obligatoria. */ firme: boolean };
 /**
  * Si la tarea está terminada en esta carpeta, sin importar quién la cerró. Decide el cierre más avanzado en la historia de Git,
  * porque las horas de dos ejecuciones no dicen cuál corrigió a cuál. Ese cierre no puede tener una observación en contra.
@@ -159,7 +160,7 @@ function hecha(v: Vista, proyecto: string, id: string, backlog: Backlog | null, 
   if (!punta) return null;
   const bien = dictamen(v, clave, punta.commit);
   if (bien === false) return null;
-  return { ejecucion: punta.ejecucion, commit: punta.commit, certificada: bien === true || !cierres.some((c) => c.commit === punta.commit && c.exigeRevision) };
+  return { ejecucion: punta.ejecucion, commit: punta.commit, firme: bien === true || !cierres.some((c) => c.commit === punta.commit && c.exigeRevision) };
 }
 
 function exigirLibre(v: Vista, carpeta: string, clave: string): void {
@@ -230,7 +231,7 @@ export function retomar(c: Contexto, proyecto: string, id: string, motivo: strin
 export type Cierre = { evento: Evento; verificaciones: Verificacion[]; certificacion: string };
 const peorRiesgo = (a: string, b: Riesgo): Riesgo => RIESGOS[Math.max(RIESGOS.indexOf(a as Riesgo), RIESGOS.indexOf(b))]!;
 
-/** Todo lo que debe seguir siendo cierto antes y después de verificar. Devuelve el commit que se certifica. */
+/** Todo lo que debe seguir siendo cierto antes y después de verificar. Devuelve el commit que se cierra. */
 function condiciones(c: Contexto, v: Vista, ahora: Date, proyecto: string, id: string, motivoCambio: string | undefined): { t: TareaViva; d: Definicion; punta: string; cambio: boolean } {
   exigirSesion(c, v);
   if (fase(v.mandato, ahora) === "vencida") throw new Error("El mandato venció. Pausá la tarea y consolidá lo hecho");
@@ -244,9 +245,9 @@ function condiciones(c: Contexto, v: Vista, ahora: Date, proyecto: string, id: s
   if (punta === t.base) throw new Error("No hay ningún commit nuevo");
   if (!desciende(t.ruta, t.base, punta)) throw new Error("La base ya no está en la historia de la rama");
   const comandos = [...d.backlog.verificar, ...d.tarea.verificar];
-  const vara = cambioLaVara(comandos, arbolDe(t.ruta, t.base), arbolDe(t.ruta, punta));
-  const cambio = vara || huellaTarea(d.tarea, d.backlog) !== t.definicion;
-  if (cambio && !lleno(motivoCambio)) throw new Error("La aceptación, el riesgo o el verificador cambiaron desde que empezó. Explicá el motivo");
+  const afloja = aflojaControles(t.ruta, t.base, punta, comandos), otroPedido = huellaTarea(d.tarea, d.backlog) !== t.definicion;
+  const cambio = afloja || otroPedido;
+  if (cambio && !lleno(motivoCambio)) throw new Error(`${otroPedido ? "La aceptación, el riesgo o el verificador cambiaron" : "Una prueba perdió líneas o cambió un comando de package.json"} desde que empezó. Explicá el motivo`);
   return { t, d, punta, cambio };
 }
 
@@ -260,6 +261,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
       const v = ver(c);
       return { v, ...condiciones(c, v, fijarHora(c, v, c.reloj()), proyecto, id, motivoCambio) };
     });
+    exigirNode(t.ruta);
     const verificaciones = await verificar([...d.backlog.verificar, ...d.tarea.verificar], t.ruta, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
     const fallidas = verificaciones.filter((r) => r.codigo !== 0);
     let impedimento: string | null = fallidas.length ? `No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}` : null;
@@ -288,7 +290,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
   }
 }
 
-/** Señal de costo, independiente de la certificación. Una delegación puede repetir su dictamen. */
+/** Señal de costo, independiente de la certificación. En registros viejos una delegación puede repetir su dictamen. */
 export function reevaluar(eventos: readonly Evento[], proyecto: string, tarea: string): boolean {
   const rondas = new Set<string>();
   for (const e of eventos) {
@@ -303,13 +305,14 @@ export function reevaluar(eventos: readonly Evento[], proyecto: string, tarea: s
 /** El dictamen lo firma una delegación de revisión registrada para esa tarea, nunca una sesión que la escribió. */
 export function revisarTarea(c: Contexto, proyecto: string, id: string, d: { delegacion: string; resultado: string; hallazgos: string; commit: string }): Evento {
   return transaccion(c, (v) => {
-    exigirEjecucion(v);
+    exigirSesion(c, v);
     const t = v.estado.tareas.get(claveTarea(proyecto, id));
     if (!t) throw new Error(`${id} no se empezó`);
     if (!["aprobada", "observada"].includes(d.resultado)) throw new Error("resultado admite aprobada u observada");
     const revisor = v.estado.delegaciones.get(d.delegacion);
     if (!revisor || revisor.rol !== "revisión" || revisor.proyecto !== proyecto || revisor.tarea !== id) throw new Error(`${d.delegacion} no es una delegación de revisión de ${id}`);
     if (revisor.resultado === "cancelada" || revisor.resultado === "descartada") throw new Error(`${d.delegacion} se dio de baja y ya no puede dictaminar`);
+    if (v.eventos.some((e) => e.tipo === "tarea.revisada" && e.datos["delegacion"] === d.delegacion)) throw new Error(`${d.delegacion} ya dictaminó. Otra revisión lleva otra delegación`);
     if (!/^[0-9a-f]{40}$/.test(d.commit) || !desciende(t.ruta, t.base, d.commit)) throw new Error("El commit revisado debe ser un SHA completo posterior a la base");
     return { tipo: "tarea.revisada", proyecto, tarea: id, commit: d.commit, datos: { delegacion: d.delegacion, modelo: revisor.modelo, resultado: d.resultado, hallazgos: exigirTexto(d.hallazgos, "hallazgos") } };
   });
@@ -379,6 +382,7 @@ export function delegar(c: Contexto, d: { delegacion: string; proveedor: string;
 
 export function terminarDelegacion(c: Contexto, delegacion: string, resultado: string | undefined, nota: string | undefined): Evento {
   return transaccion(c, (v) => {
+    exigirSesion(c, v);
     const d = v.estado.delegaciones.get(delegacion);
     if (!d) throw new Error(`No existe la delegación ${delegacion}`);
     if (d.terminada) throw new Error(`La delegación ${delegacion} ya terminó`);
@@ -450,7 +454,7 @@ export function revisionesHeredadas(v: Vista): string[] {
     const ruta = v.mandato.proyectos[proyecto]!.ruta;
     // Se señala el cierre que vale, no el que se tocó último.
     const vale = hecha(v, proyecto, id, leerBacklog(ruta, proyecto), ruta);
-    if (vale) return vale.certificada || vale.ejecucion === v.mandato.id ? [] : [`${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}`];
+    if (vale) return vale.firme || vale.ejecucion === v.mandato.id ? [] : [`${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}`];
     return p.tarea.certificacion === "pendiente de revisión" && !v.estado.tareas.has(clave) ? [`${clave} · ${resumen(v, clave, p)}`] : [];
   });
 }

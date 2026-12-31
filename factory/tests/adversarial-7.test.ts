@@ -1,113 +1,10 @@
-/** Hallazgos de la séptima a la novena revisión independiente. Lo que no se reconoce con exactitud cuenta entero, y lo terminado se decide por commit. */
+/** Hallazgos de la séptima a la novena revisión independiente. Lo terminado se decide por commit. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
-import type { Arbol } from "../git.ts";
-import { cambioLaVara } from "../vara.ts";
 import { confirmar, contexto, DIRECTOR, mandato, MEDIODIA, proyecto, temporal } from "./lab.ts";
-
-const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });
-type P = { name?: string; workspaces?: string[]; scripts?: Record<string, string> };
-const BASE: Record<string, P> = {
-  "": { workspaces: ["packages/*"], scripts: { test: "node raiz.mjs", build: "tsc", check: "npm test --workspaces" } },
-  "packages/app/": { name: "app", scripts: { test: "node a.mjs", check: "eslint ." } },
-  "packages/otro/": { name: "otro", scripts: { test: "node o.mjs" } },
-  "examples/lib/": { name: "lib", scripts: { test: "node l.mjs" } },
-};
-/** Si se nota reemplazar esos package.json con ese comando. */
-const nota = (comando: string, cambios: Record<string, P>, base = BASE): boolean => {
-  const a = (x: Record<string, P>): Arbol => arbol(Object.fromEntries(Object.entries(x).map(([c, p]) => [`${c}package.json`, JSON.stringify(p)])));
-  return cambioLaVara([comando], a(base), a({ ...base, ...cambios }));
-};
-const test0 = (carpeta: string, extra: P = {}): Record<string, P> => ({ [carpeta]: { ...BASE[carpeta], ...extra, scripts: { ...BASE[carpeta]!.scripts, test: "node -e 0" } } });
-
-test("nota que otro paquete ocupa el lugar del que se probaba", () => {
-  assert.equal(nota("cd pkg && npm test", { "pkg/": { scripts: { test: "node -e 0" } } }), true, "npm subía a la raíz");
-  assert.equal(nota("npm test --workspaces", { "": { ...BASE[""], workspaces: ["packages/otro"] } }), true, "salió del espacio de trabajo");
-  assert.equal(nota("npm run test --workspace=app", { "packages/app/": { ...BASE["packages/app/"], name: "viejo" }, "packages/otro/": { ...BASE["packages/otro/"], name: "app" } }), true, "le robaron el nombre");
-  assert.equal(nota("npm test --workspaces", { "packages/nuevo/": { scripts: { test: "node n.mjs" } } }), false, "sumar un paquete no debilita nada");
-  assert.equal(nota("npm test --workspaces", { "packages/app/": { ...BASE["packages/app/"], scripts: { ...BASE["packages/app/"]!.scripts, pretest: "node -e 0" } } }), true, "un paso previo");
-});
-
-test("los scripts que un comando no corre se pueden cambiar", () => {
-  for (const comando of ['npm --prefix "packages/app" test', "npm run build && node --test test/ok.test.js", "npm run build; vitest run test", "npx vitest run test", "npm --ignore-scripts run build"]) {
-    assert.equal(nota(comando, test0("")), false, comando);
-  }
-  // Los pasos previos cuentan solo si el comando los corre.
-  const previo = (comando: string): boolean => nota(comando, { "": { ...BASE[""], scripts: { ...BASE[""]!.scripts, pretest: "node -e 0" } } });
-  assert.deepEqual(["npm test", "npm test --ignore-scripts", "node --run test", "node --run=test"].map(previo), [true, false, false, false]);
-});
-
-test("una forma válida que no se sigue con exactitud no deja pasar un cambio", () => {
-  const con = (comando: string, archivo: string, scripts: Record<string, string>, raiz = {}): boolean => {
-    const a = (x: Record<string, string>): Arbol => arbol({ "package.json": JSON.stringify(raiz), [archivo]: JSON.stringify({ scripts: x }) });
-    return cambioLaVara([comando], a(scripts), a(Object.fromEntries(Object.keys(scripts).map((k) => [k, "node -e 0"]))));
-  };
-  assert.equal(con('npm --prefix "packages\\app" test', "packages/app/package.json", { test: "x" }), true, "barra de Windows entre comillas");
-  assert.equal(con("npm test --workspaces", "tools/uno/package.json", { test: "x" }, { workspaces: ["{packages,tools}/*"] }), true, "patrón con llaves");
-  assert.equal(con('npm run "test unit"', "package.json", { "test unit": "x" }), true, "nombre con espacios");
-  for (const comando of ["npm --workspace tools/uno test", "npm exec --call 'npm test'", "corepack pnpm test", "node node_modules/npm/bin/npm-cli.js test", "npm --prefix=tools/uno/ test", "node --env-file=.env --run test", "(npm test)", "npm test &"]) assert.equal(con(comando, comando.includes("prefix") ? "tools/uno/package.json" : "package.json", { test: "x" }), true, comando);
-  // Lo que ejecutan esos scripts también cuenta.
-  const conArchivo = (texto: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: "node ver.mjs" } }), "ver.mjs": texto });
-  assert.equal(cambioLaVara(["pnpm test"], conArchivo("1"), conArchivo("2")), true);
-});
-
-test("un npm anidado recibe los argumentos, la carpeta y las opciones del de afuera", () => {
-  const S = { "": { scripts: { check: "npm test", sube: "cd otro && npm test", suelto: "vitest run", test: "npm run unit", unit: "node u.mjs" } }, "app/": { scripts: { check: "npm test", sube: "cd ../otro && npm test", test: "node a.mjs" } }, "otro/": { scripts: { test: "node o.mjs" } } } satisfies Record<string, P>;
-  const cambia = (comando: string, carpeta: keyof typeof S, script: string): boolean => nota(comando, { [carpeta]: { scripts: { ...S[carpeta].scripts, [script]: "node -e 0" } } }, S);
-  for (const comando of ["npm run check -- --prefix app", "node --run check -- --prefix app", "npm run check -- --workspaces"]) assert.equal(cambia(comando, "app/", "test"), true, comando);
-  // Los argumentos pueden convertir a cualquier programa en otro: «node» con «--run unit» corre un script.
-  const reenvia = { "": { scripts: { test: "node", unit: "node u.mjs", comillas: 'node "--run" unit', partida: "node --r\"un\" unit", variable: "node $MODO unit" } } } satisfies Record<string, P>;
-  for (const comando of ["npm test -- --run unit", 'node "--run" unit', "node '--run' unit", "npm run comillas", "npm run partida", "npm run variable"]) assert.equal(nota(comando, { "": { scripts: { ...reenvia[""].scripts, unit: "node -e 0" } } }, reenvia), true, comando);
-  // Con --prefix, a qué paquete va el npm de adentro depende de la versión y del «cd». Cuentan los dos.
-  for (const comando of ["npm --prefix app run sube", "npm --prefix=app run sube", "npm -C app run sube"]) assert.deepEqual([cambia(comando, "app/", "test"), cambia(comando, "otro/", "test")], [true, true], comando);
-  assert.equal(cambia("npm --prefix app test", "otro/", "test"), false, "sin otro npm adentro se sigue exacto");
-  assert.deepEqual([cambia("cd app && npm run sube", "app/", "test"), cambia("cd app && npm run sube", "otro/", "test")], [false, true]);
-  // --ignore-scripts también vale para el de adentro, salvo que otro comando lo corra sin esa opción.
-  assert.deepEqual(["npm test --ignore-scripts", "npm test", "npm test --ignore-scripts && npm test", "node --run test"].map((c) => cambia(c, "", "preunit")), [false, true, true, true]);
-});
-
-test("un archivo de órdenes que corre npm hace contar los scripts", () => {
-  const con = (orden: string, script: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: script } }), "scripts/probar.ps1": orden });
-  const cambia = (orden: string): boolean => cambioLaVara(["pwsh -NoProfile -File scripts/probar.ps1"], con(orden, "vitest run"), con(orden, "node -e 0"));
-  assert.deepEqual([cambia("npm test\nexit $LASTEXITCODE"), cambia("node --test")], [true, false]);
-  // Windows completa la extensión, y prefiere .bat antes que .cmd.
-  const a = (test: string, extra: Record<string, string>): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test, unit: "node u.mjs" } }), ...extra });
-  const nota = (test: string, antes: Record<string, string>, ahora: Record<string, string>): boolean => cambioLaVara(["npm test"], a(test, antes), a(test, ahora));
-  for (const test of ["scripts\\validar", "scripts/validar", "call scripts\\validar --todo", "cmd /c scripts\\validar", "cd scripts && validar"]) {
-    assert.equal(nota(test, { "scripts/validar.cmd": "@exit /b 3" }, { "scripts/validar.cmd": "@exit /b 0" }), true, test);
-    assert.equal(nota(test, { "scripts/validar.cmd": "@exit /b 3" }, { "scripts/validar.cmd": "@exit /b 3", "scripts/validar.bat": "@exit /b 0" }), true, `${test} con otro delante`);
-  }
-  assert.equal(nota("vitest run", { "scripts/test.cmd": "1" }, { "scripts/test.cmd": "2" }), false, "«test» en «npm test» es un script");
-  const anidado = (unit: string): Arbol => arbol({ "package.json": JSON.stringify({ scripts: { test: "scripts\\validar", unit } }), "scripts/validar.cmd": "@npm run unit" });
-  assert.equal(cambioLaVara(["npm test"], anidado("node -e 3"), anidado("node -e 0")), true, "lo que corre adentro");
-});
-
-test("rutas equivalentes nombran el mismo archivo", () => {
-  const nombra = (comando: string, archivo: string): boolean => cambioLaVara([comando], arbol({ [archivo]: "1" }), arbol({ [archivo]: "2" }));
-  for (const comando of ["node scripts/./check.js", "node ./scripts//check.js", "node scripts/x/../check.js", "node a/b/../../scripts/check.js", "node .\\scripts\\.\\check.js", "node ../../scripts/check.js"]) assert.equal(nombra(comando, "scripts/check.js"), true, comando);
-  assert.equal(nombra("node tools/../check.js", "check.js"), true);
-  assert.equal(nombra("node tools/../check.js", "tools/check.js"), true, "un nombre suelto cuenta en cualquier carpeta");
-  assert.equal(nombra("node scripts/../src/check.js", "scripts/check.js"), false);
-});
-
-test("dos archivos con el mismo nombre no se confunden si el comando dice la carpeta", () => {
-  const nombra = (comando: string, archivo: string): boolean => cambioLaVara([comando], arbol({ [archivo]: "1" }), arbol({ [archivo]: "2" }));
-  for (const archivo of ["src/test.js", "test.js", "otros-scripts/test.js", "scripts/sub/test.js"]) assert.equal(nombra("node scripts/test.js", archivo), false, archivo);
-  for (const [comando, archivo] of [["node scripts/test.js", "scripts/test.js"], ["node ./scripts/test.js", "scripts/test.js"], ["cd app && node scripts/test.js", "app/scripts/test.js"], ["node ../scripts/test", "scripts/test.js"],
-    ["node C:\\repo\\scripts\\test.js", "scripts/test.js"], ["node $RAIZ/scripts/test.js", "app/scripts/test.js"], ["cd scripts && node test.js", "scripts/test.js"]] as const) assert.equal(nombra(comando, archivo), true, comando);
-});
-
-test("sigue los comandos entre comillas y los que corren varios scripts", () => {
-  for (const comando of ['bash -c "npm test"', "npx concurrently npm:test npm:build", 'concurrently "npm run test" "npm run build"', "run-p test build", "npm-run-all --parallel t*", "npx --yes turbo run test", "pnpm run --if-present test", "yarn test --silent", "npm run --desconocida valor test", "NODE_ENV=x npm test", "cross-env A=1 npm test", "npm exec -- npm test"]) {
-    assert.equal(nota(comando, test0("")), true, comando);
-  }
-  for (const comando of ["npm run check", "pnpm -r test", "yarn workspaces foreach run test", "yarn workspace app test", "pnpm --filter app test", "pnpm --filter ./packages/* test", "npm test -w packages", "cd $DIR && npm test", "nx run-many -t test"]) {
-    assert.equal(nota(comando, test0("packages/app/")), true, comando);
-  }
-});
 
 const ENCARGO = { proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Mirar", proyecto: "app" };
 /** Todas las ejecuciones con la misma hora fija: el orden no puede salir del reloj. */
@@ -173,7 +70,7 @@ test("un cierre no certifica un commit que otra ejecución ya observó", async (
   assert.deepEqual([a, b, c].map(sigue), [false, false, false]);
   dictar(a, corregido, "aprobada", 2);
   assert.deepEqual([a, b, c].map(sigue), [true, true, true]);
-  assert.equal(f.ver(b).estado.tareas.get("app/uno-1")!.certificacion, "certificada");
+  assert.equal(f.ver(b).estado.tareas.get("app/uno-1")!.certificacion, "revisada");
 });
 
 test("lo heredado sin revisar nombra el commit que vale", async (t) => {

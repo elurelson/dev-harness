@@ -12,10 +12,10 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acu
 
 **Dónde está cada cosa.**
 - Resultados, mejoras, decisiones y pendientes en el [informe](INFORME-2026-12-31.md). DevBoard muestra lo mismo en vivo con `C:/dev/dev-board/DevBoard.cmd`.
-- El registro ejecutable (DH-21) dirigió la noche y tiene 95 pruebas, que incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados.
+- El registro ejecutable (DH-21) dirigió la noche. Sus pruebas incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados.
 - El método incorporó el trabajo sin supervisión en [continuidad](../method/continuity.md), dentro de los límites de palabras.
 
-**La fábrica no se amplía más.** El usuario preguntó si estábamos sobreingenierizando, y en el detector de cambios de las pruebas la respuesta es sí. Ocho revisiones encontraron cada vez una forma más rara. `vara-verificador` queda observada, con su límite escrito. Si se adopta la fábrica, se reemplaza por una regla simple (DH-23), cuyo texto se corrigió: pedía revisión en 28 de 33 tareas y ahora la pediría en 3.
+**La fábrica quedó más chica.** Aplicados los pendientes de la Arena (DH-25). El detector de 187 líneas pasó a una regla de 23. Sobre los registros guardados pide motivo en 3 de las 33 tareas de la noche, antes 7, y en ninguna de las cuatro de SAAS NUEVA, antes 2. La noche se lee ahora como 7 revisadas, 21 con controles en verde y 5 pendientes. Nadie más revisó este cambio, y todavía no se usó en un encargo real.
 
 **Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
 
@@ -23,8 +23,8 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acu
 - **Sirvió la revisión independiente.** Con todos los controles en verde, Astra reprodujo dos defectos en A1. En los dos casos las pruebas propias no pasaban por el código real. En C2 encontró otros dos, y en los dos la prueba no miraba el lugar del defecto. Cada vez alcanzó una sola ronda extra, como pide DH-24.
 - **Verificadores a la vez.** `cerrar` los supone independientes. En este proyecto un control reinstala dependencias y rompe a los otros. Se evitó con una sola cadena en serie, de unos 80 s.
 - **Carpeta `.devharness` dentro del proyecto.** El control de formato del proyecto leyó esos archivos y falló. Hubo que usar una carpeta que ya estaba ignorada.
-- **Aviso de cambio en los controles.** En C2 se activó en las dos tareas por archivos que no son pruebas: `package.json` sin comandos cambiados y dos scripts que preparan el entorno. Son falsas alarmas del detector actual que la regla simple de DH-23 no daría.
-- **Versión de Node.** `cerrar` usa la de quien lo llama. Un cierre falló por correr con otra versión que la del proyecto.
+- **Aviso de cambio en los controles.** En C2 se activó en las dos tareas por archivos que no son pruebas: `package.json` sin comandos cambiados y dos scripts que preparan el entorno. Eran falsas alarmas del detector. La regla que lo reemplazó no las da.
+- **Versión de Node.** `cerrar` usa la de quien lo llama. Un cierre falló por correr con otra versión que la del proyecto. Ahora frena antes y dice cuál falta.
 - **Seguimiento por T3.** El segundo mensaje al mismo revisor le llegó sin texto y no revisó nada. Funcionó un encargo nuevo y completo. Es de la herramienta, no del método.
 
 **Qué falta demostrar.** No se comparó la fábrica con trabajar sin ella. El ensayo muestra que sirve en un proyecto complicado, no que sea mejor que otra forma de trabajo.

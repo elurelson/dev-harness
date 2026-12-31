@@ -55,9 +55,12 @@ async function principal(): Promise<void> {
   const pedir = (n: string): string => { const v = o[n]; if (v === undefined || !v.trim()) throw new Error(`Falta --${n}`); return v; };
   const opcional = (...nombres: string[]): { [k: string]: string } => Object.fromEntries(nombres.flatMap((n) => (o[n] ? [[n, o[n]!]] : [])));
   const revision = existsSync(join(raiz, "REVISION")) ? readFileSync(join(raiz, "REVISION"), "utf8").trim() : cabeza(raiz);
+  const sesion = o["sesion"] ?? process.env["DEVHARNESS_SESION"];
+  // Mirar no escribe nada. Lo demás queda firmado por una sesión, y sin nombre no se sabe de quién es.
+  if (!sesion && !["siguiente", "estado", "retomar", "informe"].includes(orden)) throw new Error("Falta --sesion o DEVHARNESS_SESION");
   const contexto = (): f.Contexto => ({
     carpeta: orden === "abrir" ? resolve(o["ejecucion"] ?? join(raiz, ".devharness", "fabrica", JSON.parse(readFileSync(pedir("mandato"), "utf8")).id as string)) : carpetaVigente(o["ejecucion"]),
-    sesion: o["sesion"] ?? process.env["DEVHARNESS_SESION"] ?? "sin-sesion", arnes: revision, reloj: () => new Date(),
+    sesion: sesion ?? "lectura", arnes: revision, reloj: () => new Date(),
   });
   const c = contexto();
   const pt = (): [string, string] => [pedir("proyecto"), pedir("tarea")];

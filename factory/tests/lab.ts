@@ -30,7 +30,7 @@ export function proyecto(base: string, nombre: string, tareas: TareaLab[]): stri
   git(ruta, "init", "--quiet", "-b", "trabajo");
   escribirBacklog(ruta, tareas);
   // El verificador del proyecto exige que valor.txt diga «bien». La prueba decide qué contiene.
-  writeFileSync(join(ruta, "verificar.mjs"), "import{readFileSync}from'node:fs';const v=readFileSync('valor.txt','utf8').trim();console.log('valor',v);process.exit(v==='bien'?0:3)");
+  writeFileSync(join(ruta, "verificar.mjs"), "import{readFileSync}from'node:fs';\nconst v=readFileSync('valor.txt','utf8').trim();\nconsole.log('valor',v);\nprocess.exit(v==='bien'?0:3)\n");
   writeFileSync(join(ruta, "valor.txt"), "inicial");
   git(ruta, "add", "-A");
   git(ruta, "commit", "-qm", "base");

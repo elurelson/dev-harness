@@ -118,6 +118,6 @@ test("las plantillas alcanzan para abrir una ejecución en un proyecto nuevo y c
   assert.doesNotMatch(antes, /segunda-tarea/);
   bien("empezar", "--proyecto", "mi-proyecto", "--tarea", "primera-tarea");
   confirmar(ruta, "bien");
-  assert.match(bien("cerrar", "--proyecto", "mi-proyecto", "--tarea", "primera-tarea"), /certificada/);
+  assert.match(bien("cerrar", "--proyecto", "mi-proyecto", "--tarea", "primera-tarea"), /controles en verde/);
   assert.match(bien("siguiente"), /LISTA: mi-proyecto\/segunda-tarea/);
 });

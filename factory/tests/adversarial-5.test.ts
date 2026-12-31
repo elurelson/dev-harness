@@ -3,43 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { cambioLaVara } from "../vara.ts";
 import * as f from "../factory.ts";
-import type { Arbol } from "../git.ts";
 import { analizarMandato } from "../mandate.ts";
 import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, proyecto, temporal, type TareaLab } from "./lab.ts";
-
-const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });
-const cambia = (comando: string, antes: Record<string, string>, cambios: Record<string, string>): boolean => cambioLaVara([comando], arbol(antes), arbol({ ...antes, ...cambios }));
-const pkg = (scripts: object): string => JSON.stringify({ scripts });
-
-test("reconoce las abreviaturas de npm que corren las pruebas", () => {
-  const antes = { "package.json": pkg({ test: "node check.js" }), "check.js": "1" };
-  for (const comando of ["npm t", "npm tst", "npm --silent t", "npm it", "npm cit", "npm install-test"]) {
-    assert.equal(cambia(comando, antes, { "check.js": "0" }), true, comando);
-    assert.equal(cambia(comando, antes, { "package.json": pkg({ test: "node -e 0" }) }), true, comando);
-  }
-  assert.equal(cambia("node t", antes, { "check.js": "0" }), false);
-});
-
-test("nota un archivo nuevo que toma el lugar del verificador", () => {
-  assert.equal(cambia("node check", { "check.js": "1" }, { check: "0" }), true);
-  assert.equal(cambia("cd pkg && node check", { "pkg/check.js": "1" }, { "pkg/check": "0" }), true);
-  assert.equal(cambia("node check", { "check/index.js": "1" }, { "check.js": "0" }), true);
-  assert.equal(cambia("node check.js", { "check.js": "1" }, { check: "0" }), false, "con extensión no hay reemplazo");
-  assert.equal(cambia("node check", { "check.js": "1" }, { "src/check": "0" }), false, "otra carpeta");
-});
-
-test("un script con dos puntos no se confunde con el que lleva su primera parte", () => {
-  const caso = (comando: string, cual: string): boolean => {
-    const scripts = { "test:unit": "node ok.js", test: "node otro.js", "test:e2e": "node e.js" };
-    return cambia(comando, { "package.json": pkg(scripts) }, { "package.json": pkg({ ...scripts, [cual]: "nada" }) });
-  };
-  assert.equal(caso("npm run test:unit", "test"), false);
-  assert.equal(caso("npm run test:unit", "test:unit"), true);
-  assert.equal(caso("concurrently npm:test", "test"), true);
-  assert.equal(caso("npm-run-all test:*", "test:e2e"), true);
-});
 
 const ENCARGO = { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", encargo: "Hacer", proyecto: "app", tarea: "uno-1" };
 function dos(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]) {
@@ -127,13 +93,13 @@ test("alterar o borrar una salida guardada retira la certificación", async (t) 
   confirmar(ruta, "bien");
   const { verificaciones } = await f.cerrar(a, "app", "uno-1");
   const cert = () => f.ver(a).estado.tareas.get("app/uno-1")!.certificacion;
-  assert.equal(cert(), "certificada");
+  assert.equal(cert(), "controles en verde");
   const salida = join(a.carpeta, verificaciones[0]!.salida), original = readFileSync(salida);
   writeFileSync(salida, "alterada");
   assert.equal(cert(), "sin evidencia");
   assert.ok(nombres(b).includes("uno-1"), "otra ejecución no la da por hecha");
   writeFileSync(salida, original);
-  assert.equal(cert(), "certificada");
+  assert.equal(cert(), "controles en verde");
   rmSync(salida);
   assert.equal(cert(), "sin evidencia");
 });

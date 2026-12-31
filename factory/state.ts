@@ -19,7 +19,7 @@ export type TareaViva = {
   verificar: string[] | null;
   /** Salidas de la última verificación aprobada. Quien lee comprueba que sigan iguales. */
   evidencia: Salida[];
-  certificacion: "certificada" | "pendiente de revisión" | "sin evidencia" | null; aceptada: boolean;
+  certificacion: "revisada" | "controles en verde" | "pendiente de revisión" | "sin evidencia" | null; aceptada: boolean;
 };
 export type SesionViva = { sesion: string; modelo: string; esfuerzo: string; rol: string; herramienta: string; iniciada: string; ultima: string; terminada: string | null };
 export type DelegacionViva = { id: string; proyecto: string | null; tarea: string | null; modelo: string; rol: string; encargo: string; iniciada: string; terminada: string | null; resultado: string | null };
@@ -119,7 +119,7 @@ export function calcular(eventos: readonly Evento[]): Estado {
   return estado;
 }
 
-/** Sin la salida que lo demuestra, o si alguien la cambió, un cierre deja de estar certificado. */
+/** Sin la salida que lo demuestra, o si alguien la cambió, un cierre deja de valer. */
 export function contrastar(estado: Estado, comprobar: (s: Salida) => boolean): void {
   for (const t of estado.tareas.values()) {
     for (const c of t.cierres) c.intacto = c.evidencia.every(comprobar);
@@ -127,5 +127,6 @@ export function contrastar(estado: Estado, comprobar: (s: Salida) => boolean): v
   }
 }
 
-export const certificar = (dictamen: boolean | undefined, exigeRevision: boolean): "certificada" | "pendiente de revisión" =>
-  dictamen === false || (exigeRevision && dictamen === undefined) ? "pendiente de revisión" : "certificada";
+/** Dice qué respalda un cierre. «Revisada» solo si otra sesión aprobó ese commit; si no, apenas pasaron sus controles. */
+export const certificar = (dictamen: boolean | undefined, exigeRevision: boolean): "revisada" | "controles en verde" | "pendiente de revisión" =>
+  dictamen ? "revisada" : dictamen === false || exigeRevision ? "pendiente de revisión" : "controles en verde";

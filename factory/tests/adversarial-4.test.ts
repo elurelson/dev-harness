@@ -70,7 +70,7 @@ test("una observación reabre la tarea completada y su certificación depende de
   const nuevo = confirmar(ruta, "bien ");
   assert.equal((await f.cerrar(c, ...P)).certificacion, "pendiente de revisión");
   dictar("rev-2", nuevo, "aprobada");
-  assert.equal(viva().certificacion, "certificada");
+  assert.equal(viva().certificacion, "revisada");
 });
 
 test("una apertura cortada se puede repetir y una completa no", (t) => {

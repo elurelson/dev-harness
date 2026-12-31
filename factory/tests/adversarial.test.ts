@@ -30,9 +30,9 @@ test("1. un hecho descriptivo no puede completar ni certificar", (t) => {
 test("2. un dictamen adverso posterior pesa más que la aprobación previa", async (t) => {
   const { ruta, c } = preparar(t, [{ id: "uno-1", riesgo: "alto" }]);
   f.empezar(c, ...P);
-  f.delegar(c, { delegacion: "rev-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "x", proyecto: "app", tarea: "uno-1" });
+  for (const delegacion of ["aprobada", "observada"]) f.delegar(c, { delegacion, proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "x", proyecto: "app", tarea: "uno-1" });
   const commit = confirmar(ruta, "bien");
-  for (const resultado of ["aprobada", "observada"]) f.revisarTarea(c, ...P, { delegacion: "rev-1", commit, resultado, hallazgos: "x" });
+  for (const resultado of ["aprobada", "observada"]) f.revisarTarea(c, ...P, { delegacion: resultado, commit, resultado, hallazgos: "x" });
   assert.equal((await f.cerrar(c, ...P)).certificacion, "pendiente de revisión");
 });
 
@@ -98,10 +98,10 @@ test("tres revisiones adversas distintas piden reevaluar sin certificar ni bloqu
     assert.equal(r.status, 0, r.stderr);
     return r.stdout;
   };
-  for (const delegacion of ["primera", "segunda", "tercera", "cuarta"]) {
+  for (const delegacion of ["primera", "segunda", "tercera", "cuarta", "quinta"]) {
     f.delegar(c, { delegacion, proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: P[0], tarea: P[1] });
   }
-  for (const id of ["primera", "segunda", "segunda"]) assert.doesNotMatch(revisar(id), /Reevaluá/);
+  for (const id of ["primera", "segunda"]) assert.doesNotMatch(revisar(id), /Reevaluá/);
   assert.match(revisar("tercera"), /Reevaluá/);
   assert.equal(viva(c).dictamenes.get(commit), false);
   const v = f.ver(c);
@@ -109,6 +109,26 @@ test("tres revisiones adversas distintas piden reevaluar sin certificar ni bloqu
   assert.equal(f.reevaluar(v.eventos, P[0], "otra"), false);
   const siguiente = cli("siguiente", "--ejecucion", c.carpeta);
   assert.match(siguiente.stdout, /Reevaluá app\/uno-1/);
-  assert.doesNotMatch(revisar("tercera", "aprobada"), /Reevaluá/);
-  assert.doesNotMatch(revisar("cuarta"), /Reevaluá/);
+  assert.doesNotMatch(revisar("cuarta", "aprobada"), /Reevaluá/);
+  assert.doesNotMatch(revisar("quinta"), /Reevaluá/);
+});
+
+test("un dictamen exige una sesión iniciada y no se anota dos veces", (t) => {
+  const { ruta, c } = preparar(t);
+  f.empezar(c, ...P);
+  const commit = confirmar(ruta, "bien");
+  f.delegar(c, { delegacion: "rev-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "x", proyecto: P[0], tarea: P[1] });
+  const d = { delegacion: "rev-1", commit, resultado: "observada", hallazgos: "x" }, nadie = { ...c, sesion: "sin-sesion" };
+  const antes = f.ver(c).eventos.length;
+  assert.throws(() => f.revisarTarea(nadie, ...P, d), /no está iniciada/);
+  assert.throws(() => f.terminarDelegacion(nadie, "rev-1", "util", "x"), /no está iniciada/);
+  const sinNombre = cli("revision", "--ejecucion", c.carpeta, "--proyecto", P[0], "--tarea", P[1], "--delegacion", "rev-1", "--resultado", "observada", "--hallazgos", "x", "--commit", commit);
+  assert.equal(sinNombre.status, 1);
+  assert.match(sinNombre.stderr, /DEVHARNESS_SESION/);
+  assert.equal(f.ver(c).eventos.length, antes, "nada quedó escrito");
+  f.revisarTarea(c, ...P, d);
+  assert.throws(() => f.revisarTarea(c, ...P, d), /ya dictaminó/);
+  assert.throws(() => f.revisarTarea(c, ...P, { ...d, resultado: "aprobada" }), /ya dictaminó/);
+  assert.equal(viva(c).dictamenes.get(commit), false);
+  assert.equal(cli("estado", "--ejecucion", c.carpeta).status, 0, "mirar no pide sesión");
 });

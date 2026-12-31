@@ -31,7 +31,7 @@ test("recorrido completo: solo cierra con commit nuevo, árbol limpio y verifica
   const punta = confirmar(ruta, "bien");
   const r = await f.cerrar(c, "app", "uno-1");
   assert.equal(r.evento.commit, punta);
-  assert.equal(tarea(c).certificacion, "certificada");
+  assert.equal(tarea(c).certificacion, "controles en verde");
   assert.match(readFileSync(join(c.carpeta, r.verificaciones[0]!.salida), "utf8"), /valor bien/);
 });
 
@@ -97,14 +97,14 @@ test("riesgo alto queda sin certificar hasta que otra sesión apruebe ese mismo 
   const revision = { delegacion: "rev-1", resultado: "aprobada", hallazgos: "Sin defectos" };
   assert.throws(() => f.revisarTarea(c, "app", "uno-1", { ...revision, commit: punta }), /no es una delegación de revisión/);
   assert.throws(() => f.revisarTarea(c, "app", "uno-1", { ...revision, delegacion: "imp-1", commit: punta }), /no es una delegación de revisión/);
-  f.delegar(c, { ...astra, delegacion: "rev-1", rol: "revisión" });
+  for (const delegacion of ["rev-1", "rev-2", "rev-3", "rev-4"]) f.delegar(c, { ...astra, delegacion, rol: "revisión" });
   f.revisarTarea(c, "app", "uno-1", { ...revision, commit: viejo });
   assert.equal(tarea(c).certificacion, "pendiente de revisión", "revisar otro commit no certifica");
-  f.revisarTarea(c, "app", "uno-1", { ...revision, resultado: "observada", commit: punta });
+  f.revisarTarea(c, "app", "uno-1", { ...revision, delegacion: "rev-2", resultado: "observada", commit: punta });
   assert.equal(tarea(c).certificacion, "pendiente de revisión");
-  f.revisarTarea(c, "app", "uno-1", { ...revision, commit: punta });
-  assert.equal(tarea(c).certificacion, "certificada");
-  f.revisarTarea(c, "app", "uno-1", { ...revision, resultado: "observada", commit: punta });
+  f.revisarTarea(c, "app", "uno-1", { ...revision, delegacion: "rev-3", commit: punta });
+  assert.equal(tarea(c).certificacion, "revisada");
+  f.revisarTarea(c, "app", "uno-1", { ...revision, delegacion: "rev-4", resultado: "observada", commit: punta });
   assert.equal(tarea(c).certificacion, "pendiente de revisión", "un dictamen adverso posterior la retira");
 });
 

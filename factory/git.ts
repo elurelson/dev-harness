@@ -9,7 +9,7 @@ export function fisica(ruta: string): string {
 }
 
 export function git(ruta: string, ...argumentos: string[]): string {
-  const r = spawnSync("git", ["-C", ruta, ...argumentos], { encoding: "utf8", windowsHide: true });
+  const r = spawnSync("git", ["-C", ruta, ...argumentos], { encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`Git falló en ${ruta}: ${(r.stderr || r.error?.message || "").trim()}`);
   return r.stdout.trim();
 }
@@ -24,14 +24,6 @@ export function pendientes(ruta: string): string[] {
 export const repositorio = (ruta: string): string => git(ruta, "rev-parse", "--path-format=absolute", "--git-common-dir").toLowerCase();
 /** Raíz de la copia de trabajo, aunque se indique una subcarpeta. */
 export const raizDe = (ruta: string): string => git(ruta, "rev-parse", "--show-toplevel");
-export type Arbol = { huellas: ReadonlyMap<string, string>; leer: (archivo: string) => string };
-/** Archivos de un commit con la huella de su contenido. */
-export function arbolDe(ruta: string, commit: string): Arbol {
-  const r = spawnSync("git", ["-C", ruta, "ls-tree", "-r", "-z", "--full-tree", commit], { encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) throw new Error(`Git no pudo leer ${commit}`);
-  const huellas = new Map(r.stdout.split("\0").filter(Boolean).map((l) => [l.slice(l.indexOf("\t") + 1), l.slice(0, l.indexOf("\t"))] as const));
-  return { huellas, leer: (archivo) => git(ruta, "show", `${commit}:${archivo}`) };
-}
 export function desciende(ruta: string, base: string, punta: string): boolean {
   return spawnSync("git", ["-C", ruta, "merge-base", "--is-ancestor", base, punta], { windowsHide: true }).status === 0;
 }

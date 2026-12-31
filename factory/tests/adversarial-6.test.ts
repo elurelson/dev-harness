@@ -3,45 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { cambioLaVara } from "../vara.ts";
 import * as f from "../factory.ts";
-import type { Arbol } from "../git.ts";
 import { confirmar, contexto, DIRECTOR, escribirBacklog, mandato, MEDIODIA, proyecto, temporal, type TareaLab } from "./lab.ts";
-
-const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });
-const pkg = (scripts: object, name?: string): string => JSON.stringify({ name, scripts });
-/** Si anular el script «test» de ese paquete se nota con ese comando. */
-const nota = (comando: string, cual: string, raiz: object = {}): boolean => {
-  const antes: Record<string, string> = {
-    "package.json": pkg({ test: "node a.mjs", ...raiz }), "pkg/package.json": pkg({ test: "node b.mjs" }),
-    "packages/app/package.json": pkg({ test: "node c.mjs" }, "@casa/principal"), "packages/otro/package.json": pkg({ test: "node d.mjs" }),
-  };
-  const p = JSON.parse(antes[cual]!) as { name?: string; scripts: object };
-  return cambioLaVara([comando], arbol(antes), arbol({ ...antes, [cual]: pkg({ ...p.scripts, test: "node -e 0" }, p.name) }));
-};
-
-test("un comando que corre en todos los paquetes alcanza a los que no nombra", () => {
-  for (const comando of ["npm test --workspaces", "npm test -ws", "npm --ws test", "pnpm -r test", "pnpm --recursive run test", "yarn workspaces run test", "npx lerna run test", "turbo run test", "npm test -w packages", "npm test --workspace=./packages/app", "npm test -w @casa/principal"]) {
-    assert.equal(nota(comando, "packages/app/package.json"), true, comando);
-  }
-  assert.equal(nota("npm run todo", "packages/app/package.json", { todo: "npm test --workspaces" }), true, "desde otro script");
-  assert.equal(nota("npm test", "packages/app/package.json"), false);
-});
-
-test("un script del paquete principal que no se usa se puede cambiar", () => {
-  for (const comando of ["npm --prefix pkg test", "npm test --prefix=pkg", "npm -C ./pkg test", "cd pkg && npm test", "cd packages && npm --prefix app test", "node --test test/ok.test.js", "vitest run test", "tsc -p test"]) {
-    assert.equal(nota(comando, "package.json"), false, comando);
-  }
-  assert.equal(nota("npm run otro", "package.json", { otro: "npm --prefix pkg test" }), false, "desde otro script");
-});
-
-test("ante una forma que no reconoce cuentan todos los paquetes", () => {
-  for (const comando of ["npm test --workspaces", "yarn --cwd pkg test", "npm test -w pkg", "npm test", "npm.cmd test", "node --run test", "npm --prefix pkg test && npm test", "(cd pkg && npm test) && npm test", "cd pkg && npm --prefix .. test", "npm test -- --prefix pkg", "npm --prefix falta test", "cd falta && npm test",
-    "npm test --workspaces --include-workspace-root", "yarn --prefix pkg test", "npm --prefix pkg --prefix . test", "cd pkg || npm test", "npm --prefix $DIR test", "bash -c 'npm test'"]) {
-    assert.equal(nota(comando, "package.json"), true, comando);
-  }
-  assert.equal(nota("cd pkg && npm run sube", "package.json"), false);
-});
 
 const ENCARGO = { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Mirar", proyecto: "app", tarea: "uno-1" };
 const TAREAS: TareaLab[] = [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }];

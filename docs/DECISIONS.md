@@ -168,7 +168,7 @@ El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
 
 - **Motivo.** Sobre las 33 tareas de la noche, la anterior habría pedido revisión en 28, porque casi todo trabajo agrega pruebas. El detector actual la pidió en 7. La corregida la pediría en 3.
 - **Límites.** No nota una prueba debilitada sin perder líneas, y de esos 3 avisos uno era falsa alarma. Se midió sobre una sola noche ya terminada.
-- **Alcance.** Cambia solo el texto. `factory/` conserva su detector hasta que se adopte.
+- **Alcance.** Cambia solo el texto. `factory/` conservó su detector hasta DH-25.
 
 **Prueba en otro trabajo.** El usuario respondió «sí, arrancá con SAAS NUEVA» a probar la fábrica en una copia local, con dos arreglos de pagos, pagos simulados, sin subir nada y revisión final de otro modelo. Después respondió «si» a sumar C2 en la misma copia, otra vez con revisión final de otro modelo. El resultado está en [estado](STATUS.md). La adopción sigue sin decidirse.
 
@@ -183,3 +183,15 @@ El usuario respondió «sí, sumá los tres textos y las dos frases» a las prop
 5. **Decisiones a la vista.** El informe lista lo que se decidió por el usuario y lo que quedó sin revisar. Adapta Superpowers.
 
 A cambio se recortaron cuatro pasajes repetidos o que el tope vuelve innecesarios. El método pasa de 2.583 a 2.682 palabras, sin cambiar límites. Si en dos entregas la revisión de producto no encuentra nada útil, proponer quitarla. Si se incumple el tope de rondas, evaluar que el programa bloquee. El análisis está en `.devharness/taller/arena-orquestacion/sintesis`, fuera de Git.
+
+## DH-25 · Pendientes de la Arena en la fábrica · 2026-12-31
+
+Después del ensayo en SAAS NUEVA, el usuario respondió «sí, hacé los cuatro cambios y lo de Node, sin subirlo».
+
+1. **Regla corta.** Reemplaza al detector de cambios en las pruebas, con el texto de DH-23. Cierra también lo que DH-21 había dejado para la adopción.
+2. **Dictámenes.** Exigen una sesión iniciada y cada delegación dictamina una vez. Las órdenes que escriben ya no aceptan una sesión sin nombre. Límite: un dictamen mal cargado se corrige con otra delegación.
+3. **Rótulos.** «Certificada» se divide en «revisada» y «controles en verde», como en DevBoard. No cambia qué necesita revisión.
+4. **Casos D11 y D12.** Cubren la revisión del producto completo y el tope de rondas. Comprueban que la guía lo diga, no que un agente lo cumpla.
+5. **Node.** `cerrar` frena si la terminal usa una versión que el proyecto no admite.
+
+**Interpretación propia.** Un control que los comandos del backlog nombran con su ruta cuenta como prueba, aunque no esté en una carpeta de pruebas. Sin eso se podría vaciar el verificador sin aviso. No cambió la medición. Pasar la fábrica a la rama principal sigue sin decidirse.

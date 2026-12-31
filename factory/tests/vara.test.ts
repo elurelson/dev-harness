@@ -1,60 +1,62 @@
-/** Hallazgos de la tercera y la cuarta revisión sobre cambios silenciosos del verificador. */
+/** Regla corta de DH-23: una prueba que pierde más líneas de las que gana, o un comando de package.json que cambia. */
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { cambioLaVara } from "../vara.ts";
-import type { Arbol } from "../git.ts";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { aflojaControles } from "../vara.ts";
+import { git, temporal } from "./lab.ts";
 
-const arbol = (archivos: Record<string, string>): Arbol => ({ huellas: new Map(Object.entries(archivos)), leer: (a) => archivos[a]! });
-const cambia = (comando: string, archivo: string, antes = "exit 1", ahora: string | null = "exit 0"): boolean =>
-  cambioLaVara([comando], arbol({ [archivo]: antes, "src/a.ts": "a" }), arbol({ ...(ahora === null ? {} : { [archivo]: ahora }), "src/a.ts": "b" }));
-const pkg = (scripts: object, version = "1"): string => JSON.stringify({ version, scripts });
+const lineas = (n: number, texto = "x"): string => Array.from({ length: n }, (_, i) => `${texto} ${i}\n`).join("");
+/** Si pasar de unos archivos a otros pide motivo. Un valor null borra el archivo. */
+function caso(t: TestContext) {
+  const ruta = temporal(t);
+  git(ruta, "init", "--quiet", "-b", "trabajo");
+  const guardar = (archivos: Record<string, string | null>): string => {
+    for (const [a, texto] of Object.entries(archivos)) {
+      if (texto === null) rmSync(join(ruta, a));
+      else { mkdirSync(dirname(join(ruta, a)), { recursive: true }); writeFileSync(join(ruta, a), texto); }
+    }
+    git(ruta, "add", "-A");
+    git(ruta, "commit", "-qm", "x", "--allow-empty");
+    return git(ruta, "rev-parse", "HEAD");
+  };
+  return (antes: Record<string, string>, ahora: Record<string, string | null>, comandos: string[] = ["npm test"]): boolean => {
+    const base = guardar(antes);
+    return aflojaControles(ruta, base, guardar(ahora), comandos);
+  };
+}
 
-test("nota el cambio en cualquier forma de nombrar el archivo", () => {
-  for (const [comando, archivo] of [
-    ["node verificar.mjs", "verificar.mjs"], ["node ./PRUEBA.mjs", "prueba.mjs"], ['node "mi prueba.mjs"', "mi prueba.mjs"],
-    ['node "mi prueba.mjs">nul', "mi prueba.mjs"], ["node mia.mjs>nul", "mia.mjs"], ["node a.mjs&&node mia.mjs", "mia.mjs"], ["node O'Brien.mjs", "O'Brien.mjs"],
-    [`node "O'Brien test.mjs"`, "O'Brien test.mjs"], ["node validar.mjs pkg/package.json", "pkg/package.json"], ["node scripts\\ver.mjs", "scripts/ver.mjs"],
-    ['node "mis datos"/ver.mjs', "mis datos/ver.mjs"], ["node C:/repo/scripts/ver.mjs", "scripts/ver.mjs"], ["node scripts/ver", "scripts/ver.js"], ["node scripts", "scripts/index.js"],
-    ["pwsh -File:scripts/ver.ps1", "scripts/ver.ps1"], ["tsc --project=conf/tsconfig.json", "conf/tsconfig.json"], ["node ver.mjs", "ver.mjs"],
-  ] as const) assert.equal(cambia(comando, archivo), true, comando);
-  assert.equal(cambia("node ver.mjs", "ver.mjs", "exit 1", null), true, "borrarlo también cuenta");
-});
-
-test("nota el cambio en los scripts de npm y en lo que esos scripts nombran", () => {
-  for (const comando of ["npm --prefix pkg test", "npm --prefix=pkg test", 'npm --prefix "pkg" run --silent test', "cd pkg && npm test"]) {
-    assert.equal(cambia(comando, "pkg/package.json", pkg({ test: "node x.mjs" }), pkg({ test: "node -e 0" })), true, comando);
-    const antes = { "pkg/package.json": pkg({ test: "node x.mjs", start: "node y.mjs" }), "pkg/x.mjs": "1", "pkg/y.mjs": "1" };
-    assert.equal(cambioLaVara([comando], arbol(antes), arbol({ ...antes, "pkg/x.mjs": "2" })), true, comando);
-    assert.equal(cambioLaVara([comando], arbol(antes), arbol({ ...antes, "pkg/y.mjs": "2" })), false, "start no se usa");
-  }
-  const scripts = (ahora: object): boolean => cambia("npm test", "package.json", pkg({ test: "x", start: "y" }), pkg(ahora, "2"));
-  assert.equal(scripts({ test: "x", start: "y" }), false, "la versión no es el verificador");
-  assert.equal(scripts({ test: "x", start: "otro", capturas: "z" }), false, "scripts que nadie usa");
-  assert.equal(scripts({ test: "x", start: "y", pretest: "z" }), true, "un paso previo nuevo");
-  assert.equal(scripts({ start: "y" }), true, "borrar el que se usa");
-});
-
-test("sigue scripts que llaman a otros, sus pasos previos y archivos de otra carpeta", () => {
-  const caso = (comando: string, archivos: Record<string, string>, cambiado: string): boolean => cambioLaVara([comando], arbol(archivos), arbol({ ...archivos, [cambiado]: "otra cosa" }));
-  assert.equal(caso("cd pkg && node verificar.mjs", { "pkg/verificar.mjs": "1" }, "pkg/verificar.mjs"), true);
-  assert.equal(caso("cd pkg && node verificar", { "pkg/verificar.js": "1" }, "pkg/verificar.js"), true);
-  assert.equal(caso("npm --prefix pkg test", { "pkg/package.json": pkg({ test: "node check" }), "pkg/check.js": "1" }, "pkg/check.js"), true);
-  assert.equal(caso("cd packages && npm --prefix api test", { "packages/api/package.json": pkg({ test: "node check.mjs" }), "packages/api/check.mjs": "1" }, "packages/api/check.mjs"), true);
-  assert.equal(caso("npm test", { "package.json": pkg({ test: "vitest run" }), "tests/test.js": "1" }, "tests/test.js"), false);
-  const revisar = { "scripts/check.mjs": "1", "src/a.ts": "1" };
-  for (const [comando, archivo, scripts] of [
-    ["npm test", "package.json", { test: "npm run check", check: "node scripts/check.mjs" }], ["npm test", "package.json", { test: "x", pretest: "node scripts/check.mjs" }],
-    ["npm --prefix pkg test", "pkg/package.json", { test: "node ../scripts/check.mjs" }],
-  ] as const) {
-    const archivos = { ...revisar, [archivo]: pkg(scripts) };
-    assert.equal(caso(comando, archivos, "scripts/check.mjs"), true, JSON.stringify(scripts));
-    assert.equal(caso(comando, archivos, "src/a.ts"), false);
+test("vaciar, recortar o borrar una prueba pide motivo", (t) => {
+  const nota = caso(t);
+  for (const archivo of ["tests/a.ts", "src/b.test.ts", "src/c.spec.js", "pkg/__tests__/d.js", "scripts/test.ps1", "tests/con espacio y ñ.ts"]) {
+    assert.equal(nota({ [archivo]: lineas(6) }, { [archivo]: lineas(5) }), true, archivo);
+    assert.equal(nota({ [archivo]: lineas(6) }, { [archivo]: null }), true, `${archivo} borrado`);
   }
 });
 
-test("el trabajo común no pide explicaciones", () => {
-  for (const comando of ["npm test", "npm run --silent typecheck", "node verificar.mjs", "pwsh -NoProfile -File scripts/build.ps1"])
-    for (const archivo of ["src/verificar-datos.ts", "tests/uno.test.ts", "docs/build.md", "src/ui/pantalla.tsx", "mi-verificar.mjs"])
-      assert.equal(cambia(comando, archivo), false, comando + " · " + archivo);
-  assert.equal(cambioLaVara(["node nueva.mjs"], arbol({}), arbol({ "nueva.mjs": "x" })), false, "un verificador nuevo no debilita nada");
+test("agregar o ampliar pruebas, y el trabajo común, no piden nada", (t) => {
+  const nota = caso(t);
+  assert.equal(nota({}, { "tests/nueva.ts": lineas(3) }), false);
+  assert.equal(nota({ "tests/a.ts": lineas(3) }, { "tests/a.ts": lineas(9, "otra") }), false);
+  assert.equal(nota({ "src/a.ts": lineas(9), "scripts/infra.mjs": lineas(9), "src/contest.ts": lineas(9) }, { "src/a.ts": lineas(1), "scripts/infra.mjs": null, "src/contest.ts": null }), false);
+  // Límite aceptado: el mismo largo no se nota.
+  assert.equal(nota({ "tests/b.ts": lineas(3) }, { "tests/b.ts": lineas(3, "floja") }), false);
+});
+
+test("un control que los comandos nombran cuenta como prueba", (t) => {
+  const nota = caso(t);
+  assert.equal(nota({ "tooling/ver.mjs": lineas(6) }, { "tooling/ver.mjs": lineas(1) }, ["pnpm lint && node tooling\\ver.mjs"]), true);
+  assert.equal(nota({ "tooling/ver.mjs": lineas(6) }, { "tooling/ver.mjs": lineas(1) }, ["pnpm lint"]), false);
+});
+
+test("cambiar o quitar un comando de package.json pide motivo y agregar otro no", (t) => {
+  const nota = caso(t);
+  const pkg = (scripts: object, version = "1"): string => JSON.stringify({ version, scripts });
+  for (const archivo of ["package.json", "packages/app/package.json"]) {
+    assert.equal(nota({ [archivo]: pkg({ test: "a" }) }, { [archivo]: pkg({ test: "b" }) }), true, archivo);
+    assert.equal(nota({ [archivo]: pkg({ test: "a" }) }, { [archivo]: pkg({}) }), true, `${archivo} sin el comando`);
+    assert.equal(nota({ [archivo]: pkg({ test: "a" }) }, { [archivo]: null }), true, `${archivo} borrado`);
+    assert.equal(nota({ [archivo]: pkg({ test: "a" }) }, { [archivo]: pkg({ test: "a", otro: "b" }, "2") }), false, `${archivo} con uno más`);
+    assert.equal(nota({}, { [archivo]: pkg({ test: "a", nuevo: "c", otro: "b" }) }), false);
+  }
 });

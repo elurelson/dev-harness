@@ -58,19 +58,19 @@ test("cambiar un script de npm también cambia el verificador", async (t) => {
   f.empezar(c, "app", "dos-2");
   writeFileSync(join(ruta, "package.json"), JSON.stringify({ version: "2.0.0", scripts: { x: "node -e 0" } }));
   confirmar(ruta, "bien ");
-  assert.equal((await f.cerrar(c, "app", "dos-2")).certificacion, "certificada", "otro campo no es el verificador");
+  assert.equal((await f.cerrar(c, "app", "dos-2")).certificacion, "controles en verde", "otro campo no es el verificador");
 });
 
 test("los dictámenes valen por commit: el adverso pesa siempre y uno viejo no borra al vigente", async (t) => {
   for (const [riesgo, viejo, nuevo, esperado] of [
     ["medio", null, ["aprobada", "observada"], "pendiente de revisión"],
-    ["alto", "observada", ["aprobada"], "certificada"],
+    ["alto", "observada", ["aprobada"], "revisada"],
   ] as const) {
     const { ruta, c } = preparar(t, [{ id: "uno-1", riesgo }]);
-    f.delegar(c, { ...ASTRA, delegacion: "rev-1", rol: "revisión" });
+    for (const delegacion of ["rev-1", "rev-2", "rev-viejo"]) f.delegar(c, { ...ASTRA, delegacion, rol: "revisión" });
     const a = confirmar(ruta, "previo"), b = confirmar(ruta, "bien");
-    for (const r of nuevo) dictamen(c, b, r);
-    if (viejo) dictamen(c, a, viejo);
+    for (const [i, r] of nuevo.entries()) dictamen(c, b, r, `rev-${i + 1}`);
+    if (viejo) dictamen(c, a, viejo, "rev-viejo");
     assert.equal((await f.cerrar(c, ...P)).certificacion, esperado);
     assert.equal(viva(c).certificacion, esperado);
   }
@@ -110,5 +110,5 @@ test("una delegación dada de baja no dictamina y una tarea admite un solo imple
   assert.throws(() => f.delegar(c, { ...ASTRA, delegacion: "imp-3", rol: "implementación" }), /está completada/);
   f.delegar(c, { ...ASTRA, delegacion: "rev-2", rol: "revisión" });
   dictamen(c, commit, "aprobada", "rev-2");
-  assert.equal(viva(c).certificacion, "certificada");
+  assert.equal(viva(c).certificacion, "revisada");
 });
