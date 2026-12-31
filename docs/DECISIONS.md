@@ -139,7 +139,7 @@ El usuario aprobó Q1–99 y autorizó el arranque. [Acuerdos](FACTORY.md) y [ma
 
 ## DH-21 · Registro ejecutable de la fábrica · 2026-12-31
 
-Decisión autónoma dentro de DH-20, pendiente de ratificación. Un programa chico en TypeScript sobre Node, sin dependencias, [registra hechos y comprueba](registro.md) mandato, plazo, escritor único, commits y evidencia. El criterio queda en quien dirige. Retoma ideas del borrador nocturno en PowerShell, que se conserva aparte. Cambia respecto de ese borrador que las tareas salen del backlog de cada proyecto, que hay un archivo de eventos por sesión y que la revisión independiente condiciona la certificación. Un registro por sesión evita escritores concurrentes. El método sigue siendo legible y utilizable sin este programa.
+Decisión autónoma dentro de DH-20, ratificada por el usuario en DH-23. Un programa chico en TypeScript sobre Node, sin dependencias, [registra hechos y comprueba](registro.md) mandato, plazo, escritor único, commits y evidencia. El criterio queda en quien dirige. Retoma ideas del borrador nocturno en PowerShell, que se conserva aparte. Cambia respecto de ese borrador que las tareas salen del backlog de cada proyecto, que hay un archivo de eventos por sesión y que la revisión independiente condiciona la certificación. Un registro por sesión evita escritores concurrentes. El método sigue siendo legible y utilizable sin este programa.
 
 Reglas que se sumaron durante la noche, cada una por un problema observado:
 
@@ -149,10 +149,17 @@ Reglas que se sumaron durante la noche, cada una por un problema observado:
 4. **Las ejecuciones se recuerdan.** Una nueva no repite lo terminado, hereda lo pendiente de revisión y no entra donde otra vigente trabaja. A un registro con hechos perdidos no se le cree.
 5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
 
-**Para ratificar.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se propone reemplazarla: cualquier cambio en un script o un archivo de pruebas pide motivo y revisión. No se cambió esta noche para no abrir otra ronda.
+**Aprobado en DH-23 para cuando se adopte la fábrica.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se reemplaza así: cualquier cambio en un script o un archivo de pruebas pide motivo y revisión. No se cambió esta noche para no abrir otra ronda.
 
 Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
 
 ## DH-22 · Reevaluar antes de otra ronda · 2026-12-31
 
 El usuario aprobó criterio de valor marginal, aviso mecánico y revisión orientada a simplificar tras ocho rondas sobre vara-verificador. El [registro](registro.md) avisa desde tres revisiones adversas distintas consecutivas de una tarea en la ejecución. La dirección explica riesgo, alternativa y decisión antes de seguir. Una observación no obliga a seguir corrigiendo ni se elimina por postergar. Se mantienen los controles obligatorios. El umbral es local. Referencias de criterio: [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) para ajustar el foco al riesgo y [pstack architect](https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md) para reconsiderar parches repetidos.
+
+## DH-23 · Respuestas a las decisiones de la noche · 2026-12-31
+
+El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
+
+- **Lazo.** Sigue leyendo PDF, fotos y escaneados dentro del teléfono. El respaldo cifrado espera a que se pruebe en un teléfono. Todavía no se usa con documentos reales.
+- **Fábrica.** El registro queda como está (DH-21). Todavía no pasa a la rama principal, antes se prueba en otro trabajo. Si se adopta, el detector de cambios en las pruebas se reemplaza por la regla simple.

@@ -11,7 +11,7 @@ Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acu
 - El registro ejecutable (DH-21) dirigió la noche y tiene 95 pruebas, que incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados.
 - El método incorporó el trabajo sin supervisión en [continuidad](../method/continuity.md), dentro de los límites de palabras.
 
-**La fábrica no se amplía más.** El usuario preguntó si estábamos sobreingenierizando, y en el detector de cambios de las pruebas la respuesta es sí. Ocho revisiones encontraron cada vez una forma más rara. `vara-verificador` queda observada, con su límite escrito. Se propone reemplazarlo por una regla simple.
+**La fábrica no se amplía más.** El usuario preguntó si estábamos sobreingenierizando, y en el detector de cambios de las pruebas la respuesta es sí. Ocho revisiones encontraron cada vez una forma más rara. `vara-verificador` queda observada, con su límite escrito. Si se adopta la fábrica, se reemplaza por una regla simple (DH-23).
 
 **Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
 
