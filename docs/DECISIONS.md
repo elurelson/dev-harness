@@ -214,3 +214,13 @@ El usuario pidió simplificar el comienzo y, con el texto exacto a la vista, res
 - **Motivo.** Había que pegar una ruta en cada hilo y la fábrica pedía un archivo y comandos que puede preparar el agente.
 - **Límites.** Usa lo que esté abierto en `C:/dev/dev-harness`, también un cambio a medio hacer. La condición de activarse solo por nombre es texto, no un bloqueo. Sigue la parte de DH-17 sobre activación automática, que no se decidió. El acceso no autoriza delegar, gastar ni publicar.
 - **Cómo se comprueba.** En un hilo nuevo, el agente debe abrir la [entrada](../method/route.md) de este repositorio sin que el usuario pegue rutas.
+
+## DH-28 · Cada hilo se anota solo · 2026-12-31
+
+El usuario vio que un hilo lanzado con el arnés no aparecía en DevBoard y pidió que saliera cualquiera que lo use. Respondió «sí, que el arnés se anote solo, apenas terminen los tres» y después aprobó el encargo. En DevBoard es ADR 23.
+
+- **Regla.** Quien usa el arnés para cambiar algo anota en el registro qué hilo es, en qué proyecto, qué hace y cómo terminó. Una pregunta suelta no se anota.
+- **Qué no es.** Figurar no da permisos ni reemplaza un mandato. Tampoco es evidencia. Se guarda aparte de las ejecuciones y no cambia qué cuenta como revisado.
+- **Alternativa descartada.** Que DevBoard lea los chats de T3. Dependería de cómo T3 guarda sus datos y habría que adivinar cuáles usan el arnés.
+- **Límite.** Depende de que el agente siga la instrucción. Si no la sigue, ese hilo no aparece.
+- **Adopción.** El usuario lo ve funcionando y decide antes de que llegue a la carpeta que leen sus agentes.
