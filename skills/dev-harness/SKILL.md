@@ -9,6 +9,6 @@ Resolvé las rutas desde esta carpeta. El proyecto de trabajo es otro. Si falta 
 
 1. Leé la [entrada](../../method/route.md). Si es una consulta concreta, respondé y terminá.
 2. Para diseñar, corregir, construir o revisar, sumá [diseño](../../method/design.md) y [entrega](../../method/delivery.md).
-3. Para retomar, cortar, traspasar o consolidar acuerdos, sumá [continuidad](../../method/continuity.md).
+3. Para retomar, cortar, traspasar, consolidar acuerdos o trabajar sin supervisión, sumá [continuidad](../../method/continuity.md).
 
 Usá otra skill solo si aporta a la tarea, está disponible y respeta el encargo. Omití lo que delegue, instale, haga commits o publique sin permiso. Devolvé resultado y evidencia, sin informes de etapas.

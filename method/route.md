@@ -5,7 +5,7 @@ Empezá por la intención y el permiso. Cumplí las lecturas obligatorias del pr
 - **Pregunta concreta.** Buscá la fuente mínima que la demuestra, respondé y terminá. Sin entrevista, ediciones ni registro.
 - **Necesidad ambigua.** Hacé una pregunta que cambie la decisión. Guardar una idea no crea un proyecto.
 - **Fallo, cambio o construcción.** Seguí [diseño](design.md) y [entrega](delivery.md). «Evaluá» y «revisá» permiten diagnosticar, no editar.
-- **Retomar, traspasar o consolidar.** Seguí [continuidad](continuity.md).
+- **Retomar, traspasar, consolidar o trabajar sin supervisión.** Seguí [continuidad](continuity.md).
 - **Migrar, borrar, publicar o gastar.** Antes de actuar, aplicá la protección de [entrega](delivery.md).
 
 Si coinciden varias, protegé primero lo de mayor consecuencia.

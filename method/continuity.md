@@ -20,6 +20,16 @@ Actualizá STATUS en los puntos significativos, porque la cuota puede cortarse s
 
 Respetá los equivalentes del proyecto. Excluí secretos y conversaciones completas. Un descubrimiento sin aprobar se registra como propuesta. Archivá lo antiguo fuera de la lectura habitual. Borrarlo requiere autorización.
 
+## Trabajar sin supervisión
+
+Requiere un mandato del usuario con objetivos, permisos y hora límite. Lo heredan todas las sesiones y agentes. Una tarea, un archivo o un commit no lo amplían.
+
+1. Si hay una ejecución abierta en el [registro](../docs/registro.md), usala. `retomar` muestra dónde quedó cada tarea y `siguiente` cuál sigue. Sin ese programa, anotá los mismos hechos en STATUS.
+2. Empezá con el árbol limpio y una base anotada. Mantené un solo escritor por copia de trabajo.
+3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Lo observado se corrige y se vuelve a revisar.
+4. Si algo se bloquea, anotalo y seguí con trabajo independiente dentro del mandato.
+5. Reservá tiempo para consolidar. Vencido el plazo, solo cerrá, restaurá e informá.
+
 ## Traspasar
 
 Si el destinatario puede leer las fuentes, alcanza con «En [proyecto y revisión], [acción permitida] según [acuerdo y sección]. Respetá [límites]. Devolvé [evidencia]». Si no puede, agregá objetivo, condiciones, dependencias e incertidumbres.
