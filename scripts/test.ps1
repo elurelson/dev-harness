@@ -61,6 +61,31 @@ try {
     & "$copy/scripts/build.ps1"
     'OK - límites, garantías y guías sin declarar'
 
+    # Integridad de la exportación: informa la ruta, conserva los cambios y tolera archivos agregados.
+    Set-Content -LiteralPath "$copy/nota.md" -Value 'nota propia'
+    & "$copy/scripts/build.ps1"
+    Remove-Item -LiteralPath "$copy/nota.md"
+    $edited = "$copy/evals/cases.md"
+    $original = [IO.File]::ReadAllBytes($edited)
+    Add-Content -LiteralPath $edited -Value 'cambio propio'
+    $before = (Get-FileHash -LiteralPath $edited).Hash
+    Assert-Failure { & "$copy/scripts/build.ps1" } 'modificados: evals/cases.md'
+    if ((Get-FileHash -LiteralPath $edited).Hash -ne $before) { throw 'El build alteró la edición' }
+    [IO.File]::WriteAllBytes($edited, $original)
+    foreach ($case in @(
+        @{ File = '.gitattributes'; Error = 'faltantes: .gitattributes' }
+        @{ File = 'REVISION'; Error = 'faltantes: REVISION' }
+        @{ File = 'HASHES.json'; Error = 'sin HASHES.json' }
+    )) {
+        $aside = Join-Path $lab 'apartado'
+        Move-Item -LiteralPath "$copy/$($case.File)" -Destination $aside
+        Assert-Failure { & "$copy/scripts/build.ps1" } $case.Error
+        if (Test-Path -LiteralPath "$copy/$($case.File)") { throw "El build repuso $($case.File)" }
+        Move-Item -LiteralPath $aside -Destination "$copy/$($case.File)"
+    }
+    & "$copy/scripts/build.ps1"
+    'OK - copias intactas, editadas e incompletas'
+
     # Registros: la plantilla publicada debe ser válida y cada defecto debe rechazarse por su motivo.
     $collect = "$copy/scripts/records.ps1"
     $work = Join-Path $lab 'proyecto con espacios'

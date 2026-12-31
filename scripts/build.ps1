@@ -89,4 +89,30 @@ $found = foreach ($row in [regex]::Matches($matrix, '(?m)^\| (DH-[\d.]+) \| \[\w
 }
 foreach ($rule in $rules) { if ($rule -cnotin $found) { throw "Garantía sin fila: $rule" } }
 "Garantías de v0.2 con respaldo: $($rules.Count)"
+
+# Copia exportada: verificar que lo declarado en HASHES.json sigue íntegro.
+$hasRevision = Test-Path -LiteralPath (Join-Path $root 'REVISION')
+$hasHashes = Test-Path -LiteralPath (Join-Path $root 'HASHES.json')
+if ($hasRevision -or $hasHashes) {
+    $hashesPath = Join-Path $root 'HASHES.json'
+    if (!$hasHashes) { throw 'Copia exportada sin HASHES.json' }
+    $expected = @{}
+    foreach ($property in (Get-Content -LiteralPath $hashesPath -Raw -Encoding utf8 | ConvertFrom-Json).PSObject.Properties) {
+        $expected[$property.Name] = [string]$property.Value
+    }
+    $changed = [Collections.Generic.List[string]]::new()
+    $missing = [Collections.Generic.List[string]]::new()
+    foreach ($entry in $expected.GetEnumerator()) {
+        $path = Join-Path $root $entry.Key.Replace('/', [IO.Path]::DirectorySeparatorChar)
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            $missing.Add($entry.Key)
+            continue
+        }
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.Value) { $changed.Add($entry.Key) }
+    }
+    $problems = @()
+    if ($changed.Count) { $problems += "modificados: $($changed -join ', ')" }
+    if ($missing.Count) { $problems += "faltantes: $($missing -join ', ')" }
+    if ($problems) { throw "Copia exportada incompleta o alterada - $($problems -join '; ')" }
+}
 "Build OK - $($files.Count) archivos requeridos, $links enlaces locales, PowerShell $($PSVersionTable.PSVersion)"
