@@ -136,3 +136,7 @@ Sustituye la restricción de v0.2 que solo permitía recomendar a pedido. Por SF
 ## DH-20 · Fábrica experimental · 2026-12-31
 
 El usuario aprobó Q1–99 y autorizó el arranque. [Acuerdos](FACTORY.md) y [mandato de la primera noche](NOCHE-2026-12-31.md). Para esta experiencia se cancela el resto de DH-16 y queda suspendida la activación automática de DH-17. v0.3 es la base experimental, sin juicio de superioridad. El trabajo real orienta las mejoras para evitar costo de comparaciones sin valor comprobado. Se permiten delegación selectiva y evolución del método dentro del mandato temporal. Se mantienen garantías y autoridad humana. Los antecedentes SF no sustituyen estos acuerdos.
+
+## DH-21 · Registro ejecutable de la fábrica · 2026-12-31
+
+Decisión autónoma dentro de DH-20, pendiente de ratificación. Un programa chico en TypeScript sobre Node, sin dependencias, [registra hechos y comprueba](registro.md) mandato, plazo, escritor único, commits y evidencia. El criterio queda en quien dirige. Retoma ideas del borrador nocturno en PowerShell, que se conserva aparte. Cambia respecto de ese borrador que las tareas salen del backlog de cada proyecto, que hay un archivo de eventos por sesión y que la revisión independiente condiciona la certificación. Un registro por sesión evita escritores concurrentes. El método sigue siendo legible y utilizable sin este programa.

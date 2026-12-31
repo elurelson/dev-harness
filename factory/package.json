@@ -1,0 +1,14 @@
+{
+  "name": "dev-harness-factory",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test --test-concurrency=6 \"tests/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "~6.0.3"
+  }
+}

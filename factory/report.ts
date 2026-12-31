@@ -1,0 +1,65 @@
+/** Parte generada del informe. La redacción a mano queda fuera de las marcas y se conserva. */
+import type { Vista } from "./factory.ts";
+import type { Verificacion } from "./verify.ts";
+
+const INICIO = "<!-- registro:inicio -->";
+const FIN = "<!-- registro:fin -->";
+const hora = (ts: string): string => ts.slice(11, 16);
+const celda = (v: unknown): string => String(v ?? "").replaceAll("|", "\\|").replaceAll(/\s+/g, " ").trim();
+
+export function seccion(v: Vista): string {
+  const lineas: string[] = [];
+  const { estado, eventos, problemas, mandato } = v;
+  const tareas = [...estado.tareas.values()];
+  const ultimo = eventos.at(-1)?.ts ?? mandato.fin;
+  lineas.push(`Generado desde el registro con hechos hasta las ${hora(ultimo)}. No editar entre las marcas.`, "");
+  lineas.push("### Tareas", "", "| Proyecto | Tarea | Estado | Certificación | Commit | Horario | Intentos fallidos |", "| --- | --- | --- | --- | --- | --- | --- |");
+  for (const t of tareas) {
+    lineas.push(`| ${t.proyecto} | ${celda(t.titulo)} | ${t.estado}${t.motivo ? `. ${celda(t.motivo)}` : ""} | ${t.certificacion ?? "sin certificar"} | ${t.commit ? `\`${t.commit.slice(0, 7)}\`` : "—"} | ${hora(t.empezada)} a ${hora(t.actualizada)} | ${t.fallos} |`);
+  }
+  const verificadas = eventos.filter((e) => e.tipo === "tarea.verificada");
+  if (verificadas.length) {
+    lineas.push("", "### Verificaciones", "", "| Hora | Tarea | Comando | Resultado | Segundos |", "| --- | --- | --- | --- | --- |");
+    for (const e of verificadas) for (const r of e.datos["verificaciones"] as Verificacion[]) {
+      lineas.push(`| ${hora(e.ts)} | ${e.tarea} | \`${celda(r.comando)}\` | ${r.codigo === 0 ? "pasó" : `falló (${r.codigo})`} | ${r.segundos} |`);
+    }
+  }
+  const mejoras = eventos.filter((e) => e.tipo === "mejora.registrada");
+  if (mejoras.length) {
+    lineas.push("", "### Mejoras del arnés", "");
+    for (const e of mejoras) lineas.push(`- **${celda(e.datos["mejora"])}** (${celda(e.datos["estado"])}${e.commit ? `, \`${e.commit.slice(0, 7)}\`` : ""}). Problema: ${celda(e.datos["problema"])} Solución: ${celda(e.datos["solucion"])} Motivo: ${celda(e.datos["motivo"])} Efecto: ${celda(e.datos["efecto"])} Límites: ${celda(e.datos["limites"])}`);
+  }
+  const decisiones = eventos.filter((e) => e.tipo === "decision.registrada");
+  for (const [clase, titulo] of [["ratificar", "Pendientes de ratificación"], ["estrategica", "Reservadas al usuario"], ["autonoma", "Tomadas de forma autónoma"]] as const) {
+    const propias = decisiones.filter((e) => e.datos["clase"] === clase);
+    if (propias.length) lineas.push("", `### Decisiones. ${titulo}`, "", ...propias.map((e) => `- **${celda(e.datos["decision"])}.** ${celda(e.datos["texto"])} Motivo: ${celda(e.datos["motivo"])}`));
+  }
+  if (estado.delegaciones.size) {
+    lineas.push("", "### Delegaciones", "", "| Encargo | Modelo | Horario | Resultado |", "| --- | --- | --- | --- |");
+    for (const d of estado.delegaciones.values()) lineas.push(`| ${celda(d.encargo)} | ${celda(d.modelo)} | ${hora(d.iniciada)} a ${d.terminada ? hora(d.terminada) : "sin cierre"} | ${celda(d.resultado ?? "sin cierre")} |`);
+  }
+  const medidas = eventos.filter((e) => e.tipo === "cuota.medida");
+  if (medidas.length) {
+    lineas.push("", "### Cuota observada", "", "| Proveedor | Ventana | Primera medida | Última medida |", "| --- | --- | --- | --- |");
+    type Ventana = { id: string; etiqueta: string; usado: number | null };
+    for (const proveedor of new Set(medidas.map((e) => String(e.datos["proveedor"])))) {
+      const propias = medidas.filter((e) => e.datos["proveedor"] === proveedor);
+      const primera = propias[0]!, ultima = propias.at(-1)!;
+      for (const w of ultima.datos["ventanas"] as Ventana[]) {
+        const antes = (primera.datos["ventanas"] as Ventana[]).find((x) => x.id === w.id);
+        const valor = (x: Ventana | undefined, ts: string): string => (x?.usado === null || x === undefined ? "desconocida" : `${x.usado} % a las ${hora(ts)}`);
+        lineas.push(`| ${proveedor} | ${celda(w.etiqueta)} | ${valor(antes, primera.ts)} | ${valor(w, ultima.ts)} |`);
+      }
+    }
+  }
+  if (problemas.length) lineas.push("", "### Problemas del registro", "", ...problemas.map((p) => `- ${p.archivo}, línea ${p.linea}. ${p.motivo}`));
+  return lineas.join("\n");
+}
+
+export function actualizarInforme(previo: string, v: Vista): string {
+  const bloque = `${INICIO}\n\n${seccion(v)}\n\n${FIN}`;
+  const desde = previo.indexOf(INICIO), hasta = previo.indexOf(FIN);
+  if ((desde < 0) !== (hasta < 0) || (desde >= 0 && hasta < desde)) throw new Error("Las marcas del informe están incompletas. No se modificó");
+  if (desde < 0) return `${previo.trimEnd()}${previo.trim() ? "\n\n" : ""}${bloque}\n`;
+  return previo.slice(0, desde) + bloque + previo.slice(hasta + FIN.length);
+}

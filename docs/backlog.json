@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "verificar": [
+    "pwsh -NoProfile -File scripts/build.ps1",
+    "pwsh -NoProfile -File scripts/test.ps1",
+    "npm --prefix factory run --silent typecheck",
+    "npm --prefix factory test --silent"
+  ],
+  "tareas": [
+    { "id": "registro-fabrica", "titulo": "Registro de hechos, mandato sellado y verificación con evidencia", "objetivo": "arnes-ejecutable", "riesgo": "alto", "aceptacion": "Una tarea real se abre, se verifica y se cierra. Un corte real del proceso queda recuperable y el mandato no se puede ampliar editando Git." },
+    { "id": "ensayo-recuperacion", "titulo": "Ensayar renovación de sesión e interrupciones en un entorno aislado", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Un agente nuevo, sin la conversación, retoma una tarea cortada usando solo el registro y Git." },
+    { "id": "integrar-metodo", "titulo": "Llevar el registro al método sin superar los límites de palabras", "objetivo": "arnes-ejecutable", "riesgo": "medio", "depende": ["registro-fabrica"], "aceptacion": "Un agente que lee solo el método sabe cuándo usar el registro. Las garantías y los límites siguen en verde." },
+    { "id": "informe-noche", "titulo": "Informe de la noche y continuidad", "objetivo": "arnes-ejecutable", "riesgo": "bajo", "aceptacion": "El informe se lee en dos minutos y cada afirmación lleva a un commit o a una evidencia." }
+  ]
+}

@@ -1,0 +1,115 @@
+/**
+ * Uso: node factory/cli.ts <orden> [--clave valor]
+ * Contexto: --ejecucion carpeta (o DEVHARNESS_EJECUCION) y --sesion id (o DEVHARNESS_SESION).
+ * Ver docs/registro.md.
+ */
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import * as f from "./factory.ts";
+import { cabeza } from "./git.ts";
+import { actualizarInforme } from "./report.ts";
+
+const raiz = resolve(import.meta.dirname, "..");
+const opciones = Object.fromEntries([
+  "ejecucion", "sesion", "mandato", "proyecto", "tarea", "ruta", "motivo", "cita", "modelo", "esfuerzo", "rol", "herramienta", "hilo",
+  "delegacion", "proveedor", "encargo", "resultado", "nota", "revisor", "hallazgos", "commit", "archivo",
+  "mejora", "problema", "solucion", "efecto", "limites", "estado", "decision", "clase", "texto", "tipo",
+].map((n) => [n, { type: "string" as const }]));
+
+const AYUDA = `Órdenes
+  abrir --mandato archivo            Sella la autorización y abre la ejecución
+  sesion --modelo --esfuerzo --rol --herramienta [--hilo]
+  siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
+  empezar|cerrar|bloquear|pausar|tomar --proyecto --tarea [--ruta] [--motivo]
+  revision --proyecto --tarea --revisor --resultado aprobada|observada --hallazgos --commit
+  delegar --delegacion --proveedor --modelo --esfuerzo --rol --encargo [--proyecto --tarea --motivo]
+  fin-delegacion --delegacion --resultado util|parcial|descartada|cancelada --nota
+  anotar --tipo hito|decision|mejora|intervencion [campos] [--proyecto --tarea --commit]
+  cuotas | informe --archivo ruta | aceptar --proyecto --tarea --cita
+  fin-sesion --motivo | fin-ejecucion --motivo`;
+
+function carpetaVigente(indicada: string | undefined): string {
+  const elegida = indicada ?? process.env["DEVHARNESS_EJECUCION"];
+  if (elegida) return resolve(elegida);
+  const base = join(raiz, ".devharness", "fabrica");
+  const abiertas = existsSync(base) ? readdirSync(base).map((n) => join(base, n)).filter((r) => existsSync(join(r, "mandato.json"))) : [];
+  const ultima = abiertas.sort((a, b) => statSync(join(b, "mandato.json")).mtimeMs - statSync(join(a, "mandato.json")).mtimeMs)[0];
+  if (!ultima) throw new Error("No hay ninguna ejecución. Indicá --ejecucion");
+  return ultima;
+}
+
+async function principal(): Promise<void> {
+  const { values, positionals } = parseArgs({ options: opciones, allowPositionals: true });
+  const o = values as { [k: string]: string | undefined };
+  const orden = positionals[0];
+  if (!orden || orden === "ayuda") { console.log(AYUDA); return; }
+  const pedir = (n: string): string => { const v = o[n]; if (v === undefined || !v.trim()) throw new Error(`Falta --${n}`); return v; };
+  const opcional = (...nombres: string[]): { [k: string]: string } => Object.fromEntries(nombres.flatMap((n) => (o[n] ? [[n, o[n]!]] : [])));
+  const revision = existsSync(join(raiz, "REVISION")) ? readFileSync(join(raiz, "REVISION"), "utf8").trim() : cabeza(raiz);
+  const contexto = (): f.Contexto => ({
+    carpeta: orden === "abrir" ? resolve(o["ejecucion"] ?? join(raiz, ".devharness", "fabrica", JSON.parse(readFileSync(pedir("mandato"), "utf8")).id as string)) : carpetaVigente(o["ejecucion"]),
+    sesion: o["sesion"] ?? process.env["DEVHARNESS_SESION"] ?? "sin-sesion", arnes: revision, reloj: () => new Date(),
+  });
+  const c = contexto();
+  const pt = (): [string, string] => [pedir("proyecto"), pedir("tarea")];
+  const listo = (texto: string): void => console.log(texto);
+
+  switch (orden) {
+    case "abrir": f.abrir(c, readFileSync(pedir("mandato"), "utf8")); listo(`Ejecución abierta en ${c.carpeta}`); break;
+    case "sesion": f.iniciarSesion(c, { modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), herramienta: pedir("herramienta"), ...opcional("hilo") }); listo(`Sesión ${c.sesion}`); break;
+    case "empezar": { const [p, t] = pt(); const e = f.empezar(c, p, t, o["ruta"]); listo(`Empezada ${t} desde ${e.commit!.slice(0, 7)}`); break; }
+    case "tomar": { const [p, t] = pt(); f.retomar(c, p, t, o["motivo"]); listo(`Retomada ${t}`); break; }
+    case "cerrar": {
+      const [p, t] = pt();
+      const r = await f.cerrar(c, p, t, o["motivo"]);
+      listo(`Completada ${t} en ${r.evento.commit!.slice(0, 7)}, ${r.certificacion}\n${r.verificaciones.map((x) => `  pasó ${x.comando} (${x.segundos} s)`).join("\n")}`);
+      break;
+    }
+    case "bloquear": { const [p, t] = pt(); f.detener(c, "tarea.bloqueada", p, t, o["motivo"]); listo(`Bloqueada ${t}`); break; }
+    case "pausar": { const [p, t] = pt(); f.detener(c, "tarea.pausada", p, t, o["motivo"]); listo(`Pausada ${t}`); break; }
+    case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
+    case "revision": { const [p, t] = pt(); f.revisarTarea(c, p, t, { revisor: pedir("revisor"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") }); listo(`Revisión registrada en ${t}`); break; }
+    case "delegar":
+      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), ...opcional("proyecto", "tarea", "motivo") });
+      listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${f.ver(c).mandato.fin}`);
+      break;
+    case "fin-delegacion": f.terminarDelegacion(c, pedir("delegacion"), o["resultado"], o["nota"]); listo("Delegación cerrada"); break;
+    case "anotar": {
+      const campos: { [k: string]: string[] } = { hito: ["texto"], decision: ["decision", "clase", "texto", "motivo"], mejora: ["mejora", "problema", "solucion", "motivo", "efecto", "limites", "estado"], intervencion: ["texto"] };
+      const tipo = pedir("tipo");
+      if (!campos[tipo]) throw new Error("tipo admite hito, decision, mejora o intervencion");
+      const nombre = { hito: "hito.registrado", decision: "decision.registrada", mejora: "mejora.registrada", intervencion: "intervencion.registrada" }[tipo] as "hito.registrado";
+      f.registrar(c, nombre, opcional(...campos[tipo]), opcional("proyecto", "tarea", "commit"));
+      listo("Anotado");
+      break;
+    }
+    case "cuotas": for (const q of f.medir(c)) listo(`${q.proveedor}: ${q.ventanas.map((v) => `${v.etiqueta} ${v.usado ?? "desconocido"} % (${v.estado})`).join(", ")}`); break;
+    case "siguiente": {
+      const v = f.ver(c);
+      const minutos = Math.floor((Date.parse(v.mandato.fin) - Date.now()) / 60_000);
+      listo(`Quedan ${Math.max(0, minutos)} minutos`);
+      const abiertas = f.reconciliar(c, v);
+      for (const s of abiertas) listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
+      for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]`);
+      break;
+    }
+    case "retomar": listo(JSON.stringify({ problemas: f.ver(c).problemas, abiertas: f.reconciliar(c, f.ver(c)) }, null, 2)); break;
+    case "estado": {
+      const v = f.ver(c);
+      listo(JSON.stringify({ ejecucion: v.mandato.id, fin: v.mandato.fin, cerrada: v.estado.cerrada?.ts ?? null, problemas: v.problemas, tareas: [...v.estado.tareas.values()], sesiones: [...v.estado.sesiones.values()], delegaciones: [...v.estado.delegaciones.values()] }, null, 2));
+      break;
+    }
+    case "informe": {
+      const archivo = resolve(pedir("archivo"));
+      writeFileSync(archivo, actualizarInforme(existsSync(archivo) ? readFileSync(archivo, "utf8") : "", f.ver(c)));
+      listo(`Informe actualizado en ${archivo}`);
+      break;
+    }
+    case "fin-sesion": f.terminarSesion(c, o["motivo"]); listo("Sesión terminada"); break;
+    case "fin-ejecucion": f.cerrarEjecucion(c, o["motivo"]); listo("Ejecución cerrada"); break;
+    default: throw new Error(`Orden desconocida: ${orden}\n${AYUDA}`);
+  }
+}
+
+principal().catch((e: unknown) => { console.error(e instanceof Error ? e.message : String(e)); process.exitCode = 1; });

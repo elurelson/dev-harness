@@ -1,6 +1,13 @@
 # Estado · 2026-12-31
-Rama experiment/factory desde e73956a. Q1–99 aprobadas y ejecución autorizada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global. El laboratorio anterior se conserva aparte.
-Preparación documental de Lazo (f246298) y DevBoard (be9b11b) en develop. No hay funcionalidad de producto verificada todavía. Próximo paso: Opus comprueba entorno y registra la primera tarea real. Actualizar aquí evidencia por hito.
+
+Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna en curso hasta las 09:00. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Sin activación global.
+
+**Continuidad.** El estado vivo de la noche está en el [registro](registro.md). Para retomar corré `node factory/cli.ts retomar` y `node factory/cli.ts siguiente`. Las tareas están en `docs/backlog.json` de cada proyecto.
+
+**Verificado a las 01:15.**
+- Registro ejecutable de la fábrica con 26 pruebas propias, incluido matar el proceso durante una verificación. Falta la revisión independiente.
+- Emulador Android acelerado y SDK aislado en `C:/dev/lazo/.tools`, sin tocar el SDK global. La primera APK está compilando.
+- Delegación disponible en T3 para Astra y Neon en modo automático. Todavía sin usar.
 
 # Estado · 2026-12-30
 

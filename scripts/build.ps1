@@ -16,7 +16,11 @@ $files = @(
     'method/route.md','method/design.md','method/delivery.md','method/continuity.md','method/record.json',
     'adapters/codex.md','adapters/antigravity.md','adapters/claude.md','adapters/chatgpt.md',
     'skills/dev-harness/SKILL.md','examples/delivery.md','evals/cases.md',
-    'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1','scripts/records.ps1'
+    'scripts/build.ps1','scripts/test.ps1','scripts/install.ps1','scripts/records.ps1',
+    'docs/registro.md','docs/backlog.json',
+    'factory/package.json','factory/tsconfig.json','factory/cli.ts','factory/factory.ts','factory/events.ts','factory/mandate.ts',
+    'factory/backlog.ts','factory/state.ts','factory/verify.ts','factory/git.ts','factory/quota.ts','factory/report.ts',
+    'factory/tests/lab.ts','factory/tests/events.test.ts','factory/tests/factory.test.ts','factory/tests/cli.test.ts'
 )
 $links = 0
 foreach ($file in $files) {
@@ -30,6 +34,7 @@ foreach ($file in $files) {
         if ($errors) { throw "$file - $errors" }
         continue
     }
+    if ($file.EndsWith('.ts')) { continue }
     if ($file.EndsWith('.json')) {
         try { [void]($body | ConvertFrom-Json) } catch { throw "JSON inválido en $file" }
         continue
