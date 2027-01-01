@@ -16,6 +16,8 @@ Nadie más revisó lo corregido después de la segunda revisión, ni la copia li
 
 **Copia limpia al cerrar (DH-31).** Un proyecto que declara `preparar` en su backlog se prueba en una copia recién sacada de Git. Ya lo declaran DevHarness y, en su rama, DevBoard. Los dos pasan enteros así. Suma 1,5 s en el primero y 11 s en el segundo.
 
+**Quién revisó (DH-32).** En la rama `quien-reviso` de los dos repositorios, sin integrar. El agente dice quién revisó y pide otra sesión si el riesgo lo justifica. Los hilos lo anotan con `--reviso` y DevBoard lo muestra. En riesgo alto, la consigna al revisor suma hasta cinco errores a propósito. Pasan 158 pruebas acá y 187 en DevBoard. Solo lo revisó la sesión que lo hizo.
+
 Falta integrar la rama de DevBoard en `develop`. Siguen pendientes los dos encargos reales de DH-29.
 
 **Aclaración sobre DH-29.** `bd78b70` juntó varias mejoras en un commit, contra lo acordado en FACTORY. `21b6a94` ajustó además la aceptación de `vara-verificador` y `vara-precisa`, ya cerradas, a lo aprobado en DH-25.
