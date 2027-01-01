@@ -460,6 +460,9 @@ export function decidir(c: Contexto, cual: string | undefined, resultado: string
   });
 }
 
+/** Las cuotas que ya midió esta ejecución. */
+const medidas = (v: Vista): Cuota[] => v.eventos.filter((e) => e.tipo === "cuota.medida").map((e) => e.datos as Cuota);
+
 export function delegar(c: Contexto, d: { delegacion: string; proveedor: string; modelo: string; esfuerzo: string; rol: string; encargo: string; proyecto: string; tarea: string; motivo?: string }, cache?: string): Evento {
   // Conservá la medida aun si el tope impide encargar trabajo. La transacción siguiente vuelve a comprobar el mandato.
   const vista = ver(c);
@@ -469,7 +472,7 @@ export function delegar(c: Contexto, d: { delegacion: string; proveedor: string;
       exigirAbierta(v.mandato, ahora);
       exigirDelegado(v.mandato, d.proveedor, d.modelo, d.esfuerzo, d.motivo);
       const topes = { [d.proveedor]: v.mandato.cuotas[d.proveedor]! };
-      return { tipo: "cuota.medida", datos: { ...medirCuotas(topes, ahora, cache)[0]! } };
+      return { tipo: "cuota.medida", datos: { ...medirCuotas(topes, ahora, cache, medidas(v))[0]! } };
     });
     const agotada = (medida.datos as Cuota).ventanas.find((w) => w.estado === "agotada");
     if (agotada) throw new Error(`${d.proveedor}/${agotada.id}: cuota agotada (${agotada.usado} %). No se delegó.`);
@@ -543,7 +546,7 @@ export function registrar(c: Contexto, clase: Descriptivo, valores: { [campo: st
 }
 
 export function medir(c: Contexto, cache = join(homedir(), ".t3", "caches")): Cuota[] {
-  const cuotas = medirCuotas(ver(c).mandato.cuotas, c.reloj(), cache);
+  const v = ver(c), cuotas = medirCuotas(v.mandato.cuotas, c.reloj(), cache, medidas(v));
   for (const q of cuotas) transaccion(c, () => ({ tipo: "cuota.medida", datos: { ...q } }));
   return cuotas;
 }

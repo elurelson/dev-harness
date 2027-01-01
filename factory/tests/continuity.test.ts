@@ -119,6 +119,36 @@ test("la cuota vieja o ausente es desconocida, no cero", (t) => {
   assert.doesNotMatch(JSON.stringify(f.ver(c).eventos), /no leer/);
 });
 
+test("un tope alcanzado sigue frenando aunque la caché desaparezca, hasta que renueve o una medida posterior lo desmienta", (t) => {
+  const { base, c } = preparar(t, undefined, { cuotas: { codex: { primary: 80 } } });
+  let minutos = 0;
+  const avanzar = (n: number) => { minutos += n; };
+  c.reloj = () => new Date(Date.parse("2026-06-10T12:00:00-03:00") + minutos * 60_000);
+  const poner = (usageLimits?: object) => writeFileSync(join(base, "codex.json"), JSON.stringify({ usageLimits }));
+  const medida = (hora: string, usedPercent: number) => ({ checkedAt: `2026-06-10T${hora}:00-03:00`, windows: [{ id: "primary", usedPercent, resetsAt: "2026-06-10T12:40:00-03:00" }] });
+  const encargar = (delegacion: string) => f.delegar(c, { delegacion, proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: "app", tarea: "uno-1" }, base);
+  f.empezar(c, "app", "uno-1");
+  poner(medida("12:00", 90));
+  assert.throws(() => encargar("d-1"), /agotada \(90 %\)/);
+  // Sin caché, sin esa ventana o con una medida anterior se sigue sabiendo lo mismo.
+  for (const peor of [undefined, { checkedAt: "2026-06-10T12:00:00-03:00", windows: [] }, medida("11:50", 10)]) {
+    poner(peor);
+    for (const vez of [1, 2]) assert.throws(() => encargar("d-1"), /agotada \(90 %\)/, String(vez));
+  }
+  avanzar(10);
+  poner(medida("12:10", 20));
+  encargar("d-1");
+  poner();
+  encargar("d-2");
+  poner(medida("12:10", 95));
+  assert.throws(() => encargar("d-3"), /agotada/);
+  poner();
+  avanzar(29);
+  assert.throws(() => encargar("d-3"), /agotada/);
+  avanzar(2);
+  encargar("d-3");
+});
+
 test("la aceptación vale para un cierre: al retomar queda pendiente y lo anterior se conserva", async (t) => {
   const { ruta, c } = preparar(t);
   f.empezar(c, "app", "uno-1");
