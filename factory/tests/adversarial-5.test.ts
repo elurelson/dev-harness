@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
 import { analizarMandato } from "../mandate.ts";
 import { seccion } from "../report.ts";
-import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, proyecto, temporal, type TareaLab } from "./lab.ts";
+import { cli, confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, proyecto, temporal, type TareaLab } from "./lab.ts";
 
 const ENCARGO = { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", encargo: "Hacer", proyecto: "app", tarea: "uno-1" };
 function dos(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]) {
@@ -82,6 +82,7 @@ test("si cambió lo que se pide, lo terminado antes no alcanza", async (t) => {
     assert.deepEqual(nombres(b), ["uno-1", "dos-2"], JSON.stringify(cambio));
     assert.throws(() => f.empezar(b, "app", "tres-3"), /depende de uno-1/);
     assert.ok(!nombres(a).includes("tres-3"), "tampoco en la propia");
+    assert.match(f.sinVigencia(f.ver(a))[0]!.motivo, /cambió su aceptación o sus verificadores. Usá tomar/);
   }
 });
 
@@ -114,11 +115,19 @@ test("un verificador común nuevo pide volver a comprobar, salvo que ya haya pas
   comunes("node verificar.mjs", "node --version");
   assert.deepEqual([nombres(a), nombres(b)], [["dos-2"], ["uno-1", "dos-2"]]);
   assert.throws(() => f.empezar(b, "app", "tres-3"), /depende de uno-1/);
+  // La que la cerró no la puede empezar de nuevo: tiene que decir qué traba a tres-3 y cómo destrabarlo.
+  const aviso = /^no pasó «node --version», .*Usá tomar/;
+  const perdidas = (c: f.Contexto) => f.sinVigencia(f.ver(c));
+  assert.deepEqual(perdidas(a).map((x) => [x.proyecto, x.tareas]), [["app", ["uno-1"]]]);
+  assert.match(perdidas(a)[0]!.motivo, aviso);
+  assert.throws(() => f.empezar(a, "app", "tres-3"), /tres-3 depende de uno-1: no pasó «node --version»/);
+  assert.match(cli("siguiente", "--ejecucion", a.carpeta).stdout, /YA NO CUENTA: app\/uno-1 · no pasó «node --version»/);
   // Otra tarea que incluye ese trabajo cierra con los dos: uno-1 no hace falta repetirla.
   f.empezar(b, "app", "dos-2");
   confirmar(ruta, "bien\n");
   await f.cerrar(b, "app", "dos-2");
   assert.deepEqual([nombres(a), nombres(b)], [["tres-3"], ["tres-3"]]);
+  assert.deepEqual([perdidas(a), perdidas(b)], [[], []]);
   // Pedir menos o en otro orden no invalida lo que ya se comprobó.
   comunes("node --version", "node verificar.mjs");
   assert.deepEqual(nombres(b), ["tres-3"]);
@@ -145,4 +154,28 @@ test("si hoy el riesgo es mayor, lo terminado vale pero queda pendiente de revis
   f.delegar(a, { ...ENCARGO, rol: "revisión" });
   f.revisarTarea(a, "app", "uno-1", { delegacion: "d-1", resultado: "aprobada", hallazgos: "sin bloqueos", commit });
   assert.deepEqual(pendientes(), [[], []]);
+});
+
+test("lo que deja de contar dice por qué, y seguir el consejo lo resuelve", async (t) => {
+  const { ruta, a } = dos(t);
+  confirmar(ruta, "bien");
+  const { verificaciones } = await f.cerrar(a, "app", "uno-1");
+  const motivo = () => f.sinVigencia(f.ver(a)).map((x) => x.motivo).join();
+  const poner = (cambio: Partial<TareaLab>, verificar?: string[]) => { escribirBacklog(ruta, [{ id: "uno-1", ...cambio }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }], verificar); git(ruta, "add", "-A"); git(ruta, "commit", "-q", "--allow-empty", "-m", "backlog"); };
+  assert.equal(motivo(), "");
+  poner({ objetivo: "ajeno" });
+  assert.match(motivo(), /pasó al objetivo «ajeno»/);
+  poner({});
+  const salida = join(a.carpeta, verificaciones[0]!.salida), original = readFileSync(salida);
+  writeFileSync(salida, "alterada");
+  assert.match(motivo(), /falta la salida/);
+  writeFileSync(salida, original);
+  git(ruta, "checkout", "-q", "-b", "otra", "HEAD~3");
+  assert.match(motivo(), /su commit no está en esta rama/);
+  git(ruta, "checkout", "-q", "trabajo");
+  poner({}, ["node verificar.mjs", "node --version"]);
+  assert.match(motivo(), /no pasó «node --version»/);
+  f.retomar(a, "app", "uno-1", "control nuevo");
+  await f.cerrar(a, "app", "uno-1", "se sumó un control");
+  assert.equal(motivo(), "");
 });

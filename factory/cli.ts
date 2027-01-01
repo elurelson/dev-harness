@@ -133,7 +133,7 @@ async function principal(): Promise<void> {
     case "siguiente": {
       const v = f.ver(c);
       for (const r of f.revisionesPendientes(v)) {
-        listo(`${r.observada ? "OBSERVADA" : "SIN REVISAR"}: ${r.detalle} · ${r.origen}`);
+        listo(`${r.observada ? "OBSERVADA" : "SIN REVISAR"}: ${r.detalle} · ${r.origen}${r.observada || r.delegable ? "" : " · no se puede delegar en esta ejecución"}`);
         avisar(v, r.proyecto, r.tarea);
       }
       if (v.estado.cerrada) {
@@ -149,6 +149,7 @@ async function principal(): Promise<void> {
         avisar(v, s.proyecto, s.tarea);
         listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
       }
+      for (const s of f.sinVigencia(v)) listo(`YA NO CUENTA: ${s.tareas.map((t) => `${s.proyecto}/${t}`).join(", ")} · ${s.motivo}`);
       for (const t of f.candidatas(v)) listo(`${etapa === "abierta" ? "LISTA" : "PENDIENTE"}: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]${t.antecedente ? ` · ${t.antecedente}` : ""}`);
       break;
     }

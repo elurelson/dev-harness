@@ -147,7 +147,7 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
   if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
   return elegida;
 }
-/** Sigue siendo el mismo pedido: igual aceptación e iguales verificadores propios. Si el registro es anterior a anotarlos, hoy no tiene que haber ninguno. Los comunes los comprueba `cubreComunes`. */
+/** Sigue siendo el mismo pedido: igual aceptación e iguales verificadores propios. Si el registro es anterior a anotarlos, hoy no tiene que haber ninguno. Los comunes los comprueba `comunesSinPasar`. */
 const mismoPedido = (c: CierreTarea, actual: Tarea | undefined): boolean =>
   actual !== undefined && c.aceptacion === actual.aceptacion && JSON.stringify(c.verificar ?? []) === JSON.stringify(actual.verificar);
 /** Esta ejecución y las otras que trabajaron en la tarea. */
@@ -170,13 +170,13 @@ function dictamen(v: Vista, clave: string, commit: string): boolean | undefined 
  * Los verificadores comunes de hoy tienen que haber pasado sobre ese trabajo. Corren sobre todo el proyecto, así que también
  * vale que hayan pasado en un cierre posterior que lo contiene. Si no, agregar uno haría repetir todo lo terminado.
  */
-function cubreComunes(v: Vista, proyecto: string, cierre: CierreTarea, comunes: readonly string[], carpeta: string): boolean {
+function comunesSinPasar(v: Vista, proyecto: string, cierre: CierreTarea, comunes: readonly string[], carpeta: string): string[] {
   const paso = (c: CierreTarea, comando: string): boolean => c.evidencia.some((s) => s.comando === comando);
   const faltan = comunes.filter((comando) => !paso(cierre, comando));
-  if (!faltan.length) return true;
+  if (!faltan.length) return faltan;
   const claves = [...new Set([...v.estado.tareas.keys(), ...v.historia.todas.keys()])].filter((k) => k.startsWith(`${proyecto}/`));
   const posteriores = claves.flatMap((k) => versiones(v, k)).flatMap(({ tarea, danada }) => (danada ? [] : tarea.cierres)).filter((c) => c.intacto);
-  return faltan.every((comando) => posteriores.some((c) => paso(c, comando) && desciende(carpeta, cierre.commit, c.commit) && desciende(carpeta, c.commit, "HEAD")));
+  return faltan.filter((comando) => !posteriores.some((c) => paso(c, comando) && desciende(carpeta, cierre.commit, c.commit) && desciende(carpeta, c.commit, "HEAD")));
 }
 type Hecha = { ejecucion: string; commit: string; /** No le falta ninguna revisión obligatoria. */ firme: boolean };
 /**
@@ -190,11 +190,40 @@ function cierreVigente(v: Vista, proyecto: string, id: string, backlog: Backlog 
     return tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && desciende(carpeta, c.commit, "HEAD")).map((c) => ({ ejecucion, ...c }));
   });
   const punta = cierres.reduce<(typeof cierres)[number] | null>((m, c) => (!m || (c.commit !== m.commit && desciende(carpeta, m.commit, c.commit)) ? c : m), null);
-  if (!punta || !cubreComunes(v, proyecto, punta, backlog?.verificar ?? [], carpeta)) return null;
+  if (!punta || comunesSinPasar(v, proyecto, punta, backlog?.verificar ?? [], carpeta).length) return null;
   const bien = dictamen(v, clave, punta.commit);
   // Si hoy el riesgo es mayor, el trabajo sigue hecho pero le falta la mirada que ahora se exige.
   const exige = sensible(actual?.riesgo) || cierres.some((c) => c.commit === punta.commit && c.exigeRevision);
   return { ejecucion: punta.ejecucion, commit: punta.commit, bien, firme: bien === true || (bien === undefined && !exige) };
+}
+/** Por qué lo que esta ejecución completó ya no cuenta, y cómo seguir. Null si sigue valiendo. Mira lo mismo que `cierreVigente`, en el mismo orden. */
+function pierdeVigencia(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): string | null {
+  const t = v.estado.tareas.get(claveTarea(proyecto, id)), actual = backlog?.tareas.find((x) => x.id === id);
+  if (t?.estado !== "completada" || cierreVigente(v, proyecto, id, backlog, carpeta)) return null;
+  const retomar = "Usá tomar y volvé a cerrarla";
+  if (v.danada) return "al registro le faltan hechos. Seguí en otra ejecución";
+  if (!actual) return "ya no está en docs/backlog.json";
+  if (t.objetivo !== actual.objetivo) return `pasó al objetivo «${actual.objetivo}». Hace falta otra ejecución que lo autorice`;
+  const pedidos = t.cierres.filter((c) => mismoPedido(c, actual)), intactos = pedidos.filter((c) => c.intacto);
+  if (!pedidos.length) return `cambió su aceptación o sus verificadores. ${retomar}`;
+  if (!intactos.length) return `falta la salida que la demuestra, o cambió. ${retomar}`;
+  const presentes = intactos.filter((c) => desciende(carpeta, c.commit, "HEAD"));
+  if (!presentes.length) return "su commit no está en esta rama. Integralo";
+  return `no pasó ${comunesSinPasar(v, proyecto, presentes.at(-1)!, backlog!.verificar, carpeta).map((x) => `«${x}»`).join(", ")}, que ahora corre en todo el proyecto. ${retomar}, o cerrá otra que incluya ese commit`;
+}
+export type SinVigencia = { proyecto: string; tareas: string[]; motivo: string };
+/** Lo que esta ejecución completó y dejó de contar. Sin esto, lo que depende de ella desaparece sin explicación. */
+export function sinVigencia(v: Vista): SinVigencia[] {
+  const grupos = new Map<string, SinVigencia>();
+  for (const t of v.estado.tareas.values()) {
+    const ruta = v.mandato.proyectos[t.proyecto]!.ruta;
+    const motivo = pierdeVigencia(v, t.proyecto, t.tarea, leerBacklog(ruta, t.proyecto), ruta);
+    if (!motivo) continue;
+    const clave = `${t.proyecto} ${motivo}`, grupo = grupos.get(clave);
+    if (grupo) grupo.tareas.push(t.tarea);
+    else grupos.set(clave, { proyecto: t.proyecto, tareas: [t.tarea], motivo });
+  }
+  return [...grupos.values()];
 }
 /** Si la tarea está terminada: su cierre vigente no puede tener una observación en contra. */
 function hecha(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): Hecha | null {
@@ -238,7 +267,9 @@ export function empezar(c: Contexto, proyecto: string, id: string, ruta?: string
     const ya = hecha(v, proyecto, id, backlog, carpeta);
     if (ya) throw new Error(`${id} ya se completó en la ejecución ${ya.ejecucion}. Creá otra tarea para cambiarla`);
     for (const necesaria of tarea.depende) {
-      if (!hecha(v, proyecto, necesaria, backlog, carpeta)) throw new Error(`${id} depende de ${necesaria}`);
+      if (hecha(v, proyecto, necesaria, backlog, carpeta)) continue;
+      const motivo = pierdeVigencia(v, proyecto, necesaria, backlog, carpeta);
+      throw new Error(`${id} depende de ${necesaria}${motivo ? `: ${motivo}` : ""}`);
     }
     exigirLibre(v, carpeta, claveTarea(proyecto, id));
     const sucios = pendientes(carpeta);

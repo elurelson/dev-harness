@@ -205,3 +205,10 @@ test("una aprobación equivocada se retira aunque ya se haya cerrado todo, y otr
   dictar(c, "d-1", "aprobada");
   assert.deepEqual(pendientes(c), []);
 });
+
+test("siguiente distingue la revisión que esta ejecución no puede encargar", async (t) => {
+  const { segunda, abrir } = await deuda(t);
+  assert.doesNotMatch(cli("siguiente", "--ejecucion", segunda().carpeta).stdout, /no se puede delegar/);
+  const ajena = abrir("otro-encargo", NOCHE_2, { fin: FIN_2, objetivos: [{ id: "distinto", titulo: "Otra entrega", proyecto: "app" }] });
+  assert.match(cli("siguiente", "--ejecucion", ajena.carpeta).stdout, /SIN REVISAR: app\/uno-1 .*heredada · no se puede delegar en esta ejecución/);
+});
