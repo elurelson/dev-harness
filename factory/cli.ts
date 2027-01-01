@@ -9,12 +9,14 @@ import { parseArgs } from "node:util";
 import * as f from "./factory.ts";
 import { cabeza } from "./git.ts";
 import { actualizarInforme } from "./report.ts";
+import { fase } from "./mandate.ts";
+import type { Ventana } from "./quota.ts";
 import { ordenHilo } from "./threads.ts";
 
 const raiz = resolve(import.meta.dirname, "..");
 const opciones = Object.fromEntries([
   "ejecucion", "sesion", "mandato", "proyecto", "tarea", "ruta", "motivo", "cita", "modelo", "esfuerzo", "rol", "herramienta", "hilo",
-  "delegacion", "proveedor", "encargo", "resultado", "nota", "hallazgos", "commit", "archivo",
+  "delegacion", "proveedor", "encargo", "resultado", "nota", "hallazgos", "commit", "archivo", "referencia", "objetivo", "defectos",
   "mejora", "problema", "solucion", "efecto", "limites", "estado", "decision", "clase", "texto", "tipo", "recomendacion", "siAprobas", "siRechazas",
 ].map((n) => [n, { type: "string" as const }]));
 
@@ -26,7 +28,7 @@ const AYUDA = `Órdenes
   siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
   empezar|cerrar --proyecto --tarea [--ruta] [--motivo]
   tomar|pausar|bloquear --proyecto --tarea --motivo      tomar sigue una tarea de otra sesión o una observada
-  revision --proyecto --tarea --delegacion --resultado aprobada|observada --hallazgos --commit
+  revision --proyecto --tarea --delegacion --resultado aprobada|observada --hallazgos --commit [--referencia]
   delegar --delegacion --proveedor --modelo --esfuerzo --rol --encargo --proyecto --tarea [--motivo]
   fin-delegacion --delegacion --resultado util|parcial|descartada|cancelada --nota
   anotar --tipo … [--proyecto --tarea --commit]
@@ -35,6 +37,7 @@ const AYUDA = `Órdenes
                                                          Lo último es obligatorio si le toca al usuario
     mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
   aceptar --proyecto --tarea --cita                      Solo con palabras del usuario, también después del plazo
+  balance --objetivo --resultado cumplido|parcial|fallido|sin-verificar --texto [--defectos cantidad]   Después del cierre
   detallar --decision nombre|id --recomendacion --siAprobas --siRechazas      Completa una decisión ya anotada
   decidir --decision nombre|id --resultado ratificada|rechazada|postergada --cita
   cuotas | informe --archivo ruta
@@ -91,18 +94,28 @@ async function principal(): Promise<void> {
     case "detallar": f.detallar(c, o["decision"], o); listo("Decisión explicada"); break;
     case "decidir": f.decidir(c, o["decision"], o["resultado"], o["cita"]); listo("Respuesta anotada"); break;
     case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
+    case "balance": {
+      f.balance(c, pedir("objetivo"), pedir("resultado"), pedir("texto"), o["defectos"]);
+      listo("Balance registrado");
+      break;
+    }
     case "revision": {
       const [p, t] = pt();
-      f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit") });
+      f.revisarTarea(c, p, t, { delegacion: pedir("delegacion"), resultado: pedir("resultado"), hallazgos: pedir("hallazgos"), commit: pedir("commit"), ...opcional("referencia") });
       listo(`Revisión registrada en ${t}`);
       avisar(f.ver(c), p, t);
       break;
     }
     case "delegar": {
-      f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), proyecto: pedir("proyecto"), tarea: pedir("tarea"), ...opcional("motivo") });
+      const encargo = f.delegar(c, { delegacion: pedir("delegacion"), proveedor: pedir("proveedor"), modelo: pedir("modelo"), esfuerzo: pedir("esfuerzo"), rol: pedir("rol"), encargo: pedir("encargo"), proyecto: pedir("proyecto"), tarea: pedir("tarea"), ...opcional("motivo") });
       const v = f.ver(c);
+      const lectura = v.eventos.findLast((e) => e.tipo === "cuota.medida" && e.datos["proveedor"] === o["proveedor"]);
+      for (const w of (lectura?.datos["ventanas"] ?? []) as Ventana[]) {
+        if (w.estado === "desconocida" || w.estado === "renovada") listo(`Aviso: cuota de ${o["proveedor"]}/${w.id} ${w.estado}. Sin consumo vigente confirmado.`);
+      }
       listo(`Delegación ${o["delegacion"]} autorizada. Plazo heredado: ${v.mandato.fin}`);
       if (o["rol"] === "revisión") {
+        if (encargo.commit) listo(`Revisá el cierre de ${encargo.datos["cerradaEn"]} en ${encargo.commit}`);
         avisar(v, ...pt());
         listo("Incluí en el encargo: enfocá la revisión en el riesgo concreto. Separá bloqueos de mejoras opcionales. Por cada hallazgo decí en una línea qué tiene que pasar para que ocurra, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Si se repiten parches, proponé un diseño más simple. ¿Qué eliminarías o postergarías? ¿El riesgo residual justifica otra ronda?");
       }
@@ -119,13 +132,24 @@ async function principal(): Promise<void> {
     case "cuotas": for (const q of f.medir(c)) listo(`${q.proveedor}: ${q.ventanas.map((v) => `${v.etiqueta} ${v.usado ?? "desconocido"} % (${v.estado})`).join(", ")}`); break;
     case "siguiente": {
       const v = f.ver(c);
-      const minutos = Math.floor((Date.parse(v.mandato.fin) - Date.now()) / 60_000);
-      listo(`Quedan ${Math.max(0, minutos)} minutos`);
-      for (const t of v.estado.tareas.values()) avisar(v, t.proyecto, t.tarea);
+      for (const r of f.revisionesPendientes(v)) {
+        listo(`${r.observada ? "OBSERVADA" : "SIN REVISAR"}: ${r.detalle} · ${r.origen}`);
+        avisar(v, r.proyecto, r.tarea);
+      }
+      if (v.estado.cerrada) {
+        listo(`Ejecución ${v.mandato.id} cerrada el ${v.estado.cerrada.ts}. Para trabajar hace falta otra ejecución autorizada.`);
+        break;
+      }
+      const ahora = c.reloj();
+      const etapa = fase(v.mandato, ahora);
+      if (etapa === "abierta") listo(`Quedan ${Math.floor((Date.parse(v.mandato.fin) - ahora.getTime()) / 60_000)} minutos`);
+      else listo(etapa === "vencida" ? "Ejecución vencida. Solo consolidar e informar." : "Margen de cierre. No empieces trabajo nuevo.");
       const abiertas = f.reconciliar(c, v);
-      for (const s of abiertas) listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
-      for (const t of f.candidatas(v)) listo(`LISTA: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]${t.antecedente ? ` · ${t.antecedente}` : ""}`);
-      for (const r of f.revisionesHeredadas(v)) listo(`SIN REVISAR: ${r}`);
+      for (const s of abiertas) {
+        avisar(v, s.proyecto, s.tarea);
+        listo(`${s.estado.toUpperCase()}: ${s.proyecto}/${s.tarea}${s.aviso ? ` · ${s.aviso}` : ""}`);
+      }
+      for (const t of f.candidatas(v)) listo(`${etapa === "abierta" ? "LISTA" : "PENDIENTE"}: ${t.proyecto}/${t.id} · ${t.titulo} [${t.riesgo}]${t.antecedente ? ` · ${t.antecedente}` : ""}`);
       break;
     }
     case "retomar": { const v = f.ver(c); listo(JSON.stringify({ problemas: [...v.problemas, ...(await f.auditar(c, v))], abiertas: f.reconciliar(c, v) }, null, 2)); break; }
