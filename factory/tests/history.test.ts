@@ -191,6 +191,8 @@ test("una aprobación equivocada se retira aunque ya se haya cerrado todo, y otr
   f.terminarDelegacion(uno, "d-1", "util", "sin bloqueos");
   f.delegar(uno, { ...ENCARGO, delegacion: "d-2", rol: "investigación", tarea: "uno-1" });
   f.terminarDelegacion(uno, "d-2", "util", "leído");
+  // Mientras la ejecución sigue abierta, retirar exige una sesión iniciada en ella.
+  assert.throws(() => f.terminarDelegacion({ ...uno, sesion: "intruso" }, "d-1", "descartada", "porque sí"), /intruso no está iniciada/);
   f.terminarSesion(uno, "fin");
   f.cerrarEjecucion(uno, "fin");
   const c = segunda();
