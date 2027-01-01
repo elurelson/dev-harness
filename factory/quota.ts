@@ -1,4 +1,4 @@
-/** Lee solo usageLimits de las cachés locales de T3. Una medida ausente o vieja es desconocida, nunca cero. */
+/** Lee solo usageLimits de las cachés locales de T3. Una medida ausente o vieja es desconocida, nunca cero. La excepción es un tope alcanzado: sigue agotado hasta que renueve. */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -27,8 +27,9 @@ export function medirCuotas(topes: { [proveedor: string]: { [ventana: string]: n
         const v = leidas.find((x) => x.id === id);
         const usado = typeof v?.usedPercent === "number" && v.usedPercent >= 0 && v.usedPercent <= 100 ? v.usedPercent : null;
         const renueva = typeof v?.resetsAt === "string" ? v.resetsAt : null;
-        const estado = !vigente || usado === null ? "desconocida"
-          : renueva && Date.parse(renueva) <= reloj.getTime() ? "renovada" : usado >= tope ? "agotada" : "disponible";
+        const falta = renueva === null ? NaN : Date.parse(renueva) - reloj.getTime();
+        const estado = usado !== null && usado >= tope && edad >= 0 && falta > 0 ? "agotada" : !vigente || usado === null ? "desconocida"
+          : falta <= 0 ? "renovada" : usado >= tope ? "agotada" : "disponible";
         return { id, etiqueta: typeof v?.label === "string" ? v.label : id, usado, renueva, estado };
       }),
     };

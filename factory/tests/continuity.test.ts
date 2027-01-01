@@ -109,6 +109,13 @@ test("la cuota vieja o ausente es desconocida, no cero", (t) => {
   assert.equal(leida()[0]![1], "renovada");
   poner("2026-06-10T09:00:00-03:00", 10, "2026-06-10T14:00:00-03:00");
   assert.equal(leida()[0]![1], "desconocida");
+  // Un tope alcanzado no se destraba solo porque la lectura envejeció: falta que renueve.
+  poner("2026-06-10T09:00:00-03:00", 100, "2026-06-12T14:00:00-03:00");
+  assert.deepEqual(leida()[0], [100, "agotada"]);
+  poner("2026-06-10T09:00:00-03:00", 100, "2026-06-10T11:00:00-03:00");
+  assert.equal(leida()[0]![1], "desconocida");
+  poner("2026-06-10T13:00:00-03:00", 100, "2026-06-12T14:00:00-03:00");
+  assert.equal(leida()[0]![1], "desconocida", "una lectura con fecha futura no dice nada");
   assert.doesNotMatch(JSON.stringify(f.ver(c).eventos), /no leer/);
 });
 
