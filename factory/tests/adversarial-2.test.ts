@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as esperar } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { test, type TestContext } from "node:test";
 import { leer } from "../events.ts";
@@ -95,19 +96,68 @@ test("12. sin la línea de verificación, o con la evidencia alterada, no hay ce
   assert.match(f.ver(c).problemas.map((p) => p.motivo).join(), /sin una verificación aprobada/);
 });
 
+function sigueVivo(pid: number): boolean {
+  try { return process.kill(pid, 0); }
+  catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ESRCH") return false;
+    throw e;
+  }
+}
+
+// Si el sistema deniega el cierre, los procesos cooperan en la limpieza y además tienen límite propio.
+const vigilado = `
+import { existsSync, writeFileSync } from "node:fs";
+writeFileSync(process.argv[1] + ".pid", String(process.pid));
+const reloj = setInterval(() => { if (existsSync("fin")) clearInterval(reloj); }, 25);
+setTimeout(() => process.exit(1), 8000).unref();
+`;
+
+async function limpiar(base: string, archivos: string[], raiz?: number) {
+  writeFileSync(join(base, "fin"), "");
+  const limite = performance.now() + 9000;
+  while ((raiz && sigueVivo(raiz)) || archivos.some((a) => existsSync(a) && sigueVivo(Number(readFileSync(a, "utf8"))))) {
+    assert.ok(performance.now() < limite, "quedó un proceso de prueba vivo");
+    await esperar(25);
+  }
+}
+
 test("un verificador vencido se corta con sus descendientes y una salida grande no se pierde", async (t) => {
   const base = temporal(t);
-  const vida = join(base, "vida");
-  writeFileSync(join(base, "nieto.mjs"), `import{appendFileSync}from"node:fs";setInterval(()=>appendFileSync(${JSON.stringify(vida)},"."),50)`);
-  writeFileSync(join(base, "padre.mjs"), `import{spawn}from"node:child_process";spawn(process.execPath,["nieto.mjs"],{stdio:"inherit"});setTimeout(()=>{},20000)`);
+  const archivos = ["padre", "nieto"].map((nombre) => join(base, nombre + ".mjs.pid"));
+  writeFileSync(join(base, "nieto.mjs"), vigilado);
+  writeFileSync(join(base, "padre.mjs"), vigilado + `import{spawn}from"node:child_process";spawn(process.execPath,["nieto.mjs"],{stdio:"inherit"});`);
   writeFileSync(join(base, "grande.mjs"), `for(let i=0;i<300;i++)process.stdout.write("x".repeat(65536))`);
-  const [vencido, grande] = await verificar(["node padre.mjs", "node grande.mjs"], base, 0.04, join(base, "registro"), "p");
-  assert.equal(vencido!.codigo, "sin terminar");
-  assert.equal(grande!.codigo, 0);
-  assert.equal(readFileSync(join(base, "registro", grande!.salida)).length, 300 * 65536);
-  await new Promise((r) => setTimeout(r, 200));
-  const largo = readFileSync(vida).length;
-  assert.ok(largo > 0);
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(readFileSync(vida).length, largo, "el proceso nieto siguió vivo");
+  try {
+    const [vencido, grande] = await verificar(["node padre.mjs", "node grande.mjs"], base, 0.04, join(base, "registro"), "p");
+    assert.equal(vencido!.codigo, "sin terminar");
+    assert.equal(grande!.codigo, 0);
+    assert.equal(readFileSync(join(base, "registro", grande!.salida)).length, 300 * 65536);
+    assert.equal(vencido!.arbolNoConfirmado, undefined);
+    for (const archivo of archivos) assert.equal(sigueVivo(Number(readFileSync(archivo, "utf8"))), false, archivo);
+  } finally {
+    await limpiar(base, archivos);
+  }
 });
+
+for (const caso of ["rechazo", "sin respuesta", "sin salida"]) {
+  test(`verificador vencido (${caso}) registra el PID y devuelve el control`, async (t) => {
+    const base = temporal(t);
+    const archivo = join(base, "control.mjs.pid");
+    writeFileSync(join(base, "control.mjs"), vigilado);
+    let raiz = 0;
+    try {
+      const [r] = await verificar(["node control.mjs"], base, 0.02, base, "p", async (pid) => {
+        raiz = pid;
+        if (caso === "rechazo") throw new Error("acceso denegado");
+        if (caso === "sin respuesta") await new Promise<void>(() => {});
+      });
+      assert.equal(r!.codigo, "sin terminar");
+      assert.ok(raiz > 0 && sigueVivo(raiz));
+      assert.ok(sigueVivo(Number(readFileSync(archivo, "utf8"))));
+      assert.equal(r!.arbolNoConfirmado?.pid, raiz);
+      assert.match(r!.arbolNoConfirmado!.motivo, caso === "rechazo" ? /acceso denegado/ : /sin confirmación/);
+    } finally {
+      await limpiar(base, [archivo], raiz);
+    }
+  });
+}
