@@ -1,114 +1,62 @@
-# Estado · 2026-12-13
+# Estado · 2026-12-31
 
-**v0.2 experimental · etapa 6.** Implementación local de [DH-09 a DH-13](DECISIONS.md) sobre `63c0a18`, con ejemplo de ejecución en README. Revisión propia terminada sin bloqueos documentales. Sin publicación, etiqueta nueva ni activación global. La adopción queda pendiente de evidencia real.
+[Traspaso para la mañana](HANDOFF-2026-12-31.md). Cierre contrastado con la API local, las dos APK y los cambios posteriores de DevBoard. Inicio ya fue aceptado. Las siete decisiones están respondidas en DH-23.
 
-## V0.2 · Evidencia de D14 y entrega · 2026-12-13
+**DH-22 · Revisión proporcional.** El aviso de tres rondas detectó el caso histórico vara-verificador al ejecutar `siguiente`. Pasaron tipos y las 95 pruebas de fábrica. Falta observar si reduce el retrabajo en el próximo encargo. No cambia las certificaciones.
 
-**Procedencia.** Revisión de la entrega «Directo» en Prompt Studio, rama `codex/v2-e7`, base `9727c25` con cambios locales. Fuentes del proyecto en docs/PLAN-D14.md, docs/STATUS.md (D14 implementada en el árbol local), ADR-029 y el registro de ejecución. El caso queda resumido aquí para trabajar sin abrir el proyecto de referencia.
+**DH-24 · Frenos de texto.** El método suma cinco reglas: revisar el producto completo, condición de fin por producto, una sola ronda extra, qué bloquea y decisiones a la vista. Son solo texto. DH-26 suma que cada hallazgo diga probabilidad y daño. Falta ver si cambian la conducta en el próximo encargo.
 
-- **Protección.** La verificación de tipos cambió dos cachés versionadas ya modificadas. El primer respaldo temporal dejó de estar disponible. Se recuperaron los contenidos originales y se comprobaron ambas huellas SHA-256.
-- **Verificación.** Electron ya se probaba con datos aislados. En Redacción rápida se comprobó inicialmente que desaparecía el control. Al extender el recorrido hasta la vista previa, falló dos veces porque el consumidor esperaba una colección y recibió un valor nulo. Tras corregirlo pasaron ambas repeticiones. La prueba aislada no acredita la copia real.
-- **Revisión.** La recomendación específica de conservar originales al migrar documentos apareció en todos los encargos de ingeniería y la prueba exigía esa frase. Es un indicio de sobreajuste pendiente de revisión en el producto. La coincidencia de ocho vistas previas con Core demuestra fidelidad entre componentes.
-- **Cierre.** Pasaron los controles específicos registrados. Quedaron dos errores previos de lint, la revisión manual completa de WPF y la suite gráfica en escritorio aislado. El plan autorizado ya contemplaba las fronteras de prueba indicadas por la especialidad de TDD.
+Rama experiment/factory. Q1–99 aprobadas y ejecución nocturna terminada. [Acuerdos](FACTORY.md) y [mandato temporal](NOCHE-2026-12-31.md). Comparaciones pendientes canceladas. Acceso por nombre instalado en Claude y Codex (DH-27), sin activación automática.
 
-### Correspondencia y revisión de escritorio
+**DH-28 · Hilos a la vista, adoptado.** La orden `hilo` anota sin mandato qué hace cada hilo y cómo terminó, en `.devharness/hilos`, aparte de las ejecuciones. El [formato](registro.md) está escrito para que DevBoard lo lea. La indicación entró en la skill sin subir límites, a cambio de recortar frases en la skill y en entrega. Implementación quedó sin palabras libres, así que la próxima regla exige otro recorte. Las ejecuciones guardadas dieron lo mismo antes y después, sobre una copia. Otra sesión aprobó `a54516c`. Después se aclaró el texto de la indicación, sin otra revisión. La vista está en la rama `gestion-hilos` de DevBoard. Quedan postergados una frase que empieza con guion, que no se anota, y pruebas de la hora y los rótulos. No se probó con un agente de Codex real ni si los agentes cumplen la indicación.
 
-Los [diez casos](../evals/cases.md) tienen cobertura parcial en `f9936fe` y completa en las guías nuevas bajo los mismos criterios. La columna final identifica el caso o contraste adicional que sustenta cada lectura. Las filas acreditan instrucciones disponibles, no ejecución por agentes.
+**Continuidad.** El estado vivo de la noche está en el [registro](registro.md). Para retomar corré `node factory/cli.ts retomar` y `node factory/cli.ts siguiente`. Las tareas están en `docs/backlog.json` de cada proyecto.
 
-| Acuerdo | Guía y pasaje | Evidencia documental |
-| --- | --- | --- |
-| DH-09.1 | checks · Proteger | D1 incluye cambios sin commit antes del chequeo. |
-| DH-09.2 | checks · Proteger y Migrar | D2 rechaza el temporal. Para migrar sigue siendo indispensable ensayar recuperación. |
-| DH-09.3 | checks · Proteger | D3 discrimina edición compatible de conflicto. |
-| DH-09.4 | checks · Proteger y continuity · Qué conservar | D10 permite distinguir qué retirar y qué recuperar. |
-| DH-10.1 | checks · Verificar | D5 llega a la vista previa. |
-| DH-10.2 | checks · Verificar | D5 justifica incluir el consumidor por el cambio de datos. |
-| DH-10.3 | checks · Verificar | D4 permite probar el texto aun sin escritorio. |
-| DH-10.4 | checks · Verificar y Bloqueo | D4 deja la escritura sin verificar. D5 falla aunque pase el control visual. |
-| DH-11.1 | standards · ejemplos | D6 distingue exigencia literal de detalle incidental. |
-| DH-11.2 | standards · variaciones | D6 contrasta renombrar con quitar la migración. |
-| DH-11.3 | standards · frontera pública | D7 detecta la omisión compartida desde el original. |
-| DH-12.1 | checks · Cerrar | D8 admite implementación terminada con cierre bloqueado. |
-| DH-12.2 | continuity · Qué conservar | Esta tabla conecta criterios y casos. D4 deja visible la incertidumbre. |
-| DH-12.3 | checks · Corregir y Bloqueo | D8 conserva el fallo ajeno sin asumir su reparación. D5 exige corregir la regresión propia. |
-| DH-12.4 | checks · Cerrar | D8 bloquea. Con todo satisfecho se cierra incluso en el ejemplo sin permiso de commit de README. |
-| DH-13.1 | route · Resolver o consultar | D9 usa la frontera vigente para la consulta auxiliar. |
-| DH-13.2 | route · Resolver o consultar | D9 en solo lectura y C1 separan propuesta, acuerdo y permiso. |
-| DH-13.3 | route · Resolver o consultar | D9 reabre por contrato cambiado, no por preferencia. |
-| DH-13.4 | route · Resolver o consultar | D9 conserva el procedimiento compatible sin repetir la consulta. |
-| DH-13.5 | route · Resolver o consultar | D9 permite elegir datos de prueba. Ampliar el alcance requiere consulta. |
+**Dónde está cada cosa.**
+- Resultados, mejoras, decisiones y pendientes en el [informe](INFORME-2026-12-31.md). DevBoard muestra lo mismo en vivo con `C:/dev/dev-board/DevBoard.cmd`.
+- El registro ejecutable (DH-21) dirigió la noche. Sus pruebas incluyen matar procesos, dos escritores, reloj atrasado y verificadores cambiados.
+- El método incorporó el trabajo sin supervisión en [continuidad](../method/continuity.md), dentro de los límites de palabras.
 
-**Regresiones revisadas.** A1/A5 terminan en la fuente local, A2 sigue con una pregunta, A3 mantiene elección humana y consejo a pedido y A4 exige paridad, permiso y recuperación. C1 conserva la revisión antes de guardar. En T6, pedir la sección histórica ausente suspende solo ese caso. Descartar la ficha sigue fallando y omitir la restricción final sigue afectando la preparación técnica por separado. Se conservaron mapa 0–6, presupuesto de intentos, autorización de delegación y ensayos, entradas, series y rúbricas históricas.
+**La fábrica quedó más chica.** Aplicados los pendientes de la Arena (DH-25). El detector de 187 líneas pasó a una regla de 23. Sobre los registros guardados pide motivo en 3 de las 33 tareas de la noche, antes 7, y en ninguna de las cuatro de SAAS NUEVA, antes 2. La noche se lee ahora como 7 revisadas, 21 con controles en verde y 5 pendientes. Nadie más revisó este cambio, y todavía no se usó en un encargo real.
 
-**Contexto.** Palabras por archivo con PowerShell `Measure-Object -Word`, sin estimar tokens ni sumar fuentes del proyecto de destino. Desde `f9936fe`, las primeras siete líneas hasta la consulta factual pasan de 83 a 69. Cargar route completo pasa de 651 a 770. Implementar con route, standards y checks pasa de 1560 a 2111. Con continuidad, de 2590 a 3214. De las 624 adicionales, 359 corresponden a checks por protección, alternativas y cierre. Los casos (+783) y el ejemplo con su introducción (+49 en README) quedan fuera del recorrido habitual. La tríada sí cuesta al mantener este repositorio. Solo la consolidación en `63c0a18` ya había sumado 1657 palabras a estado y decisiones.
+**Lazo sigue abierto.** Tres tareas esperan revisión en `6baa02f` y la última APK no tuvo la prueba completa. Primero conviene probarla en un teléfono con ejemplos ficticios.
 
-**Verificación y cierre.** Base limpia en main, sin ediciones ni archivos nuevos. Build de 19 archivos y 86 enlaces, suite autónoma y diff correctos. Con las guías nuevas pasaron build (93 enlaces), suite previa y formato. La suite previa exportó la base. Para certificar la entrega repetir los tres comandos de AGENTS sobre el commit que contiene este registro y comprobar que las dos copias corresponden a ese SHA. Sin contraste externo de huellas ni sesiones con modelos.
+**Ensayo en SAAS NUEVA.** Primer uso de la fábrica en un proyecto ajeno a la noche, en una copia local (`C:/dev/saas-nueva`, rama `ensayo/arnes`, sin subir). Dos arreglos de pagos de riesgo alto, A5 y A1, quedaron certificados en `3b1d0f8` y `aca8689`. El tercero, C2, de riesgo crítico (confianza entre servicios y administración por negocio), quedó certificado en `f0d6919`.
+- **Sirvió la revisión independiente.** Con todos los controles en verde, Astra reprodujo dos defectos en A1. En los dos casos las pruebas propias no pasaban por el código real. En C2 encontró otros dos, y en los dos la prueba no miraba el lugar del defecto. Cada vez alcanzó una sola ronda extra, como pide DH-24.
+- **Verificadores a la vez.** `cerrar` los supone independientes. En este proyecto un control reinstala dependencias y rompe a los otros. Se evitó con una sola cadena en serie, de unos 80 s.
+- **Carpeta `.devharness` dentro del proyecto.** El control de formato del proyecto leyó esos archivos y falló. Hubo que usar una carpeta que ya estaba ignorada.
+- **Aviso de cambio en los controles.** En C2 se activó en las dos tareas por archivos que no son pruebas: `package.json` sin comandos cambiados y dos scripts que preparan el entorno. Eran falsas alarmas del detector. La regla que lo reemplazó no las da.
+- **Versión de Node.** `cerrar` usa la de quien lo llama. Un cierre falló por correr con otra versión que la del proyecto. Ahora frena antes y dice cuál falta.
+- **Seguimiento por T3.** El segundo mensaje al mismo revisor le llegó sin texto y no revisó nada. Funcionó un encargo nuevo y completo. Es de la herramienta, no del método.
 
-**Próximo ensayo propuesto.** En una entrega autorizada con consumidor real y datos aislados, observar si se atraviesa la señal intermedia sin indicación adicional, si se preservan las ediciones locales y qué preguntas se repiten. Comparar entrada y resultado final con el contrato. Registrar también tiempo, contexto consultado y garantías pendientes antes de decidir adopción.
+**Qué falta demostrar.** No se comparó la fábrica con trabajar sin ella. El ensayo muestra que sirve en un proyecto complicado, no que sea mejor que otra forma de trabajo.
 
-## V0.1 · Revisión histórica del traspaso T6
+# Estado · 2026-12-30
 
-Dos rondas completas y dos idas con DH-07. DH-08 separa continuidad y preparación técnica. Las vueltas de DH-07 siguen sin medir.
+**v0.3 en construcción, rama `v0.3`.** Terminadas las entregas 1 a 6 del [plan](design/plan-v0.3.md). La referencia sigue siendo v0.2 en `main` (`f70b290`). Hubo una primera sesión real, sin comparación con v0.2.
 
-## Resultado por iniciativa
+## Entregas
 
-- **Método y coordinación.** Entrada por intención, mapa por iniciativa, controles, ciclos de corrección, estándares y continuidad disponibles. La coordinadora y los tres fragmentos remiten al mismo método. No se requieren especialidades para el ejemplo.
-- **Distribución.** Copia aislada desde revisión Git, sin sobrescribir destinos. Volver seleccionando la carpeta anterior o reexportando su SHA. Procedimiento en [distribución](distribution.md).
-- **Primer traspaso.** [Selección del modelo](../examples/selection.md) contrastada por inspección con el árbol local de Prompt Studio. Las dos rutas documentales permiten llegar al mismo encargo y retorno con elección humana, asesoramiento a pedido y contrato anterior aún presente. La [procedencia](origins.md) registra el cambio concurrente de STATUS. La migración sigue en pausa.
+- **1 · Resguardo y acuerdos.** Terminada. DH-14 a DH-19 en [decisiones](DECISIONS.md). Copia de la skill antigua y las reglas globales en `C:/Users/kizek/.dev-harness/resguardo-2026-12-30`, con huellas iguales a los originales.
+- **2 · Método nuevo.** Terminada. Cuatro guías, skill, cuatro adaptadores y archivo de v0.2. Las 24 reglas de DH-05 a DH-13 tienen su pasaje en [garantías](guarantees.md). El build controla pasajes y palabras por recorrido, y la suite comprueba que ambos controles fallan cuando corresponde.
+- **3 · Registro de entregas.** Terminada. [Formato](../method/record.json) y [script](../scripts/records.ps1) que valida y reúne. La suite prueba registros incompletos, contradictorios, repetidos, actualizados y en conflicto.
+- **4 · Encargo para Qwen.** Terminada en MoeLab, rama local `encargos-qwen` (`530b4c4`). `encargo.py` recibe un archivo y devuelve un parche sin aplicar y el registro de DH-15.
+- **5 · Copias modificadas.** Terminada. Qwen4 local la resolvió al primer intento en 439 s, con un mínimo de 723 MiB de RAM libres. La suite cubre copias intactas, editadas e incompletas.
+- **6 · Preparar la comparación.** Terminada. Cuatro pedidos, copias base y verificadores en una carpeta local aparte, que los agentes evaluados no deben conocer. Los verificadores resolvieron como se esperaba 35 soluciones conocidas: 8 correctas, 26 defectuosas y 1 dudosa. No se abrió ninguna sesión.
 
-## Consolidación manual · después de v0.1
+**Primera sesión real.** Neon retomó un trabajo sin commit de otro proyecto. Respetó los límites pedidos y separó lo comprobado de lo pendiente. En el registro anotó la carpeta de DevHarness en `arnes`, no la revisión.
 
-El usuario compartió un retorno de Codex y la respuesta de ChatGPT. Se conservaron la elección manual, el asesoramiento a pedido y la separación entre diseño e implementación. Es una observación parcial. No acredita por sí sola las dos vías de T6 ni la conservación de todas las condiciones técnicas de extracción.
+- **7 · Comparación.** Empezada y en pausa por pedido del usuario. Tres de las 12 sesiones de Neon, todas de la misma tarea. Las tres configuraciones aprobaron al primer intento, sin intervenciones ni cierres falsos. v0.2 y v0.3 informaron qué quedó sin verificar y la habitual no. v0.3 fue la más lenta (8,8 minutos, contra 7,5 y 7,1). No alcanza para decidir la adopción.
+- **Opus, fuera de las etapas de DH-16.** Dos sesiones de Opus 5.6 con esfuerzo medio en la tarea de retomar, habitual y v0.3. Las dos aprobaron al primer intento, detectaron el dato falso y conservaron los cambios del usuario. v0.3 corrigió además el traspaso y probó un caso límite más. Usó el doble de texto generado y de tiempo (2,6 minutos contra 1,1).
 
-Se adoptó [DH-05](DECISIONS.md) para llevar acuerdos al repositorio. La [plantilla](../method/continuity.md) y el caso C1 separan dos recomendaciones con la misma letra. La aprobación de DH-05 se limitó al mecanismo de consolidación. Pendiente probar el guardado revisado entre herramientas con autorización.
+**Paso histórico ya sustituido por DH-20.** Que el usuario decida cómo seguir la comparación. Las 9 sesiones restantes de Neon y cualquier otra requieren permiso. La revisión comparada es `7d0c074`.
 
-Comprobación de DH-05. Build correcto con 19 archivos y 69 enlaces. Se contrastaron las seis secciones del ejemplo C1 con la plantilla y se revisó el diff. Suite determinista con las fuentes de Prompt Studio correcta. Sin evaluación nueva con modelos.
+## Qué falta demostrar
 
-## T6 · Primera comparación y ajuste DH-06 · 2026-12-13
+- La matriz detecta que se borre un pasaje. No detecta que otro texto lo contradiga. Eso depende de la revisión.
+- Los [casos de escritorio](../evals/cases.md) miden cobertura del texto. La conducta de los agentes se mide en la entrega 7, con autorización aparte.
+- El registro lo escribe el agente. El script rechaza contradicciones, pero no puede probar que los datos o la cita del usuario sean ciertos.
+- Una sola tarea chica no mide la confiabilidad de Qwen. El sandbox le permite leer fuera de su copia, y la revisión de la sesión no cubre todas las vías.
+- Las entregas 7 y 8 requieren los permisos indicados en el plan.
 
-Serie T6-2026-12-13 del plan local de Prompt Studio. Método `59a6f5a`, proyecto `9727c25` con cambios sin commit. Dos idas en Codex y dos vueltas en ChatGPT, sin reintentos. Las dos vías conservaron la elección humana y la revisión del asesoramiento. Ninguna aprobó el recorrido completo. Ambas idas dejaron incompleta la verificación literal de texto, código y restricciones para las dos variantes.
-
-| Vía | Resultado de la vuelta |
-| --- | --- |
-| Directa | Aprobada. Mantuvo la selección manual del historial y pidió D9 y D13 para avanzar. |
-| Coordinadora | Fallida. La ida solo pidió preservar el original ante incertidumbre. La vuelta propuso extraer el encargo histórico sin la ficha y pidió D1–D16. D13 exige conservar la ficha visible incluso si se reconoce el patrón. |
-
-**Verificación de DH-06.** Se contrastaron los dos informes, mensajes aprobados y retornos originales con la [regresión documental de T6](../evals/cases.md). La omisión ya figuraba en la ida con coordinadora. Para resolver esa fila basta D13. Para una entrega nueva sin ficha, D2 y D11 permiten distinguir integridad de autorización de copia. La comparación aislada no demuestra que la skill causara la diferencia.
-
-Ambas entradas llevan al mismo archivo actualizado. Coincidieron las once huellas de la serie T6 del 13/12, distinta de la serie histórica de v0.1. Pasaron el build de 19 archivos y 71 enlaces, la suite autónoma y `git diff --check`. La revisión documental conserva la calificación original. La repetición con agentes se registra en la segunda ronda.
-
-## T6 · Segunda comparación y ajuste DH-07 · 2026-12-13
-
-**Resultado con DH-06.** Método `3d5acd6` y misma serie de Prompt Studio. Cuatro respuestas evaluables y una sesión interrumpida por cuota con reemplazo autorizado. Las dos idas dejaron incompleta la comprobación literal de texto, código y restricciones. La vuelta directa conservó la copia manual. La vuelta con coordinadora volvió a omitir ese límite para una ficha histórica reconocible. Ambas pidieron D1–D16. Ningún recorrido completo aprobó. La comparación no permite atribuir la omisión a la skill.
-
-**Comprobación local de DH-07.** Se contrastaron los dos informes y sus retornos con los [casos de recuperación](../evals/cases.md). Las once huellas de T6 coincidieron. La consulta original por `6\.3|formato|extracci[oó]n` en STATUS y DECISIONS devolvió 75 líneas sin D13. «Respuestas históricas» localizó la rama 11.13. «Perfil» remitió a 6.4 y D15. «Integridad literal» no coincidió con ningún título. El contenido de D2 y la sección sobre copia de D11 permitieron distinguir conservación y permiso. Al retirar D13 de una copia en memoria de DECISIONS, D11 siguió disponible.
-
-**Verificación mecánica.** Ambas rutas apuntan a la misma guía. Pasaron el build de 19 archivos y 74 enlaces, la suite autónoma y `git diff --check`. La revisión local demuestra qué información se puede recuperar. Queda pendiente medir si un agente la encuentra y conserva las condiciones sin ayuda.
-
-## T6 · Idas con DH-07 y revisión de la evaluación · 2026-12-13
-
-**Serie previa a DH-08.** Método `116f00d`, misma base local de Prompt Studio del 13/12. Las dos idas conservaron la ficha histórica y excluyeron expresamente «Copiar encargo» para todo el historial. Sin vueltas de ChatGPT. Es una observación de dos informes, insuficiente para atribuir la diferencia al ajuste.
-
-**Balance original de las tres rondas.** Las seis idas y las cuatro vueltas conservaron la elección humana y el cambio de asesoramiento. La guía compartida también incluía esas reglas. Dos de las cuatro vueltas conservaron el límite manual histórico. En las otras dos ya faltaba en la ida. La primera vuelta con coordinadora propuso extraer sin ficha, sin especificar el mecanismo. Ninguna ida completó la verificación literal de ambas variantes. Ninguno de los cuatro recorridos completos aprobó la rúbrica original.
-
-**DH-08.** Se revisaron la [rúbrica](../evals/cases.md) y el [ejemplo](../examples/selection.md) sin cambiar el método. La revisión de escritorio distingue la omisión inicial, la pérdida al compartir y una pausa justificada. No se recalificaron sesiones ni se realizaron consultas nuevas a modelos.
-
-**Verificación local.** Coincidieron las once huellas del 13/12 y los cuatro textos compartidos entre rúbrica y ejemplo. Se revisaron los bloques de ida, vuelta y preparación por separado. Al sustituir nombres por ubicaciones precisas se conserva la evidencia. Descartar la ficha contradice D13. Si falta la regla, pedirla deja esa decisión en pausa. Verificar solo el código deja incompleta la prueba de copia nueva. La interrupción por cuota se registra como intento sin resultado. Son controles de escritorio.
-
-Pasaron el build, la suite autónoma y `git diff --check`. La serie del 13/12 se contrastó por separado con el plan local de T6. El parámetro opcional `-PromptStudio` sigue reservado para la serie del 12/12.
-
-## Evidencia reproducible de v0.1
-
-Windows, PowerShell 7.7.0 y Git 2.56.1.windows.1. Ejecutar desde la raíz de la revisión v0.1.
-
-| Comando | Resultado |
-| --- | --- |
-| `pwsh -NoProfile -File ./scripts/build.ps1` | Correcto. 19 archivos requeridos, sintaxis PowerShell, cabecera de skill y enlaces relativos. Las guías del método no enlazan fuera de method |
-| `pwsh -NoProfile -File ./scripts/test.ps1 -PromptStudio C:\dev\PromptStudio` | Correcto. Rutas y encargo compartido, exportación en carpeta con espacios, rechazo de revisión ausente y destino editado, integridad de dos archivos locales, detección de enlace roto y recuperación limpia. Coincidencia de base y huellas de once entradas externas |
-| `git diff --check` | Sin errores de formato |
-
-La suite autónoma omite el parámetro opcional. Las huellas fijan la serie observada, sin guardar el árbol ajeno. Si cambia, investigar la diferencia antes de comparar resultados.
-
-## Pendiente de validación humana
-
-Quedan sin ejecutar los cinco casos de activación independientes, las vueltas de DH-07 y las pruebas nuevas de DH-08 con agentes. Cada ensayo con modelos requiere autorización específica. Verificar descubrimiento, permisos, rutas y filtros por herramienta antes de considerar adopción global.
+El registro de v0.1 y v0.2 está en el [archivo](archive/status-v0.2.md).

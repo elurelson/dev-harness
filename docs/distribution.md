@@ -15,11 +15,14 @@ pwsh -NoProfile -File ./piloto-01/scripts/build.ps1
 
 Compará el identificador completo con REVISION. La copia lleva documentos, adaptaciones y scripts, sin historial. Ejecutá instalación y suite siempre desde el repositorio Git original. El instalador admite una etiqueta de versión o SHA completo de confianza. Solo exporta contenido confirmado. Si el destino existe, falla sin escribir. Para repetir usá otra carpeta. Conservá las ediciones y compará con `git diff --no-index -- anterior/method nueva/method` (código 1 indica diferencias). Mantené las copias permanentes fuera del árbol de desarrollo.
 
+Desde v0.3 la copia lleva `HASHES.json` y su build avisa qué archivos se editaron o faltan, sin cambiarlos. Acepta archivos agregados. Detecta cambios accidentales, no una alteración deliberada de la propia lista.
+
 ## Activar de forma explícita
 
 Definí H como la raíz de la copia seleccionada. Registrá su revisión en las instrucciones de sesión o, si el proyecto necesita fijarla, en sus reglas con aprobación. Probá primero en sesión aislada.
 
 - [Codex](../adapters/codex.md) y [Antigravity](../adapters/antigravity.md) pueden empezar por una referencia manual. Para adopción persistente revisá antes instrucciones, rutas, filtros, permisos y duplicados. Conservá el origen completo de la skill para resolver sus referencias. Si falla el descubrimiento, apuntá al Markdown.
+- [Claude](../adapters/claude.md) usa la misma referencia manual.
 - [ChatGPT](../adapters/chatgpt.md) recibe instrucciones y archivos seleccionados por el usuario. Revisá qué versión se compartió al cambiar de conversación.
 
 En sesión nueva comprobá revisión, ubicación y acceso a un archivo del método. Si aparecen dos coordinadoras homónimas, usá solo la ruta explícita. Una copia en disco no acredita activación. No se escriben reglas globales automáticamente.

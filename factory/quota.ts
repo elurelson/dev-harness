@@ -1,0 +1,35 @@
+/** Lee solo usageLimits de las cachés locales de T3. Una medida ausente o vieja es desconocida, nunca cero. */
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+export type Ventana = { id: string; etiqueta: string; usado: number | null; renueva: string | null; estado: "disponible" | "agotada" | "renovada" | "desconocida" };
+export type Cuota = { proveedor: string; medida: string | null; ventanas: Ventana[] };
+const VIGENCIA_MIN = 60;
+
+export function medirCuotas(topes: { [proveedor: string]: { [ventana: string]: number } }, reloj: Date, carpeta = join(homedir(), ".t3", "caches")): Cuota[] {
+  return Object.entries(topes).map(([proveedor, ventanas]) => {
+    let medida: string | null = null;
+    let leidas: { id?: unknown; label?: unknown; usedPercent?: unknown; resetsAt?: unknown }[] = [];
+    const archivo = join(carpeta, `${proveedor}.json`);
+    if (existsSync(archivo)) {
+      try {
+        const uso = (JSON.parse(readFileSync(archivo, "utf8")) as { usageLimits?: { checkedAt?: unknown; windows?: unknown } }).usageLimits;
+        if (typeof uso?.checkedAt === "string" && !Number.isNaN(Date.parse(uso.checkedAt))) medida = uso.checkedAt;
+        if (Array.isArray(uso?.windows)) leidas = uso.windows;
+      } catch { /* caché ilegible: desconocida */ }
+    }
+    const vigente = medida !== null && reloj.getTime() - Date.parse(medida) <= VIGENCIA_MIN * 60_000;
+    return {
+      proveedor, medida,
+      ventanas: Object.entries(ventanas).map(([id, tope]): Ventana => {
+        const v = leidas.find((x) => x.id === id);
+        const usado = typeof v?.usedPercent === "number" && Number.isFinite(v.usedPercent) ? Math.round(v.usedPercent) : null;
+        const renueva = typeof v?.resetsAt === "string" ? v.resetsAt : null;
+        const estado = !vigente || usado === null ? "desconocida"
+          : renueva && Date.parse(renueva) <= reloj.getTime() ? "renovada" : usado >= tope ? "agotada" : "disponible";
+        return { id, etiqueta: typeof v?.label === "string" ? v.label : id, usado, renueva, estado };
+      }),
+    };
+  });
+}

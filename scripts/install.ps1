@@ -25,6 +25,15 @@ try {
     if ($LASTEXITCODE) { throw 'No se pudo exportar la revisión' }
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
     [IO.File]::WriteAllText((Join-Path $stage 'REVISION'), $commit)
+    # La copia exportada lleva su propio manifiesto: ruta con / -> SHA-256, excluyéndose a sí misma.
+    $stageFull = Convert-Path $stage
+    $hashes = [ordered]@{}
+    foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
+        $relative = [IO.Path]::GetRelativePath($stageFull, $file.FullName).Replace('\','/')
+        if ($relative -eq 'HASHES.json') { continue }
+        $hashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+    }
+    [IO.File]::WriteAllText((Join-Path $stage 'HASHES.json'), ($hashes | ConvertTo-Json))
     [IO.Directory]::Move($stage, $target)
     "Instalado $commit en $target"
 } finally {

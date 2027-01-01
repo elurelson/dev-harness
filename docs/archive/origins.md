@@ -1,5 +1,7 @@
 # Procedencia y compatibilidad · 2026-12-12
 
+> Documento histórico de v0.2, fuera del recorrido de lectura. El original con sus enlaces está en la revisión `f70b290`.
+
 Base de diseño en el árbol local de Prompt Studio, revisión `9727c25065dd278457e4a1e8eac68b6f2320ea89` con cambios locales. Para distinguirlos, prefijos SHA-256 de los bytes observados en docs:
 
 | Archivo | Huella | Uso |
@@ -33,6 +35,6 @@ Referencias conceptuales, sin copiar ni instalar paquetes. Huellas SHA-256 abrev
 | tdd | 969583080CAF842A | mismo commit de mattpocock/skills. Comportamiento público. Si falta codebase-design o code-review, usar estándares y revisión propia |
 | domain-modeling | D0AD21EF16C6D77E | origen sin acreditar. Usar vocabulario y casos límite sin imponer archivos nuevos |
 | codebase-design | 2C20617F87EC8AF6 | origen sin acreditar. Usar términos de diseño. Omitir el procedimiento opcional con múltiples agentes sin autorización |
-| grilling | F0596F6B01BF1585 | origen sin acreditar. La versión local pide todas las preguntas y delegar hechos. Conservar solo dependencias entre decisiones y recomendación, con el ritmo de [entrada](../method/route.md) |
+| grilling | F0596F6B01BF1585 | origen sin acreditar. La versión local pide todas las preguntas y delegar hechos. Conservar solo dependencias entre decisiones y recomendación, con el ritmo de entrada |
 
 En la sesión de construcción figuran las cinco. La auditoría de Antigravity solo identifica rutas para tdd y diagnosing-bugs de este grupo. Una ruta no prueba activación. La versión antigua de dev-harness tampoco se presupone disponible. Ante otra revisión, comparar instrucciones y dependencias antes de adoptarla. Las reglas del proyecto y los permisos siguen vigentes.

@@ -1,7 +1,7 @@
-# Antigravity · fragmento de regla
+# Antigravity
 
-Sustituí H por la raíz absoluta de la revisión elegida. Usá el párrafo en sesión o integralo tras revisar las reglas GEMINI.md e instrucciones del proyecto.
+Sustituí H por la raíz de la versión elegida y pegá el párrafo en la sesión.
 
-> Para trabajo de desarrollo consultá H/method/route.md por intención o la coordinadora H/skills/dev-harness/SKILL.md si está visible en esa versión. Admití «usá el harness». Respondé consultas claras directamente, recuperá acuerdos al retomar y hacé una pregunta por turno si falta una decisión. En operaciones sensibles verificá autorización y recuperación. Respetá las reglas del proyecto y su árbol local. Pedí autorización específica para delegar o evaluar con modelos.
+> Para trabajo de desarrollo usá H/skills/dev-harness/SKILL.md, leído como archivo. Respetá las reglas del proyecto. No uses otra skill con el mismo nombre.
 
-Si usás un manifiesto de rutas compartidas, proponé H/skills como origen y limitá la selección a dev-harness. Verificá la ubicación efectiva en una sesión nueva y el acceso a [entrada](../method/route.md). Comprobá las especialidades por separado. Ante filtros, enlaces rotos o duplicados, usá la referencia directa a la [guía](../skills/dev-harness/SKILL.md) o al método sin modificar el entorno.
+Puede haber una skill antigua llamada `dev-harness` activa en el manifiesto global. Si aparece, seguí la ruta explícita de la [skill](../skills/dev-harness/SKILL.md). Cambiar el manifiesto o las reglas globales requiere permiso del usuario.

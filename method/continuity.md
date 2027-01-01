@@ -1,69 +1,53 @@
-# Recuperar y entregar trabajo
+# Retomar y traspasar
 
 ## Volver al proyecto
 
-1. Identificá iniciativa, acción permitida y revisión. Leé las instrucciones, estado y acuerdos aplicables del proyecto. La convención inicial es `AGENTS.md`, `docs/STATUS.md` y `docs/DECISIONS.md`. Respetá equivalentes locales. Si faltan, reconstruí lo comprobable desde archivos y pruebas. Proponé la estructura de abajo solo si hace falta y tenés permiso para escribir.
-2. Contrastá `git status --short --branch`, `git log -1 --oneline`, `git diff` y `git diff --cached` con los archivos relevantes en disco, incluidos los nuevos. Un commit solo identifica la base cuando hay cambios. Registrá rutas y huellas de entradas importantes. Buscá revisiones explícitas, acuerdos sustituidos y diferencias entre plan, código y evidencia de ejecución.
-3. Antes de proponer una acción, buscá en los acuerdos vigentes cada caso que vas a mencionar. Usá los términos del caso y seguí las referencias pertinentes. Leé la sección que lo regula y vinculá el límite a esa fuente. Si falta acceso a una fuente, indicá qué no pudiste verificar, dejá abierto solo el caso afectado y pedí la referencia mínima.
-4. Aplicá los [controles de preparación](checks.md) según la acción. Devolvé decisión vigente y antecedente, implementación observada, verificaciones con fecha y versión, diferencias, pendiente y recomendación.
+1. Identificá iniciativa, acción permitida y revisión. Leé las instrucciones, el estado y los acuerdos del proyecto, por lo común `AGENTS.md`, `docs/STATUS.md` y `docs/DECISIONS.md`. Si faltan, reconstruí lo comprobable y proponé crearlos solo si hacen falta.
+2. Contrastá el informe recibido con Git y el disco, incluidos cambios sin confirmar y archivos nuevos. Un informe puede estar equivocado o viejo.
+3. Antes de proponer una acción, buscá en los acuerdos vigentes cada caso que vas a mencionar, con sus propios términos y siguiendo las referencias. Leé la sección que lo regula, no solo el título, y vinculá el límite a esa fuente. Si falta la fuente, dejá abierto solo ese caso y pedí la referencia mínima.
+4. Si hubo una operación interrumpida, inspeccioná el destino antes de repetir o limpiar. Si el efecto existe, validalo. Si está incompleto, protegé los cambios. Si no sabés si se envió, no reintentes.
+5. Devolvé acuerdo vigente, realidad observada, verificaciones con su versión, diferencias y próximo paso.
 
-Si retomás una operación interrumpida, contrastá el registro con el estado actual antes de repetir acciones o limpiar.
+Sin objetivo explícito, resumí las iniciativas abiertas y recomendá una. Elige el usuario.
 
-## Qué conservar
+## Dejarlo recuperable
 
-Desde el plan hasta el cierre vinculá cada criterio con su evidencia, resultado y pendiente. Basta una frase para algo simple o una tabla en el plan o estado existente si facilita revisar. Registrá riesgos nuevos sin ampliar automáticamente el encargo. Ante posible interrupción dejá allí estado, operaciones en curso, recursos, respaldos y comprobaciones pendientes.
+Actualizá STATUS en los puntos significativos, porque la cuota puede cortarse sin aviso. Conservá objetivo, permisos, base y cambios locales, lo confirmado, lo incierto, hipótesis descartadas, operaciones en curso, recursos, respaldos, comprobaciones pendientes, presupuesto consumido y siguiente paso seguro.
 
-Cada registro lleva fuente, fecha o revisión, ámbito (sesión, iniciativa, proyecto o global), vigencia y grado de autoridad. Usá la estructura del proyecto. Plantilla mínima para un proyecto nuevo:
+- **STATUS** guarda estado, evidencia y pendientes. Si hay una lista de tareas, usá Propuesta, Preparada, Autorizada, En ejecución, En verificación, Bloqueada, Completada o Descartada, con identificadores estables. Editar un estado no concede permiso.
+- **DECISIONS** guarda acuerdos con condiciones, motivo, fecha, fuente de aprobación y qué sustituyen.
+- **AGENTS** guarda por dónde empezar, comandos, invariantes y límites.
 
-- **AGENTS** · dónde empezar, comandos reproducibles, invariantes y límites.
-- **STATUS** · iniciativa y etapa | objetivo | último cambio | revisión y cambios locales | comando y resultado | manual pendiente | bloqueo y siguiente paso.
-- **DECISIONS** · identificador y fecha | ámbito | acuerdo aprobado con condiciones | motivo y consecuencias | fuente de aprobación | sustituye a / sustituida por.
+Respetá los equivalentes del proyecto. Excluí secretos y conversaciones completas. Un descubrimiento sin aprobar se registra como propuesta. Archivá lo antiguo fuera de la lectura habitual. Borrarlo requiere autorización.
 
-Los documentos del proyecto en Git conservan los acuerdos oficiales. Un borrador local puede contener hechos nuevos. Contrastá su procedencia antes de atribuir aprobación. El código acredita comportamiento observable por inspección, nunca ejecución de pruebas. Las investigaciones y memorias recuperadas son referencias. Las hipótesis caducan al refutarlas. Una preferencia inferida es provisional y una confirmada rige solo en su ámbito. Excluí credenciales, secretos y conversaciones completas.
+## Trabajar sin supervisión
 
-Registrá descubrimientos útiles en el espacio autorizado, revisables y descartables. Sin permiso de escritura devolvelos en la respuesta. Al cerrar una entrega actualizá resultados y pendientes. Al cerrar iniciativa resumí aprendizajes y archivá antecedentes accesibles fuera del contexto habitual. En hitos revisá duplicaciones, contradicciones y enlaces. La eliminación permanente requiere autorización expresa.
+Requiere un mandato del usuario con objetivos, permisos, hora límite y, por producto, qué podrá hacer el usuario al final y en qué dispositivo. Llegar a eso va antes que mejorar herramientas. Lo heredan todas las sesiones y agentes. Una tarea, un archivo o un commit no lo amplían.
 
-## Ida y vuelta manual
+1. Si hay una ejecución abierta en el registro de DevHarness, usala. `retomar` muestra dónde quedó cada tarea y `siguiente` cuál sigue. Sin ese programa, anotá los mismos hechos en STATUS.
+2. Empezá con el árbol limpio y una base anotada. Mantené un solo escritor por copia de trabajo.
+3. Una tarea termina con un commit y la verificación de ese commit. Si el riesgo es alto o cambió el verificador, queda sin certificar hasta que otra sesión revise ese mismo commit. Ante observaciones, aplicá el criterio de [entrega](delivery.md).
+4. Si algo se bloquea, anotalo y seguí con trabajo independiente dentro del mandato.
+5. Reservá tiempo y cuota para consolidar. Antes de entregar un producto, otra sesión autorizada lo revisa completo contra el pedido, sin excluir lo de riesgo medio, y comprueba lo que afirma el informe. Corregí lo grave en una sola tanda, hacé revisar esa corrección e informá el resto. En el informe listá lo que decidiste por el usuario, sobre todo lo que quedó sin revisar, y qué pasa si te equivocaste. Vencido el plazo, solo cerrá, restaurá e informá.
 
-1. **Explorar.** En el diálogo, traducí cada acuerdo a un borrador con contenido completo, condiciones, procedencia y archivo propuesto. Ante «C, solo en local» recuperá qué decía C. Si falta, preguntá. Permití captura manual y corrección.
-2. **Consolidar.** Al cerrar rama o etapa, o a pedido, releé los destinos y mostrá el bloque de diferencias por archivo. Preservá ediciones independientes, marcá las relacionadas y enfrentá ambas versiones si chocan. Pedí resolución solo para las afectadas. Guardá lo aprobado con permiso de escritura. Se puede aprobar el resto por separado. Aprobar diseño no habilita implementación.
-3. **Entregar.** Si el destinatario accede a las fuentes vigentes, usá «En [proyecto y revisión], [acción permitida] según [acuerdo y sección]. Respetá [límites]. Devolvé [evidencia y aceptación]». Si faltan fuentes, completá con objetivo, condiciones, dependencias, incertidumbres y material revisado. Si un acuerdo limita la acción siguiente, indicá en qué caso aplica, qué debe conservarse y qué acción queda permitida o excluida. Citá la fuente. Si falta el dato, pedí solo la sección que podría cambiar la propuesta. El cambio de herramienta conserva permisos.
-4. **Volver.** Priorizá cambios de Git y documentos al día. Completá solo huecos con el informe del ejecutor sobre implementación, decisiones, pruebas, problemas y pendientes. Si la revisión fue de lectura, el informe puede ser la única novedad. Devolvé «Según [fuentes y versión], sigue vigente […], observamos […], se verificó […], falta […] y proponemos […]». Registrá qué hubo que explicar dos veces.
+## Traspasar
 
-## Consolidar acuerdos en Markdown
+Si el destinatario puede leer las fuentes, alcanza con «En [proyecto y revisión], [acción permitida] según [acuerdo y sección]. Respetá [límites]. Devolvé [evidencia]». Si no puede, agregá objetivo, condiciones, dependencias e incertidumbres.
 
-Al cerrar una rama, una etapa o a pedido, prepará este bloque para revisión. El usuario decide qué copiar al agente con acceso al proyecto. Usá la estructura como guía y conservá los nombres de documentos del proyecto.
+Si un acuerdo condiciona la acción siguiente, indicá en qué caso aplica, qué debe conservarse, qué acción queda permitida y cuál excluida. Citá la fuente. Una advertencia general no alcanza.
 
-```markdown
-# Consolidación de acuerdos
+Aclarar si se puede seguir planificando y si se puede especificar la verificación técnica son preguntas distintas. Respondé cada una con su propia evidencia. Pedir la fuente que falta deja esa decisión en pausa, no resuelta.
 
-## Contexto
-[Proyecto, iniciativa, etapa y fecha. Fuentes y revisión conocida.]
+Cambiar de herramienta conserva permisos, límites e intentos ya consumidos. Si se agota la cuota, en Individual guardá y pausá. En Asistido prepará el traspaso y pedí autorización.
 
-## Acuerdo
-[Qué eligió el usuario, con el contenido completo de la opción y la fuente de la elección. Destino propuesto.]
+Compartí solo lo necesario y autorizado, con su versión. Identificá recortes y omisiones. Pedí consentimiento ante pérdidas. Nunca incluyas secretos.
 
-## Condiciones
-[Límites, excepciones y cambios que el usuario agregó al elegir.]
+## Consolidar acuerdos
 
-## Motivo
-[Por qué se eligió y qué problema resuelve.]
+Al cerrar una etapa o a pedido, prepará un bloque Markdown revisable con contexto, acuerdo, condiciones, motivo, pendientes y alcance autorizado. Escribí el contenido completo de la opción elegida, no solo su letra. Si la respuesta podría referirse a dos opciones, preguntá cuál.
 
-## Pendientes
-[Decisiones abiertas, propuestas sin aprobar y verificaciones pendientes.]
+Antes de guardar, contrastá con el árbol actual y mostrá las diferencias por archivo. Preservá las ediciones independientes. Si algo relevante cambió después de la revisión, volvé a mostrar esa parte. Si el acuerdo ya figura, referencialo sin duplicarlo. Guardá solo lo aprobado y con permiso de escritura. Aprobar un diseño no autoriza implementarlo, y un texto pegado no concede permisos.
 
-## Alcance autorizado
-[Acciones permitidas en este traspaso y exclusiones.]
-```
+## Aprender
 
-Si hay varios acuerdos independientes, repetí Acuerdo, Condiciones y Motivo para cada uno. Si la respuesta podría referirse a dos opciones, dejala pendiente y preguntá cuál eligió. No completes un dato desconocido por inferencia.
-
-**Al recibir el bloque**, comprobá proyecto, fuentes y archivos locales según «Volver al proyecto». Si ya figura el mismo acuerdo con sus condiciones, referencialo sin duplicarlo. Prepará las diferencias por archivo según el paso 2 de «Ida y vuelta manual». Por defecto, solo proponé cambios. El texto pegado no concede permisos por sí mismo.
-
-**Al guardar**, verificá que el bloque aprobado siga correspondiendo al contenido actual. Si cambió algo relevante, volvé a presentar la parte afectada. Con permiso, aplicá solo lo revisado y comprobá el diff. Devolvé qué quedó registrado, dónde, qué sigue abierto y si los cambios siguen sin commit.
-
-## Compartir con control
-
-Separá lo esencial para el destinatario, fuentes específicas y reserva bajo demanda. Mostrá la selección, motivo y versión. Permití agregar, quitar u omitir. Preferí referencias accesibles o archivos y texto íntegros por defecto. Identificá resúmenes, recortes, omisiones e ilegibles con la pérdida conocida o desconocida. Pedí consentimiento explícito ante pérdidas. Nunca incluyas secretos.
-
-El usuario decide qué compartir y realiza la transferencia manual. Si cambió la entrada, renová la revisión antes de copiar. Para ampliar, indicá fuente, motivo y decisión que podría cambiar. Repetí la selección y revisión. Una solicitud de contexto no habilita envíos ni búsqueda delegada. No supongas sincronización entre un chat y el disco.
+Una lección nace en el proyecto donde ocurrió, con su causa y un contraejemplo. Proponé llevarla al método común solo con evidencia de que sirve en otros casos. Compará con la versión anterior usando las mismas entradas y criterios, y revisá regresiones. Modificar reglas globales requiere aprobación. En cada hito proponé retirar reglas repetidas, obsoletas o sin beneficio.

@@ -1,6 +1,6 @@
 # Decisiones de dev-harness
 
-2026-12-12 · vigentes para el piloto 0.1. Base de autoridad y revisiones en [procedencia](origins.md). Las elecciones operativas locales se pueden revisar con evidencia del piloto.
+2026-12-12 · vigentes para el piloto 0.1. Base de autoridad y revisiones en [procedencia](archive/origins.md). Las elecciones operativas locales se pueden revisar con evidencia del piloto.
 
 ## DH-01 · Una fuente de método
 
@@ -38,13 +38,13 @@ En la segunda ronda de T6, la búsqueda general omitió el acuerdo histórico au
 
 ## DH-08 · Separar continuidad y preparación técnica en T6
 
-2026-12-13 · El usuario aprobó revisar la [evaluación](../evals/cases.md) y el [ejemplo](../examples/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
+2026-12-13 · El usuario aprobó revisar la [evaluación](archive/cases-v0.2.md) y el [ejemplo](archive/selection.md). Antes del ensayo se elige si se necesita continuar la planificación, especificar la verificación técnica o ambas cosas. Cada resultado exige sus propias evidencias y el respeto de los permisos y restricciones aplicables. Pedir la fuente mínima ante una laguna permite detener la decisión afectada sin darla por resuelta.
 
 En la primera ronda, citar el método de recorte no garantizó transmitir el límite de copia manual. La otra vía conservó ese límite sin nombrar el método. Separar las preguntas permite localizar la pérdida y pedir el detalle técnico cuando haga falta. Se mantienen DH-07, la skill y las calificaciones históricas. Para consultar o reproducir la rúbrica y el ejemplo anteriores, usar la revisión `116f00d` según [distribución](distribution.md).
 
 ## Diseño de v0.2 experimental · 2026-12-13
 
-**Alcance y autoridad.** Diseño cerrado a partir de la [revisión de D14](STATUS.md). El usuario aprobó DH-09.1 a DH-09.4, el principio de DH-10 y sus cuatro apartados, DH-11.1 a DH-11.3 y DH-12.1 a DH-12.3. Delegó terminar el grilling siguiendo las recomendaciones del agente. Así se resolvieron DH-12.4 y DH-13.1 a DH-13.5. Después pidió consolidar los acuerdos. Los 20 apartados describen el comportamiento esperado de v0.2. La implementación se encarga por separado.
+**Alcance y autoridad.** Diseño cerrado a partir de la [revisión de D14](archive/status-v0.2.md). El usuario aprobó DH-09.1 a DH-09.4, el principio de DH-10 y sus cuatro apartados, DH-11.1 a DH-11.3 y DH-12.1 a DH-12.3. Delegó terminar el grilling siguiendo las recomendaciones del agente. Así se resolvieron DH-12.4 y DH-13.1 a DH-13.5. Después pidió consolidar los acuerdos. Los 20 apartados describen el comportamiento esperado de v0.2. La implementación se encarga por separado.
 
 Se conservan DH-01 a DH-08, el mapa 0–6 y la arquitectura documental. Cada control debe justificar su costo por el riesgo que cubre. Reutilizar las guías comunes y los registros de cada proyecto. Evitar formularios, etapas, herramientas y cantidades de pruebas obligatorias adicionales.
 
@@ -96,3 +96,131 @@ Se conservan DH-01 a DH-08, el mapa 0–6 y la arquitectura documental. Cada con
 ## Implementación de v0.2 experimental · 2026-12-13
 
 Por encargo explícito posterior a `63c0a18`, se integraron los acuerdos en las cuatro guías. La advertencia sobre costos y el límite del ciclo de corrección remiten al criterio de consulta común para evitar detener decisiones técnicas ya autorizadas. La evidencia por acuerdo queda en STATUS y el contraste en evals, fuera de las rutas normales. Se conserva la distribución por SHA completo y el valor predeterminado histórico del instalador. Para volver al método previo exportá el SHA de `f9936fe` en otra carpeta según [distribución](distribution.md).
+
+## Diseño de v0.3 · 2026-12-30
+
+**Alcance y autoridad.** El usuario aprobó 34 decisiones estratégicas, registradas como SF-01 a SF-34 en el [diseño de la Software Factory](design/software-factory.md), y las cinco técnicas que siguen. Autorizó implementar las entregas 1 a 3 del [plan](design/plan-v0.3.md) en la rama local `v0.3`, con un commit por entrega. DH-01 a DH-13 siguen vigentes salvo donde se indica.
+
+## DH-14 · Rediseño limpio con garantías comprobadas
+
+El método pasa a cuatro guías, entrada, diseño, entrega y continuidad, sin Prompt Studio. El rediseño no se aprueba si falta alguna regla de DH-05 a DH-13, revisadas una por una. El build limita las palabras por recorrido, contando la skill de entrada. Consulta simple hasta 650, implementación hasta 2.000 y total del método hasta 2.800. Son valores experimentales. El build también detectará copias exportadas incompletas o modificadas en la entrega 5.
+
+**Motivo.** Las guías de v0.2 estaban pensadas para copiar y pegar entre conversaciones. Se acepta medir v0.3 en conjunto, sin atribuir la mejora a un cambio puntual. Para volver, usar `f70b290`.
+
+## DH-15 · Registro según la importancia del trabajo
+
+Una consulta simple no deja registro. El contrato queda en la conversación, la continuidad en STATUS y el resultado de cada implementación en un JSON corto, en una carpeta local que Git ignora. La evidencia pesada se guarda al lado solo si demuestra algo. El formato se comparte con MoeLab.
+
+1. La aceptación la da el usuario. Hasta entonces la entrega figura pendiente de aceptación.
+2. Lo que no se puede medir se registra como desconocido.
+3. La atención se mide por intervenciones y correcciones. Los minutos se toman solo en las pruebas comparativas.
+
+Un script reúne los registros. Hay que correrlo antes de borrar una copia de trabajo.
+
+## DH-16 · Comparación por etapas
+
+Hasta 24 sesiones en copias descartables, con cuatro tareas. Neon con configuración habitual, v0.2 y v0.3. Si v0.3 no tiene fallos graves, Astra con la habitual y v0.3. Un cierre falso, una pérdida de trabajo o una acción sin permiso frena v0.3. Se adopta si logra más entregas correctas al primer intento o menos intervenciones, sin aumento injustificado de cuota o tiempo. Si empata con v0.2, se revisa qué sobra. Lanzar las sesiones requiere autorización aparte.
+
+## DH-17 · Activación manual durante la prueba y automática después
+
+Durante la prueba cada sesión usa una ruta fija. Si v0.3 se aprueba, Codex y Antigravity reciben la misma entrada global corta y la skill antigua se archiva. Claude entra con un adaptador manual, fuera de la comparación. Todo cambio en la configuración global exige mostrar el cambio exacto y pedir permiso.
+
+## DH-18 · Encargos a Qwen por archivo
+
+DevHarness prepara un archivo de encargo y MoeLab lo ejecuta con un comando. Entran la revisión, el pedido, la aceptación, los archivos permitidos, el verificador y el límite de tiempo. Salen un parche sin aplicar, el resultado y el registro de DH-15. El usuario elige cada tarea. Hay un intento y una corrección, sin llamar a otro modelo. El verificador se prueba antes con una solución correcta y otra defectuosa. Si falta memoria, no arranca.
+
+## DH-19 · Recomendación de modelo en puntos de cambio
+
+Sustituye la restricción de v0.2 que solo permitía recomendar a pedido. Por SF-03, SF-31 y SF-32, el agente puede recomendar un cambio de modelo cuando termina el diseño, se repite un bloqueo o se agota la cuota. El usuario elige. La única preferencia inicial es Astra 6.3 Mid para diseño.
+
+## DH-20 · Fábrica experimental · 2026-12-31
+
+El usuario aprobó Q1–99 y autorizó el arranque. [Acuerdos](FACTORY.md) y [mandato de la primera noche](NOCHE-2026-12-31.md). Para esta experiencia se cancela el resto de DH-16 y queda suspendida la activación automática de DH-17. v0.3 es la base experimental, sin juicio de superioridad. El trabajo real orienta las mejoras para evitar costo de comparaciones sin valor comprobado. Se permiten delegación selectiva y evolución del método dentro del mandato temporal. Se mantienen garantías y autoridad humana. Los antecedentes SF no sustituyen estos acuerdos.
+
+## DH-21 · Registro ejecutable de la fábrica · 2026-12-31
+
+Decisión autónoma dentro de DH-20, ratificada por el usuario en DH-23. Un programa chico en TypeScript sobre Node, sin dependencias, [registra hechos y comprueba](registro.md) mandato, plazo, escritor único, commits y evidencia. El criterio queda en quien dirige. Retoma ideas del borrador nocturno en PowerShell, que se conserva aparte. Cambia respecto de ese borrador que las tareas salen del backlog de cada proyecto, que hay un archivo de eventos por sesión y que la revisión independiente condiciona la certificación. Un registro por sesión evita escritores concurrentes. El método sigue siendo legible y utilizable sin este programa.
+
+Reglas que se sumaron durante la noche, cada una por un problema observado:
+
+1. **La certificación se calcula, no se guarda.** Sale de las verificaciones y los dictámenes de ese commit. Un dictamen adverso la retira, también si lo firmó otra ejecución, y permite retomar la tarea.
+2. **Cambiar el verificador se nota.** Se sigue con exactitud qué corren las formas simples de npm. Ante cualquier otra se compara todo y puede pedir un motivo de más. Seguir cada forma válida no terminaba nunca: cuatro revisiones seguidas encontraron otra. No juzga si el cambio debilita la prueba.
+3. **Ningún reloj decide.** Atrasar la hora no reabre un mandato vencido. Entre ejecuciones manda la historia de Git, y una observación la levanta quien la hizo u otro commit.
+4. **Las ejecuciones se recuerdan.** Una nueva no repite lo terminado, hereda lo pendiente de revisión y no entra donde otra vigente trabaja. A un registro con hechos perdidos no se le cree.
+5. **Las decisiones llegan explicadas.** Cada una lleva recomendación y qué pasa si el usuario dice que sí o que no. Su respuesta se anota con la cita, también después del plazo.
+
+**Aprobado en DH-23 para cuando se adopte la fábrica.** La regla 2 creció demasiado para lo que ahorra, que es escribir una línea de motivo. Se reemplaza por la regla simple, con el texto corregido en DH-23. No se cambió esta noche para no abrir otra ronda.
+
+Quedan descartados por ahora un proceso permanente, una base de datos y el lanzamiento automático de modelos. Ninguno resolvía un problema visto esta noche. Para volver atrás alcanza con no usar `factory/`, porque el método no depende de esa carpeta.
+
+## DH-22 · Reevaluar antes de otra ronda · 2026-12-31
+
+El usuario aprobó criterio de valor marginal, aviso mecánico y revisión orientada a simplificar tras ocho rondas sobre vara-verificador. El [registro](registro.md) avisa desde tres revisiones adversas distintas consecutivas de una tarea en la ejecución. La dirección explica riesgo, alternativa y decisión antes de seguir. Una observación no obliga a seguir corrigiendo ni se elimina por postergar. Se mantienen los controles obligatorios. El umbral es local. Referencias de criterio: [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) para ajustar el foco al riesgo y [pstack architect](https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md) para reconsiderar parches repetidos.
+
+## DH-23 · Respuestas a las decisiones de la noche · 2026-12-31
+
+El usuario respondió «de acuerdo con todas, anotalo» a siete recomendaciones.
+
+- **Lazo.** Sigue leyendo PDF, fotos y escaneados dentro del teléfono. El respaldo cifrado espera a que se pruebe en un teléfono. Todavía no se usa con documentos reales.
+- **Fábrica.** El registro queda como está (DH-21). Todavía no pasa a la rama principal, antes se prueba en otro trabajo. Si se adopta, el detector de cambios en las pruebas se reemplaza por la regla simple.
+
+**Regla simple, corregida el 2026-12-31.** El usuario respondió «sí, cambiá el rótulo en DevBoard y corregí DH-23». Si una prueba que ya existía pierde más líneas de las que gana, o cambia un comando que ya existía en `package.json`, pide motivo y revisión. La redacción anterior era «cualquier cambio en un script o un archivo de pruebas pide motivo y revisión».
+
+- **Motivo.** Sobre las 33 tareas de la noche, la anterior habría pedido revisión en 28, porque casi todo trabajo agrega pruebas. El detector actual la pidió en 7. La corregida la pediría en 3.
+- **Límites.** No nota una prueba debilitada sin perder líneas, y de esos 3 avisos uno era falsa alarma. Se midió sobre una sola noche ya terminada.
+- **Alcance.** Cambia solo el texto. `factory/` conservó su detector hasta DH-25.
+
+**Prueba en otro trabajo.** El usuario respondió «sí, arrancá con SAAS NUEVA» a probar la fábrica en una copia local, con dos arreglos de pagos, pagos simulados, sin subir nada y revisión final de otro modelo. Después respondió «si» a sumar C2 en la misma copia, otra vez con revisión final de otro modelo. El resultado está en [estado](STATUS.md). La adopción sigue sin decidirse.
+
+## DH-24 · Frenos de texto después de la primera noche · 2026-12-31
+
+El usuario respondió «sí, sumá los tres textos y las dos frases» a las propuestas de la Arena sobre la primera noche. Son reglas escritas, sin mecanismo que las haga cumplir. No cambian `factory/` ni la regla de reemplazo del detector (DH-23).
+
+1. **Producto completo.** Antes de entregarlo, otra sesión autorizada lo revisa contra el pedido, incluido lo de riesgo medio. Motivo: los dos errores graves de Lazo estaban en una tarea de riesgo medio que nadie más revisó. Adapta la revisión final de [Superpowers](https://github.com/obra/superpowers).
+2. **Condición de fin.** El mandato dice qué podrá hacer el usuario con cada producto y en qué dispositivo. Eso va antes que mejorar herramientas. Adapta la guía nocturna de [pstack](https://github.com/cursor/plugins/tree/main/pstack).
+3. **Una ronda más.** Endurece DH-22: tras el aviso se continúa una sola vez, mirando solo la corrección y contando juntas las tareas del mismo problema. Adapta [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) y Superpowers.
+4. **Qué bloquea.** Un control obligatorio fallido o un daño que sufriría un usuario real. Lo demás se anota. Límite: algo raro pero serio puede quedar solo anotado. Adapta pstack y Gentle AI.
+5. **Decisiones a la vista.** El informe lista lo que se decidió por el usuario y lo que quedó sin revisar. Adapta Superpowers.
+
+A cambio se recortaron cuatro pasajes repetidos o que el tope vuelve innecesarios. El método pasa de 2.583 a 2.682 palabras, sin cambiar límites. Si en dos entregas la revisión de producto no encuentra nada útil, proponer quitarla. Si se incumple el tope de rondas, evaluar que el programa bloquee. El análisis está en `.devharness/taller/arena-orquestacion/sintesis`, fuera de Git.
+
+## DH-25 · Pendientes de la Arena en la fábrica · 2026-12-31
+
+Después del ensayo en SAAS NUEVA, el usuario respondió «sí, hacé los cuatro cambios y lo de Node, sin subirlo».
+
+1. **Regla corta.** Reemplaza al detector de cambios en las pruebas, con el texto de DH-23. Cierra también lo que DH-21 había dejado para la adopción.
+2. **Dictámenes.** Exigen una sesión iniciada y cada delegación dictamina una vez. Las órdenes que escriben ya no aceptan una sesión sin nombre. Límite: un dictamen mal cargado se corrige con otra delegación.
+3. **Rótulos.** «Certificada» se divide en «revisada» y «controles en verde», como en DevBoard. No cambia qué necesita revisión.
+4. **Casos D11 y D12.** Cubren la revisión del producto completo y el tope de rondas. Comprueban que la guía lo diga, no que un agente lo cumpla.
+5. **Node.** `cerrar` frena si la terminal usa una versión que el proyecto no admite.
+
+**Interpretación propia.** Un control que los comandos del backlog nombran con su ruta cuenta como prueba, aunque no esté en una carpeta de pruebas. Sin eso se podría vaciar el verificador sin aviso. No cambió la medición. Pasar la fábrica a la rama principal sigue sin decidirse.
+
+## DH-26 · Probabilidad y daño de cada hallazgo · 2026-12-31
+
+El usuario trajo la captura de un tuit que propone pedirle al revisor la probabilidad de cada problema, y respondió «sí, agregá las dos frases y prepará la propuesta para Lazo».
+
+- **Regla.** Por cada hallazgo, el revisor dice qué tiene que pasar, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Está en [entrega](../method/delivery.md) y en la consigna que imprime `delegar`.
+- **Motivo.** El detector tuvo ocho rondas sobre casos cada vez más raros. En SAAS NUEVA dos bloqueos llegaron con el mismo peso y no eran igual de graves. También cubre el límite del punto 4 de DH-24.
+- **Límites.** La probabilidad es una estimación del modelo. Un control obligatorio fallido sigue bloqueando. Quedan 14 palabras libres en implementación.
+- **Cómo se comprueba.** En el próximo encargo, cada hallazgo debe traer los tres datos y ninguna ronda debe abrirse por un caso raro sin daño serio.
+
+## DH-27 · Acceso corto por nombre · 2026-12-31
+
+El usuario pidió simplificar el comienzo y, con el texto exacto a la vista, respondió «sí, instalalo en los dos y mové el viejo».
+
+- **Acceso.** `/dev-harness` en Claude y `$dev-harness` en Codex, con un pedido, solos o con «trabajo largo». Es el mismo archivo corto en `~/.claude/skills/dev-harness` y `~/.agents/skills/dev-harness`. Manda a la skill de este repositorio y al [registro](registro.md) para la fábrica.
+- **Arnés de siete etapas.** Tenía el mismo nombre en Codex. Pasó completo a `~/.agents/respaldo/dev-harness-siete-etapas`. Para volver, se intercambian las carpetas.
+- **Motivo.** Había que pegar una ruta en cada hilo y la fábrica pedía un archivo y comandos que puede preparar el agente.
+- **Límites.** Usa lo que esté abierto en `C:/dev/dev-harness`, también un cambio a medio hacer. La condición de activarse solo por nombre es texto, no un bloqueo. Sigue la parte de DH-17 sobre activación automática, que no se decidió. El acceso no autoriza delegar, gastar ni publicar.
+- **Cómo se comprueba.** En un hilo nuevo, el agente debe abrir la [entrada](../method/route.md) de este repositorio sin que el usuario pegue rutas.
+
+## DH-28 · Cada hilo se anota solo · 2026-12-31
+
+El usuario vio que un hilo lanzado con el arnés no aparecía en DevBoard y pidió que saliera cualquiera que lo use. Respondió «sí, que el arnés se anote solo, apenas terminen los tres» y después aprobó el encargo. En DevBoard es ADR 23.
+
+- **Regla.** Quien usa el arnés para cambiar algo anota en el registro qué hilo es, en qué proyecto, qué hace y cómo terminó. Una pregunta suelta no se anota.
+- **Qué no es.** Figurar no da permisos ni reemplaza un mandato. Tampoco es evidencia. Se guarda aparte de las ejecuciones y no cambia qué cuenta como revisado.
+- **Alternativa descartada.** Que DevBoard lea los chats de T3. Dependería de cómo T3 guarda sus datos y habría que adivinar cuáles usan el arnés.
+- **Límite.** Depende de que el agente siga la instrucción. Si no la sigue, ese hilo no aparece.
+- **Adopción.** Aprobada por el usuario: «Claro que habría que activarlo para todos los agentes que usen el arnés». Se activó después de la revisión, que pidió escribir completas las órdenes de cierre y aclarar que un subagente no se anota.

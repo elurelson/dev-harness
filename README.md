@@ -1,31 +1,46 @@
-# dev-harness · 0.2 experimental
+# DevHarness · 0.3 en prueba
 
-Un método en Git y Markdown para decidir qué hacer, pasar de una conversación a un repositorio y volver con evidencia. El usuario elige la herramienta y mantiene el control sobre el trabajo autorizado.
+Un método en Git y Markdown para que un agente entienda el pedido, trabaje dentro de tus permisos y demuestre el resultado. Sirve con Codex, Antigravity, Claude o ChatGPT. Vos elegís la herramienta y aceptás cada entrega.
 
-## Primer uso, sin instalación
+## Usarlo
 
-Abrí [la tabla de entrada](method/route.md) junto con las instrucciones del proyecto. Si querés probar el recorrido sin otro agente, leé la ficha de [selección del modelo](examples/selection.md), redactá el próximo paso y comparalo con la ida y el retorno del ejemplo. Repetí entrando por la [skill opcional](skills/dev-harness/SKILL.md).
+Abrí el hilo en la carpeta del proyecto y escribí `/dev-harness` en Claude o `$dev-harness` en Codex.
 
-Para usarlo con un agente que pueda leer ambos repositorios, desde el proyecto de trabajo podés pegar:
+- **Con un pedido** trabaja con el método.
+- **Sin nada más** cuenta en qué quedó el proyecto y propone un próximo paso.
+- **Con «trabajo largo» y el pedido** el agente prepara la [fábrica](docs/registro.md) y te muestra resultado, exclusiones, plazo y permisos antes de arrancar.
 
-> Usá C:\dev\dev-harness\method\route.md. En este proyecto, sigamos con la selección del modelo. Solo lectura. Recuperá el acuerdo vigente, contrastalo con lo implementado y dejame un retorno breve para seguir planificando en ChatGPT.
+En otra herramienta, o si el acceso no aparece, pegá esto y seguí con tu pedido.
 
-Para otra tarea cambiá el objetivo y el permiso. Con la coordinadora, reemplazá la ruta por `C:\dev\dev-harness\skills\dev-harness\SKILL.md`. En un chat sin disco usá el [fragmento para ChatGPT](adapters/chatgpt.md) y los textos revisados que elijas compartir. Si el proyecto es nuevo, la [plantilla mínima](method/continuity.md) permite empezar a mano.
+> Para este encargo usá C:\dev\dev-harness\skills\dev-harness\SKILL.md, leído como archivo.
 
-Ejemplo con implementación autorizada en un proyecto que ya acordó la exportación de informes.
+Ejemplo.
 
-> Usá C:\dev\dev-harness\method\route.md. Implementá localmente la exportación CSV acordada en el plan. Comprobá al reabrir el archivo que se conservan las columnas y los textos con comas. Informá resultados y pendientes. Sin commit ni publicación.
+> Agregá la exportación CSV acordada en el plan. Comprobá al reabrir el archivo que se conservan las columnas y los textos con comas. Sin commit.
 
-## Pasar acuerdos de ChatGPT al repositorio
+Hay notas para [Codex](adapters/codex.md), [Antigravity](adapters/antigravity.md), [Claude](adapters/claude.md) y [ChatGPT](adapters/chatgpt.md). El acceso y la ruta de arriba siguen la rama que esté abierta. Para fijar una versión, [exportala](docs/distribution.md).
 
-1. Con [continuity.md](method/continuity.md) disponible en el chat, pedí «Consolidá los acuerdos de esta rama en Markdown. Conservá las condiciones y separá lo pendiente».
-2. Revisá el bloque y pegalo en el agente del proyecto junto con «Usá el método de continuidad. Contrastá este bloque con el árbol actual y mostrame los cambios propuestos por archivo. Solo lectura».
-3. Revisá las diferencias y autorizá únicamente las que quieras guardar. Podés ensayar con el [caso C1](evals/cases.md).
+## Las guías
 
-## Consultar según necesidad
+- [Entrada](method/route.md). Qué hacer según el pedido, permisos y cuándo preguntar.
+- [Diseño](method/design.md). Entender el caso, seguir el recorrido y elegir la prueba.
+- [Entrega](method/delivery.md). Proteger, implementar, verificar y cerrar.
+- [Continuidad](method/continuity.md). Retomar, traspasar y conservar acuerdos.
 
-- [Etapas y decisiones abiertas](method/route.md) · [Memoria y traspasos](method/continuity.md) · [Riesgo y corrección](method/checks.md) · [Estándares](method/standards.md).
-- [Distribución y reversión](docs/distribution.md) · [Procedencia](docs/origins.md) · [Casos de evaluación](evals/cases.md).
-- Para desarrollar este repositorio, consultá [AGENTS](AGENTS.md), [estado](docs/STATUS.md) y [decisiones](docs/DECISIONS.md).
+Una consulta simple lee solo la primera. Mirá un [ejemplo completo](examples/delivery.md).
 
-Leer el método solo requiere los archivos. Git permite contrastar cambios, fijar versiones y recuperar el historial. Los scripts auxiliares usan Git y PowerShell 7. No hay dependencias de una aplicación, un servicio de memoria ni un proveedor de modelos.
+## Registro de entregas
+
+Cada implementación deja un JSON corto en `.devharness/registros` del proyecto, fuera de Git. Para reunir los de varios proyectos en `.dev-harness/registros` de tu carpeta de usuario, corré esto.
+
+```powershell
+pwsh -NoProfile -File C:\dev\dev-harness\scripts\records.ps1 C:\ruta\proyecto1 C:\ruta\proyecto2
+```
+
+Hacelo antes de borrar una copia de trabajo. Si un registro tiene un problema, el script lo nombra y no lo da por reunido.
+
+## Mantenerlo
+
+[Reglas del repositorio](AGENTS.md) · [Estado](docs/STATUS.md) · [Decisiones](docs/DECISIONS.md) · [Garantías](docs/guarantees.md) · [Casos](evals/cases.md) · [Diseño de la fábrica](docs/design/software-factory.md)
+
+Leer el método solo requiere los archivos. Los scripts usan Git y PowerShell 7.

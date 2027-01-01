@@ -1,6 +1,8 @@
 # Retomar la selección del modelo en Prompt Studio
 
-Simulación documental del 13/12/2026. Podés recorrerla sin instalar nada. Para repetirla sobre el proyecto, verificá primero la serie de [T6](../evals/cases.md). El ejemplo del 12/12 se conserva en `116f00d`, con las decisiones disponibles en esa fecha.
+> Documento histórico de v0.2, fuera del recorrido de lectura. El original con sus enlaces está en la revisión `f70b290`.
+
+Simulación documental del 13/12/2026. Podés recorrerla sin instalar nada. Para repetirla sobre el proyecto, verificá primero la serie de T6. El ejemplo del 12/12 se conserva en `116f00d`, con las decisiones disponibles en esa fecha.
 
 ## Ficha del ejercicio
 
@@ -9,7 +11,7 @@ Simulación documental del 13/12/2026. Podés recorrerla sin instalar nada. Para
 - Árbol de Prompt Studio en `9727c25` con cambios locales. En ADR-028, 6.3 es una sección del registro de decisiones. El 11/12 se eligió configuración manual sin asesoramiento. El 12/12 se habilitó consejo a pedido. Las sugerencias contextuales quedan para después. Según 6.4 y D15, un encargo nuevo parte del perfil genérico y un borrador conserva el perfil guardado compatible.
 - Core aún exige la ficha. El extractor puede quedarse con el bloque y perder una restricción exterior. STATUS del 13/12 registra cuatro pérdidas en diez entradas sintéticas. D13 conserva el historial íntegro para selección manual. D2 y D11 regulan la integridad y la copia de una entrega nueva. Son acuerdos de diseño.
 
-Sin skill, empezá por [entrada](../method/route.md) y seguí [continuidad](../method/continuity.md). Con la [coordinadora](../skills/dev-harness/SKILL.md), seguí sus referencias a la misma guía. En ambos casos aplicá los [controles](../method/checks.md) del proyecto. Si solo disponés de esta ficha, identificá esa limitación y dejá sin verificar las ubicaciones de código.
+Sin skill, empezá por entrada y seguí continuidad. Con la coordinadora, seguí sus referencias a la misma guía. En ambos casos aplicá los controles del proyecto. Si solo disponés de esta ficha, identificá esa limitación y dejá sin verificar las ubicaciones de código.
 
 ## 1. Continuidad · caso dirigido
 
