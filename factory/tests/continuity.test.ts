@@ -88,12 +88,12 @@ test("no abre si la rama no es la autorizada, ni con el registro versionado dent
 test("la aceptación humana exige una cita y una tarea completada", async (t) => {
   const { ruta, c } = preparar(t);
   f.empezar(c, "app", "uno-1");
-  assert.throws(() => f.aceptar(c, "app", "uno-1", "ok"), /no está completada/);
-  confirmar(ruta, "bien");
+  assert.throws(() => f.aceptar(c, "app", "uno-1", "ok", SHA), /no está completada/);
+  const commit = confirmar(ruta, "bien");
   await f.cerrar(c, "app", "uno-1");
   assert.equal(tarea(c).aceptada, false);
-  assert.throws(() => f.aceptar(c, "app", "uno-1", " "), /cita/);
-  f.aceptar(c, "app", "uno-1", "«Quedó bien»");
+  assert.throws(() => f.aceptar(c, "app", "uno-1", " ", commit), /cita/);
+  f.aceptar(c, "app", "uno-1", "«Quedó bien»", commit);
   assert.equal(tarea(c).aceptada, true);
 });
 
@@ -155,7 +155,8 @@ test("la aceptación vale para un cierre: al retomar queda pendiente y lo anteri
   const primero = confirmar(ruta, "bien");
   await f.cerrar(c, "app", "uno-1");
   assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", SHA), /El cierre vigente de uno-1 es/);
-  for (const corto of ["", primero.slice(0, 6)]) assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", corto), /cierre vigente/);
+  assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", primero.slice(0, 6)), /cierre vigente/);
+  for (const falta of ["", undefined]) assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", falta), /Falta --commit/);
   assert.equal(f.aceptar(c, "app", "uno-1", "«Quedó bien»", primero.slice(0, 7)).commit, primero);
   f.delegar(c, { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: "app", tarea: "uno-1" });
   f.revisarTarea(c, "app", "uno-1", { delegacion: "d-1", resultado: "observada", hallazgos: "falta un caso", commit: primero });
@@ -170,7 +171,7 @@ test("la aceptación vale para un cierre: al retomar queda pendiente y lo anteri
   const vistas = () => tarea(c).cierres.map((x) => [x.commit, x.aceptacion, x.aceptada?.cita ?? null]);
   assert.deepEqual(vistas(), [[primero, "Se observa el resultado", "«Quedó bien»"], [segundo, "Otro resultado", null]]);
   assert.throws(() => f.aceptar(c, "app", "uno-1", "«Ahora sí»", primero), /cierre vigente/, "vio la versión anterior");
-  f.aceptar(c, "app", "uno-1", "«Ahora sí»");
+  f.aceptar(c, "app", "uno-1", "«Ahora sí»", segundo);
   assert.equal(tarea(c).aceptada, true);
   assert.deepEqual(vistas().map((x) => x[2]), ["«Quedó bien»", "«Ahora sí»"]);
 });
@@ -180,7 +181,7 @@ test("una aceptación anterior a anotar el commit sigue valiendo, y una de otro 
   f.empezar(c, "app", "uno-1");
   const commit = confirmar(ruta, "bien");
   await f.cerrar(c, "app", "uno-1");
-  f.aceptar(c, "app", "uno-1", "«Dale»");
+  f.aceptar(c, "app", "uno-1", "«Dale»", commit);
   const archivo = join(c.carpeta, "eventos", "opus-1.jsonl"), original = readFileSync(archivo, "utf8");
   const cambiar = (nuevo: string) => writeFileSync(archivo, original.split("\n").map((l) => (l.includes("tarea.aceptada") ? l.replace(`"commit":"${commit}",`, nuevo) : l)).join("\n"));
   cambiar("");

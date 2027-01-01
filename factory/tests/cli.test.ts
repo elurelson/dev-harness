@@ -62,7 +62,7 @@ test("el balance posterior distingue evidencia, aceptación y defectos sin medir
   assert.equal(balance("entregar", "0").status, 0);
   assert.match(informe(), /Entregar.*parcial.*Falta probar el teléfono.*\| 0 \|/);
   assert.equal(balance("entregar", "2").status, 0);
-  f.aceptar(c, "app", "uno-1", "Acepto esta tarea");
+  f.aceptar(c, "app", "uno-1", "Acepto esta tarea", f.ver(c).estado.tareas.get("app/uno-1")!.commit!);
   assert.match(informe(), /Entregar.*\| 2 \|/);
   assert.match(informe(), /\| app \| 0 \| 1 \| 0 \| 1 \| 0 \|/);
   assert.equal(informe().match(/Falta probar el teléfono/g)?.length, 1);

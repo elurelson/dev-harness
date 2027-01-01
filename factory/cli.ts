@@ -36,7 +36,7 @@ const AYUDA = `Órdenes
     decision --decision --clase autonoma|ratificar|estrategica --texto --motivo [--recomendacion --siAprobas --siRechazas]
                                                          Lo último es obligatorio si le toca al usuario
     mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
-  aceptar --proyecto --tarea --cita [--commit]           Solo con palabras del usuario, también después del plazo
+  aceptar --proyecto --tarea --cita --commit             Solo con palabras del usuario, también después del plazo
   balance --objetivo --resultado cumplido|parcial|fallido|sin-verificar --texto [--defectos cantidad]   Después del cierre
   detallar --decision nombre|id --recomendacion --siAprobas --siRechazas      Completa una decisión ya anotada
   decidir --decision nombre|id --resultado ratificada|rechazada|postergada --cita
