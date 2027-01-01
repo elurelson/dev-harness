@@ -119,6 +119,9 @@ async function principal(): Promise<void> {
         if (encargo.commit) listo(`Revisá el cierre de ${encargo.datos["cerradaEn"]} en ${encargo.commit}`);
         avisar(v, ...pt());
         listo("Incluí en el encargo: enfocá la revisión en el riesgo concreto. Separá bloqueos de mejoras opcionales. Por cada hallazgo decí en una línea qué tiene que pasar para que ocurra, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Si se repiten parches, proponé un diseño más simple. ¿Qué eliminarías o postergarías? ¿El riesgo residual justifica otra ronda?");
+        if (f.riesgosa(v, ...pt())) {
+          listo("Por ser de riesgo alto, sumá también: en una copia temporal, nunca en la carpeta del trabajo, rompé a propósito hasta cinco cosas que importen, de a una, y mirá si las pruebas lo notan. Informá qué rompiste y qué se escapó. Borrá tu copia al terminar. Lo que se escape se anota como prueba que falta y no abre otra ronda.");
+        }
       }
       break;
     }

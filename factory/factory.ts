@@ -164,6 +164,15 @@ const versiones = (v: Vista, clave: string): Previa[] => {
   const propia = v.estado.tareas.get(clave);
   return [...(propia ? [{ ejecucion: v.mandato.id, tarea: propia, danada: v.danada }] : []), ...(v.historia.todas.get(clave) ?? [])];
 };
+/** Si la tarea es de riesgo alto o crítico, hoy o en cualquier versión registrada. Bajarlo después no lo borra. */
+export function riesgosa(v: Vista, proyecto: string, id: string): boolean {
+  const registradas = versiones(v, claveTarea(proyecto, id)).map((x) => x.tarea);
+  // Con un backlog a medio editar alcanza con lo registrado.
+  const hoy = registradas.map((t) => t.ruta).concat(v.mandato.proyectos[proyecto]?.ruta ?? []).filter((ruta) => existsSync(ruta)).map((ruta) => {
+    try { return leerBacklog(ruta, proyecto)?.tareas.find((t) => t.id === id)?.riesgo; } catch { return undefined; }
+  });
+  return [...registradas.map((t) => t.riesgo), ...hoy].some(sensible);
+}
 /**
  * Dictamen vigente de un commit. Dentro de una ejecución vale el último. Entre ejecuciones ningún reloj dice cuál fue después,
  * así que una observación frena hasta que la levante la misma ejecución que la hizo o la corrija otro commit.

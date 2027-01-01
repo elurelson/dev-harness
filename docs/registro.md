@@ -6,7 +6,7 @@ Experimental, DH-21. Un programa de Node sin dependencias (`factory/cli.ts`) ano
 
 Desde el tercer dictamen observado de delegaciones distintas para el mismo proyecto y tarea en una ejecución, `revision`, `siguiente` y `delegar --rol revisión` avisan que toca [reevaluar](../method/delivery.md). Una aprobación de esa tarea reinicia la cuenta. Cambiar de sesión o commit o revisar otra tarea no suma una ronda por sí solo. El aviso no bloquea, certifica ni sustituye revisiones.
 
-Antes de lanzar al revisor, transmitile también la consigna que imprime `delegar`. Al recibir el aviso, registrá la decisión con `anotar --tipo hito --proyecto … --tarea … --texto …`. Por ejemplo, postergar una excepción rara y dejar el control observado, o continuar hasta demostrar que un corte no pierde originales.
+Antes de lanzar al revisor, transmitile también la consigna que imprime `delegar`. Si la tarea es de riesgo alto o crítico, le pide además romper a propósito hasta cinco cosas en una copia temporal, para ver si las pruebas lo notan. Lo que se escape se anota como prueba que falta y no abre otra ronda (DH-32). Al recibir el aviso, registrá la decisión con `anotar --tipo hito --proyecto … --tarea … --texto …`. Por ejemplo, postergar una excepción rara y dejar el control observado, o continuar hasta demostrar que un corte no pierde originales.
 
 ## Qué guarda y dónde
 

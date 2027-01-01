@@ -267,6 +267,7 @@ Un hilo anterior terminó trabajo delicado sin que lo mirara otro agente y sin a
 
 - **Regla.** El agente dice quién revisó. Con riesgo alto, una regla repetida en otro programa o varias entregas juntas, pide que revise otra sesión. Si no ocurre, cierra como «sin revisar por otro». Está en [entrega](../method/delivery.md).
 - **Queda anotado.** El cierre de un hilo lleva `--reviso otro`, `yo` o `nadie`. Si falta, el arnés lo recuerda y queda como «no se sabe». DevBoard lo muestra junto al hilo. El formato está en el [registro](registro.md).
+- **Errores a propósito.** Con riesgo alto o crítico, la consigna de `delegar` le pide al revisor romper hasta cinco cosas en una copia y ver si las pruebas lo notan. Lo que se escape se anota y no abre otra ronda. En DH-30 ese ensayo mostró once errores que pasaban sin aviso.
 - **Pedir, no lanzar.** Otra revisión gasta cuota, así que sigue haciendo falta la autorización del usuario o del mandato.
 - **Motivo.** La decisión de revisar quedaba en el agente y nadie se enteraba si no lo hacía.
 - **Límites.** Es una instrucción y puede no cumplirse. En un hilo, quién revisó lo dice el agente y no se comprueba. Solo una ejecución con mandato lo demuestra. Quedan 2 palabras libres en implementación.

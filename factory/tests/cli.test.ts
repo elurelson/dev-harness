@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { ahoraIso } from "../events.ts";
 import * as f from "../factory.ts";
 import { actualizarInforme } from "../report.ts";
-import { cli, confirmar, contexto, DIRECTOR, mandato, proyecto, temporal } from "./lab.ts";
+import { cli, confirmar, contexto, DIRECTOR, escribirBacklog, mandato, proyecto, temporal } from "./lab.ts";
 
 const enHoras = (h: number) => ahoraIso(new Date(Date.now() + h * 3_600_000));
 
@@ -32,11 +32,37 @@ test("siguiente y delegar permiten resolver una revisión heredada desde la term
   const encargo = cli("delegar", ...comun, ...tarea, "--proveedor", "codex", "--modelo", "astra", "--esfuerzo", "medium", "--rol", "revisión", "--encargo", "Comprobar");
   assert.equal(encargo.status, 0, encargo.stderr);
   assert.ok(encargo.stdout.includes(commit));
+  assert.match(encargo.stdout, /rompé a propósito hasta cinco cosas/);
   const dictamen = cli("revision", ...comun, ...tarea, "--resultado", "aprobada", "--hallazgos", "Sin bloqueos", "--commit", commit, "--referencia", "informe.md");
   assert.equal(dictamen.status, 0, dictamen.stderr);
   assert.equal(f.ver(ahora).eventos.at(-1)?.datos["referencia"], "informe.md");
   assert.equal(f.ver(antes).estado.tareas.get("app/uno-1")?.certificacion, "revisada");
   assert.doesNotMatch(cli("siguiente", ...comun).stdout, /SIN REVISAR|LISTA/);
+});
+
+test("los errores a propósito se piden solo al revisar algo de riesgo alto, hoy o al empezarlo", (t) => {
+  const base = temporal(t);
+  const tareas = (...riesgos: string[]) => riesgos.map((riesgo, i) => ({ id: `t-${i}`, riesgo }));
+  const ruta = proyecto(base, "app", tareas("medio", "critico", "alto", "bajo"));
+  const c = contexto(join(base, "registro"), "dir-1", new Date());
+  f.abrir(c, JSON.stringify(mandato({ app: { ruta, rama: "trabajo" } }, { fin: enHoras(2) })));
+  f.iniciarSesion(c, DIRECTOR);
+  let serie = 0;
+  const pide = (tarea: string, rol = "revisión"): boolean => {
+    const r = cli("delegar", "--ejecucion", c.carpeta, "--sesion", c.sesion, "--proyecto", "app", "--tarea", tarea, "--delegacion", `d-${++serie}`,
+      "--proveedor", "codex", "--modelo", "astra", "--esfuerzo", "medium", "--rol", rol, "--encargo", "Mirar");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.includes("enfocá la revisión"), rol === "revisión");
+    return r.stdout.includes("rompé a propósito");
+  };
+  for (const id of ["t-0", "t-1", "t-2", "t-3"]) { f.empezar(c, "app", id); f.detener(c, "tarea.pausada", "app", id, "Ensayo"); }
+  assert.deepEqual([pide("t-0"), pide("t-1"), pide("t-2"), pide("t-3"), pide("t-1", "prueba")], [false, true, true, false, false]);
+  // Subió t-0 y bajó t-2: las dos lo piden.
+  escribirBacklog(ruta, tareas("alto", "critico", "bajo", "bajo"));
+  assert.deepEqual([pide("t-0"), pide("t-2"), pide("t-3")], [true, true, false]);
+  // Un backlog ilegible no impide revisar y vale lo registrado.
+  writeFileSync(join(ruta, "docs/backlog.json"), "{");
+  assert.deepEqual([pide("t-0"), pide("t-2")], [false, true]);
 });
 
 test("el balance posterior distingue evidencia, aceptación y defectos sin medir", async (t) => {
