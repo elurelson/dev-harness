@@ -16,7 +16,7 @@ Hacé el cambio más pequeño que demuestre un resultado completo. Para un fallo
 
 Hacé hasta tres intentos consecutivos por problema, o menos si el encargo lo fija. Repetí solo con progreso y una hipótesis nueva. Al llegar al límite, reevaluá e informá. Ante un envío incierto no reintentes.
 
-Antes de otra ronda, compará el daño probable de dejar el problema con el tiempo, cuota, mantenimiento y trabajo desplazado. Si se repiten parches, compará un diseño más simple. Si aparecen hallazgos cada vez más raros, se agrega complejidad sin utilidad o ya hubo tres revisiones seguidas con observaciones, reevaluá antes de corregir. Anotá en un hito o en STATUS el riesgo, la alternativa más simple y la decisión: continuar, simplificar, aceptar el límite dentro del mandato, postergar o eliminar. Podés continuar una sola vez, con el beneficio concreto escrito y revisando solo la corrección. Contá juntas las tareas sobre el mismo problema. Si vuelven las observaciones, simplificá, eliminá o anotá el límite y dejalo sin certificar.
+Antes de delegar o repetir, comprobá la cuota y respetá los topes. Compará el daño probable con tiempo, cuota, mantenimiento y trabajo desplazado. Ante parches repetidos, considerá simplificar. Si los hallazgos son cada vez más raros, crece la complejidad sin utilidad o hubo tres revisiones adversas seguidas, reevaluá antes de corregir. Contá juntas las tareas del mismo problema. Anotá en un hito o en STATUS riesgo, alternativa simple y decisión. Solo podés continuar una vez, con el beneficio concreto escrito y revisando solo la corrección. Si vuelven las observaciones, simplificá, eliminá o anotá el límite y dejalo sin certificar.
 
 ## Verificar
 

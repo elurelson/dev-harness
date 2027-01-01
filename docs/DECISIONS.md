@@ -224,3 +224,14 @@ El usuario vio que un hilo lanzado con el arnés no aparecía en DevBoard y pidi
 - **Alternativa descartada.** Que DevBoard lea los chats de T3. Dependería de cómo T3 guarda sus datos y habría que adivinar cuáles usan el arnés.
 - **Límite.** Depende de que el agente siga la instrucción. Si no la sigue, ese hilo no aparece.
 - **Adopción.** Aprobada por el usuario: «Claro que habría que activarlo para todos los agentes que usen el arnés». Se activó después de la revisión, que pidió escribir completas las órdenes de cierre y aclarar que un subagente no se anota.
+
+## DH-29 · Cuatro entregas de la auditoría · 2026-12-31
+
+El usuario pidió «orquesta las cuatro entregas que proponés» con el arnés, Opus y Astra Mid en modo automático. Autorizó «Sí, commits locales sin subir». Ese permiso corresponde a este encargo.
+
+1. **Integridad.** La aceptación queda en la versión que vio el usuario. Si se descarta al revisor, su aprobación deja de respaldar el cierre. Las observaciones siguen contando.
+2. **Continuidad.** Una ejecución autorizada puede resolver la revisión pendiente de un cierre anterior. Para reutilizarlo cuentan los controles comunes y el riesgo actual.
+3. **Autonomía.** Acotar la espera de verificadores vencidos, consultar las cuotas antes de delegar y mostrar impedimentos aunque los comandos hayan pasado.
+4. **Medición y simplificación.** Distinguir cumplimiento, defectos posteriores, intervención humana, revisión y costo observado. Actualizar las guías sin aumentar límites ni quitar garantías.
+
+La auditoría reprodujo cierres que arrastraban aceptación o revisión, una deuda imposible de resolver en la ejecución siguiente y un verificador que no terminaba. Los detalles operativos están en el [registro](registro.md). Siguen pendientes la evaluación en dos encargos reales y cualquier decisión de usar la fábrica por defecto.

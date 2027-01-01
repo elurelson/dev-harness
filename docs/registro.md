@@ -35,11 +35,21 @@ node factory/cli.ts ayuda
 
 **Qué respalda un cierre.** «Revisada» significa que otra sesión aprobó ese mismo commit. «Controles en verde», que pasaron sus verificadores y nadie más lo miró. Son los mismos rótulos de DevBoard.
 
+**Quién lo respalda.** Usá `revision --referencia` para guardar dónde está el dictamen original. La referencia es opcional. La dirección transcribe el resultado y el programa no autentica al revisor. Si después se descarta o cancela la delegación, deja de contar su aprobación. Sus observaciones se conservan. La aceptación humana queda junto al commit y al requisito de ese cierre. Al retomar, la nueva entrega vuelve a esperar respuesta.
+
+**Cuota antes de delegar.** Cada `delegar`, incluidas las rondas adicionales, mide las ventanas configuradas para ese proveedor. Si alguna alcanzó el tope, guarda la medición y rechaza la delegación. Si la caché falta, es vieja o tiene fecha futura, avisa que el dato es desconocido. Una ventana renovada espera una lectura nueva. Ninguno de esos avisos acredita saldo. Si el mandato exige certeza, frená hasta confirmarlo. Sin topes configurados no se consulta la caché. La orden solo controla los encargos que pasan por ella.
+
 **Cuándo pide motivo y revisión (DH-23).** Si cambian la aceptación, el riesgo o los comandos del backlog. Si una prueba que ya existía pierde más líneas de las que gana. Si cambia o desaparece un comando que ya existía en algún `package.json`. Cuenta como prueba lo que está en una carpeta de pruebas, termina en `.test` o `.spec`, o es un control que los comandos del backlog nombran con su ruta. No nota una prueba más débil del mismo largo ni un control al que se llega por otro script.
 
 **Con qué Node corre.** Antes de verificar, `cerrar` compara el `node` de la terminal con `engines.node` de `package.json` o, si no está, con la versión mayor de `.nvmrc` o `.node-version`. Si no sirve, frena sin gastar un intento. Un rango que no reconoce no frena.
 
 ## Varias ejecuciones
+
+Indicá la carpeta de la ejecución con `--ejecucion` o `DEVHARNESS_EJECUCION`. Por defecto se elige el mandato modificado más recientemente, incluso si ya terminó. Una ejecución cerrada no ofrece nuevas tareas. En el margen de cierre o vencido el plazo, las candidatas se muestran pendientes.
+
+**Resolver una revisión heredada.** En la ejecución nueva, con el objetivo y la delegación autorizados, consultá `siguiente`. Para un cierre pendiente de revisión, usá `delegar --rol revisión` con proyecto y tarea originales, sin `empezar`. La orden indica el commit completo. Encargá revisar ese commit y registrá el dictamen con `revision` y el mismo SHA. No se reescribe la ejecución anterior ni se exige un commit ficticio. Si otra ejecución observó el trabajo, hay que corregirlo.
+
+Cuando sube el riesgo a alto o crítico, el cierre requiere revisión aunque antes alcanzaran los controles. Los verificadores comunes actuales deben haber pasado sobre el cierre o sobre un cierre posterior que lo incluya. También deben coincidir el objetivo original, los verificadores propios y la aceptación. Reasignar una tarea a otro objetivo no habilita revisar el cierre anterior.
 
 Cada mandato abre una ejecución nueva y las anteriores quedan guardadas al lado, solo para leer. `siguiente` no ofrece lo que otra ya terminó, da por cumplidas esas dependencias y recuerda cómo quedó lo pausado, bloqueado u observado. También lista lo terminado sin revisar. Una tarea terminada cuenta solo si su commit sigue en la historia de la carpeta, nadie la observó, su evidencia está intacta, se sigue pidiendo lo mismo, y su registro está completo y coincide con el sellado. Si le faltan hechos se vuelve a ofrecer, con el aviso. Tampoco se le cree dentro de esa ejecución: sus cierres figuran «sin evidencia» y hay que seguir en una nueva. Una línea cortada a medio escribir no cuenta como hecho perdido. Los proyectos se reconocen por carpeta, no por nombre. No se puede empezar donde otra ejecución vigente tiene una tarea en curso o una delegación que implementa, aunque dos órdenes simultáneas de ejecuciones distintas podrían no verse.
 
@@ -51,6 +61,19 @@ Cada mandato abre una ejecución nueva y las anteriores quedan guardadas al lado
 
 El riesgo `alto` o `critico` exige una revisión independiente. Una tarea cuyo objetivo no está en el mandato no se ofrece ni se puede empezar. DevBoard muestra la ejecución sin configurar nada más.
 
+## Medir una entrega
+
+Durante el trabajo anotá cada intervención necesaria del usuario con `anotar --tipo intervencion --texto "…"`. Después de `fin-ejecucion`, registrá el resultado por objetivo. Ejemplo en la misma ejecución y con sesión identificada.
+
+```powershell
+node factory/cli.ts balance --objetivo primera-entrega --resultado parcial --texto "Exporta y reabre en PC. Falta probar en teléfono."
+node factory/cli.ts informe --archivo informe.md
+```
+
+El balance admite `cumplido`, `parcial`, `fallido` o `sin-verificar`. Guarda un hito con el resultado declarado y su evidencia. Para actualizarlo repetí la orden con `--defectos N` indicando el total observado desde la entrega. Omitirlo significa desconocido. Vale el último balance del objetivo. No acepta tareas ni habilita trabajo.
+
+El informe separa ese resultado de la aceptación humana, las intervenciones anotadas, los dictámenes distintos por delegación y los segundos de verificación por proyecto. Cada intento aporta la duración del comando más largo porque corren en paralelo. Esto permite comparar la verificación del arnés con la del producto si tienen proyectos separados. No mide horas humanas, costo monetario ni cantidad de agentes. Si un intento se rechazó, el informe incluye el impedimento aunque todos sus comandos hayan pasado.
+
 ## Formato de un evento
 
 ```json
@@ -60,6 +83,8 @@ El riesgo `alto` o `critico` exige una revisión independiente. Una tarea cuyo o
 Cada decisión lleva una clase: `autonoma`, `ratificar` o `estrategica`. Las dos últimas esperan al usuario y por eso piden recomendación y consecuencias de cada respuesta. `detallar` las completa en una ya anotada. `decidir` anota su respuesta con la cita (`ratificada`, `rechazada` o `postergada`, que es un «todavía no») y `aceptar` hace lo mismo con una tarea. Las dos se pueden usar después del plazo.
 
 Un cierre sin verificación aprobada del mismo commit no vale, aunque la línea exista. `n` crece de a uno por sesión y permite notar tramos perdidos. Los tipos y sus controles están en `factory/events.ts`. Para agregar un campo, sumalo en `datos`. Un cambio que rompa lectores exige otra `v`.
+
+Desde DH-29, `tarea.aceptada` identifica el `commit` y conserva `datos.aceptacion` y `datos.cita`. Las aceptaciones antiguas corresponden al cierre vigente en el momento de anotarlas. En revisiones heredadas, `delegacion.iniciada` indica el `commit` y `datos.cerradaEn` identifica la ejecución de origen. Puede haber una `tarea.revisada` sin implementación en la misma ejecución. La referencia al dictamen va en `datos.referencia`. El balance usa `hito.registrado` con el identificador del objetivo en `datos.balance`.
 
 Los consumidores leen sin escribir. Deben ignorar una línea final truncada o marcada con `#cortada`, tomar cualquier otra que no se lea como un hecho perdido, descartar repetidos por `id`, informar los huecos y no dar por activa una sesión solo porque no figura terminada.
 
@@ -113,6 +138,6 @@ Las líneas dañadas se tratan como en las ejecuciones: se ignora una final trun
 - Detecta un mandato cambiado, pero no impide que un agente con permiso de escritura rehaga toda la carpeta. La autoridad sigue en el pedido del usuario.
 - Los archivos ignorados por Git, como las dependencias instaladas, influyen en la verificación y no quedan identificados.
 - El filtro de secretos reconoce formatos comunes. No reemplaza el cuidado al escribir.
-- Un verificador puede seguir corriendo si se mata a quien lo lanzó. Antes de repetir, mirá los procesos. Los candados sí se liberan solos, porque son bloqueos del sistema.
+- Vencido el tiempo del verificador, se intenta detener también a sus descendientes. Tras dos segundos sin confirmación o si falla la orden, la verificación falla y queda el PID con el motivo. Comprobá qué sigue vivo antes de reintentar, también si se interrumpió el lanzador. Los candados del sistema se liberan solos.
 - Los hilos dependen de que el agente cumpla la indicación. El que no se anota no aparece. Un agente lanzado desde la terminal de otro hilo puede heredar su id, salvo que use `--hilo`. Un entorno que no deja escribir fuera del proyecto tampoco permite anotarse.
 - La cuota sale de las cachés de T3. Con más de una hora de antigüedad figura como desconocida.
