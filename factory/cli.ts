@@ -36,7 +36,7 @@ const AYUDA = `Órdenes
     decision --decision --clase autonoma|ratificar|estrategica --texto --motivo [--recomendacion --siAprobas --siRechazas]
                                                          Lo último es obligatorio si le toca al usuario
     mejora --mejora --problema --solucion --motivo --efecto --limites --estado experimental|adoptada|revertida
-  aceptar --proyecto --tarea --cita                      Solo con palabras del usuario, también después del plazo
+  aceptar --proyecto --tarea --cita [--commit]           Solo con palabras del usuario, también después del plazo
   balance --objetivo --resultado cumplido|parcial|fallido|sin-verificar --texto [--defectos cantidad]   Después del cierre
   detallar --decision nombre|id --recomendacion --siAprobas --siRechazas      Completa una decisión ya anotada
   decidir --decision nombre|id --resultado ratificada|rechazada|postergada --cita
@@ -93,7 +93,7 @@ async function principal(): Promise<void> {
     case "pausar": { const [p, t] = pt(); f.detener(c, "tarea.pausada", p, t, o["motivo"]); listo(`Pausada ${t}`); break; }
     case "detallar": f.detallar(c, o["decision"], o); listo("Decisión explicada"); break;
     case "decidir": f.decidir(c, o["decision"], o["resultado"], o["cita"]); listo("Respuesta anotada"); break;
-    case "aceptar": { const [p, t] = pt(); f.aceptar(c, p, t, o["cita"]); listo(`Aceptada ${t}`); break; }
+    case "aceptar": { const [p, t] = pt(); const e = f.aceptar(c, p, t, o["cita"], o["commit"]); listo(`Aceptada ${t} en ${e.commit!.slice(0, 7)}`); break; }
     case "balance": {
       f.balance(c, pedir("objetivo"), pedir("resultado"), pedir("texto"), o["defectos"]);
       listo("Balance registrado");

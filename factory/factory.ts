@@ -381,12 +381,13 @@ export function detener(c: Contexto, tipo: "tarea.bloqueada" | "tarea.pausada", 
   });
 }
 
-/** Acepta el cierre vigente, con su commit y lo que se pedía. Si después se retoma, lo nuevo espera otra respuesta. */
-export function aceptar(c: Contexto, proyecto: string, id: string, cita: string | undefined): Evento {
+/** Acepta el cierre vigente, con su commit y lo que se pedía. Si después se retoma, lo nuevo espera otra respuesta. `visto` es el commit que miró el usuario. */
+export function aceptar(c: Contexto, proyecto: string, id: string, cita: string | undefined, visto?: string): Evento {
   return transaccion(c, (v) => {
     const t = v.estado.tareas.get(claveTarea(proyecto, id));
     const cierre = t?.estado === "completada" ? t.cierres.at(-1) : undefined;
     if (!cierre) throw new Error(`${id} no está completada`);
+    if (visto !== undefined && (!/^[0-9a-f]{7,40}$/.test(visto) || !cierre.commit.startsWith(visto))) throw new Error(`El cierre vigente de ${id} es ${cierre.commit}, no ${visto}. Mostrale esa versión al usuario antes de aceptar`);
     return { tipo: "tarea.aceptada", proyecto, tarea: id, commit: cierre.commit, datos: { cita: exigirTexto(cita, "la cita textual del usuario"), aceptacion: cierre.aceptacion } };
   });
 }

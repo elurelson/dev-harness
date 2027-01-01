@@ -124,7 +124,9 @@ test("la aceptación vale para un cierre: al retomar queda pendiente y lo anteri
   f.empezar(c, "app", "uno-1");
   const primero = confirmar(ruta, "bien");
   await f.cerrar(c, "app", "uno-1");
-  assert.equal(f.aceptar(c, "app", "uno-1", "«Quedó bien»").commit, primero);
+  assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", SHA), /El cierre vigente de uno-1 es/);
+  for (const corto of ["", primero.slice(0, 6)]) assert.throws(() => f.aceptar(c, "app", "uno-1", "«Quedó bien»", corto), /cierre vigente/);
+  assert.equal(f.aceptar(c, "app", "uno-1", "«Quedó bien»", primero.slice(0, 7)).commit, primero);
   f.delegar(c, { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: "app", tarea: "uno-1" });
   f.revisarTarea(c, "app", "uno-1", { delegacion: "d-1", resultado: "observada", hallazgos: "falta un caso", commit: primero });
   assert.equal(tarea(c).aceptada, true, "una observación no borra lo que dijo el usuario");
@@ -137,6 +139,7 @@ test("la aceptación vale para un cierre: al retomar queda pendiente y lo anteri
   assert.equal(tarea(c).aceptada, false, "cerrar de nuevo no hereda la respuesta");
   const vistas = () => tarea(c).cierres.map((x) => [x.commit, x.aceptacion, x.aceptada?.cita ?? null]);
   assert.deepEqual(vistas(), [[primero, "Se observa el resultado", "«Quedó bien»"], [segundo, "Otro resultado", null]]);
+  assert.throws(() => f.aceptar(c, "app", "uno-1", "«Ahora sí»", primero), /cierre vigente/, "vio la versión anterior");
   f.aceptar(c, "app", "uno-1", "«Ahora sí»");
   assert.equal(tarea(c).aceptada, true);
   assert.deepEqual(vistas().map((x) => x[2]), ["«Quedó bien»", "«Ahora sí»"]);
