@@ -40,6 +40,8 @@ Al encargar una revisión, acotá el foco al riesgo concreto y pedí distinguir 
 
 Informá por separado implementación, verificación, revisión y cierre, sin promedios que oculten bloqueos. Vinculá cada criterio con evidencia, resultado y pendiente, desde el plan hasta el cierre. Registrá riesgos nuevos sin ampliar el encargo. Para algo simple basta una frase.
 
+Decí quién revisó. Si el riesgo es alto, otro programa repite la regla o se juntan varias entregas, pedí que revise otra sesión. Si no ocurre, cerrá como «sin revisar por otro».
+
 Cerrá sin pedir otra confirmación cuando el alcance esté completo, la aceptación demostrada, los controles obligatorios en verde, la revisión sin bloqueos, el trabajo protegido, la continuidad actualizada y las validaciones humanas cumplidas. Un control obligatorio fallido impide certificar aunque ya fallara antes. Si no podés certificar, informá lo pendiente y la intervención mínima. Cerrar no autoriza commit, push, publicación, despliegue ni migración.
 
 Al terminar o cortar una implementación, guardá el [registro](record.json) en `.devharness/registros/<id>.json` del proyecto. Creá `.devharness/.gitignore` con `*`. La evidencia va al lado, en `<id>/`. No dupliques lo que ya registró una ejecución. Valores admitidos.
