@@ -243,5 +243,8 @@ El usuario pidió revisar la implementación con Opus y, ante los hallazgos, res
 1. **Registros de ejemplo comunes.** DevHarness y DevBoard repiten las mismas reglas en dos códigos. Cada uno las prueba ahora con una copia de los mismos casos. Se descartó compartir código, porque DevBoard no depende de este repositorio.
 2. **La versión del registro sigue en 1.** DH-29 cambió qué significan algunos hechos sin avisarle al lector. Subirla ahora haría que DevBoard rechace todos los eventos, y ninguna ejecución guardada tiene esos casos. El próximo cambio de significado lleva su caso de ejemplo en los dos repositorios.
 3. **Retirar una aprobación terminada.** Se admite después del cierre, solo para revisiones y solo para dar de baja. Antes una aprobación equivocada no se podía corregir.
+4. **Aceptar exige el commit.** Si es optativo, el camino habitual sigue aceptando la última versión aunque el usuario haya visto otra. Los registros viejos sin commit se siguen leyendo.
+5. **Dos ramas fusionadas.** Si cerraron la misma tarea y ningún cierre contiene al otro, vale el peor respaldado. Antes decidía el orden de lectura, y los dos programas podían responder distinto.
+6. **Retirar con la ejecución cerrada no pide sesión,** igual que aceptar, porque ya no se pueden iniciar. Retirar solo frena, nunca aprueba.
 
 **Límite.** Nada comprueba que las dos copias de los casos sigan iguales.

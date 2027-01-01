@@ -5,8 +5,9 @@
 Dos sesiones de Opus revisaron DH-29 a pedido del usuario. Encontraron que DevBoard leía el registro con las reglas anteriores y seis fallos menores en el arnés. Commits locales en `experiment/factory` y en la rama `reglas-dh29` de DevBoard, sin publicar.
 
 - **DevBoard.** Ya no conserva una aprobación descartada, entiende las revisiones heredadas, no traslada una aceptación a otra versión y tiene en cuenta el riesgo, los controles comunes y el objetivo de hoy.
-- **Contrato.** Veinte [registros de ejemplo](../factory/tests/contrato.json) se prueban en los dos repositorios. Antes del arreglo, DevBoard fallaba en doce.
-- **Arnés.** `siguiente` explica por qué algo terminado dejó de contar. `aceptar` comprueba el commit que vio el usuario. Una revisión equivocada se puede retirar después. Un tope de cuota alcanzado frena hasta que renueve.
+- **Contrato.** Los [registros de ejemplo](../factory/tests/contrato.json) se prueban en los dos repositorios. De los primeros veinte, DevBoard fallaba en doce.
+- **Arnés.** `siguiente` explica por qué algo terminado dejó de contar. `aceptar` exige el commit que vio el usuario. Una revisión equivocada se puede retirar después. Un tope de cuota alcanzado frena hasta que renueve.
+- **Revisión con Astra.** Dictaminó «no apto» sobre la primera versión de estas correcciones. Reprodujo nueve fallos, cinco en ellas y cuatro anteriores. Se corrigieron los nueve, con siete registros de ejemplo más.
 - **Datos reales.** Sobre una copia de las seis ejecuciones, DevBoard y DevHarness dan lo mismo en las 43 tareas, y nada cambió respecto de antes. Ninguna tenía estos casos.
 
 Falta integrar la rama de DevBoard en `develop`. Siguen pendientes los dos encargos reales de DH-29.
