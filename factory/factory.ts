@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
-import { cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio } from "./git.ts";
+import { cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio, linaje, type Linaje } from "./git.ts";
 import { historia, incompleto, type Historia, type Previa } from "./history.ts";
 import { conCandado, tomar } from "./lock.ts";
 import { analizarMandato, exigirAbierta, exigirDelegado, fase, sellar, type Mandato } from "./mandate.ts";
@@ -147,6 +147,14 @@ function carpetaDeTrabajo(v: Vista, proyecto: string, ruta: string | undefined):
   if (actual !== p.rama && (!actual || /^(main|master|v\d.*)$/.test(actual))) throw new Error(`Rama protegida o sin nombre: «${actual}»`);
   return elegida;
 }
+const linajes = new WeakMap<Vista, Map<string, Linaje>>();
+/** La historia de una carpeta, tal como estaba al leer esta vista. */
+function historiaDe(v: Vista, carpeta: string): Linaje {
+  const leidos = linajes.get(v) ?? new Map<string, Linaje>();
+  linajes.set(v, leidos);
+  if (!leidos.has(carpeta)) leidos.set(carpeta, linaje(carpeta));
+  return leidos.get(carpeta)!;
+}
 /** Sigue siendo el mismo pedido: igual aceptación e iguales verificadores propios. Si el registro es anterior a anotarlos, hoy no tiene que haber ninguno. Los comunes los comprueba `comunesSinPasar`. */
 const mismoPedido = (c: CierreTarea, actual: Tarea | undefined): boolean =>
   actual !== undefined && c.aceptacion === actual.aceptacion && JSON.stringify(c.verificar ?? []) === JSON.stringify(actual.verificar);
@@ -176,7 +184,8 @@ function comunesSinPasar(v: Vista, proyecto: string, cierre: CierreTarea, comune
   if (!faltan.length) return faltan;
   const claves = [...new Set([...v.estado.tareas.keys(), ...v.historia.todas.keys()])].filter((k) => k.startsWith(`${proyecto}/`));
   const posteriores = claves.flatMap((k) => versiones(v, k)).flatMap(({ tarea, danada }) => (danada ? [] : tarea.cierres)).filter((c) => c.intacto);
-  return faltan.filter((comando) => !posteriores.some((c) => paso(c, comando) && desciende(carpeta, cierre.commit, c.commit) && desciende(carpeta, c.commit, "HEAD")));
+  const contiene = historiaDe(v, carpeta);
+  return faltan.filter((comando) => !posteriores.some((c) => paso(c, comando) && contiene(cierre.commit, c.commit) && contiene(c.commit)));
 }
 type Hecha = { ejecucion: string; commit: string; /** No le falta ninguna revisión obligatoria. */ firme: boolean };
 type Registrado = CierreTarea & { ejecucion: string };
@@ -184,12 +193,12 @@ type Registrado = CierreTarea & { ejecucion: string };
 function cierresPresentes(v: Vista, proyecto: string, actual: Tarea | undefined, carpeta: string): Registrado[] {
   if (!actual) return [];
   return versiones(v, claveTarea(proyecto, actual.id)).flatMap(({ ejecucion, tarea, danada }) => (danada || tarea.objetivo !== actual.objetivo ? []
-    : tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && desciende(carpeta, c.commit, "HEAD")).map((c) => ({ ejecucion, ...c }))));
+    : tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && historiaDe(v, carpeta)(c.commit)).map((c) => ({ ejecucion, ...c }))));
 }
 /** Los más avanzados en la historia de Git. Son varios si dos ramas cerraron la misma tarea y después se fusionaron. */
-function puntas(cierres: readonly Registrado[], carpeta: string): Registrado[] {
+function puntas(cierres: readonly Registrado[], contiene: Linaje): Registrado[] {
   const unicos = cierres.filter((c, i) => cierres.findIndex((o) => o.commit === c.commit) === i);
-  return unicos.filter((c) => !unicos.some((o) => o !== c && desciende(carpeta, c.commit, o.commit)));
+  return unicos.filter((c) => !unicos.some((o) => o !== c && contiene(c.commit, o.commit)));
 }
 /**
  * El cierre que vale en esta carpeta, sin importar quién lo hizo. Decide el más avanzado en la historia de Git, porque las
@@ -198,7 +207,7 @@ function puntas(cierres: readonly Registrado[], carpeta: string): Registrado[] {
  */
 function cierreVigente(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): (Hecha & { bien: boolean | undefined }) | null {
   const actual = backlog?.tareas.find((t) => t.id === id);
-  const cierres = cierresPresentes(v, proyecto, actual, carpeta), ultimos = puntas(cierres, carpeta);
+  const cierres = cierresPresentes(v, proyecto, actual, carpeta), ultimos = puntas(cierres, historiaDe(v, carpeta));
   if (ultimos.some((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta).length)) return null;
   const juzgados = ultimos.map(({ ejecucion, commit }) => {
     const bien = dictamen(v, claveTarea(proyecto, id), commit);
@@ -220,9 +229,9 @@ function pierdeVigencia(v: Vista, proyecto: string, id: string, backlog: Backlog
   const pedidos = t.cierres.filter((c) => mismoPedido(c, actual)), intactos = pedidos.filter((c) => c.intacto);
   if (!pedidos.length) return `cambió su aceptación o sus verificadores. ${retomar}`;
   if (!intactos.length) return `falta la salida que la demuestra, o cambió. ${retomar}`;
-  const presentes = intactos.filter((c) => desciende(carpeta, c.commit, "HEAD"));
+  const presentes = intactos.filter((c) => historiaDe(v, carpeta)(c.commit));
   if (!presentes.length) return "su commit no está en esta rama. Integralo";
-  const faltan = new Set(puntas(cierresPresentes(v, proyecto, actual, carpeta), carpeta).flatMap((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta)));
+  const faltan = new Set(puntas(cierresPresentes(v, proyecto, actual, carpeta), historiaDe(v, carpeta)).flatMap((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta)));
   return `no pasó ${[...faltan].map((x) => `«${x}»`).join(", ")}, que ahora corre en todo el proyecto. ${retomar}, o cerrá otra que incluya ese commit`;
 }
 export type SinVigencia = { proyecto: string; tareas: string[]; motivo: string };
