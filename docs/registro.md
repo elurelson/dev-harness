@@ -35,9 +35,9 @@ node factory/cli.ts ayuda
 
 **Qué respalda un cierre.** «Revisada» significa que otra sesión aprobó ese mismo commit. «Controles en verde», que pasaron sus verificadores y nadie más lo miró. Son los mismos rótulos de DevBoard.
 
-**Quién lo respalda.** Usá `revision --referencia` para guardar dónde está el dictamen original. La referencia es opcional. La dirección transcribe el resultado y el programa no autentica al revisor. Si después se descarta o cancela la delegación, deja de contar su aprobación. Sus observaciones se conservan. La aceptación humana queda junto al commit y al requisito de ese cierre. Al retomar, la nueva entrega vuelve a esperar respuesta.
+**Quién lo respalda.** Usá `revision --referencia` para guardar dónde está el dictamen original. La referencia es opcional. La dirección transcribe el resultado y el programa no autentica al revisor. Si después se descarta o cancela la delegación, deja de contar su aprobación. Sus observaciones se conservan. Se puede descartar o cancelar una revisión ya terminada, también con la ejecución cerrada, pero no volver a darla por buena. La aceptación humana queda junto al commit y al requisito de ese cierre. Al retomar, la nueva entrega vuelve a esperar respuesta. Con `aceptar --commit` indicás qué versión vio el usuario, y se rechaza si ya no es la vigente.
 
-**Cuota antes de delegar.** Cada `delegar`, incluidas las rondas adicionales, mide las ventanas configuradas para ese proveedor. Si alguna alcanzó el tope, guarda la medición y rechaza la delegación. Si la caché falta, es vieja o tiene fecha futura, avisa que el dato es desconocido. Una ventana renovada espera una lectura nueva. Ninguno de esos avisos acredita saldo. Si el mandato exige certeza, frená hasta confirmarlo. Sin topes configurados no se consulta la caché. La orden solo controla los encargos que pasan por ella.
+**Cuota antes de delegar.** Cada `delegar`, incluidas las rondas adicionales, mide las ventanas configuradas para ese proveedor. Si alguna alcanzó el tope, guarda la medición y rechaza la delegación. Si la caché falta, es vieja o tiene fecha futura, avisa que el dato es desconocido. Un tope alcanzado con fecha de renovación sigue frenando hasta esa fecha, aunque la lectura sea vieja. Una ventana renovada espera una lectura nueva. Ninguno de esos avisos acredita saldo. Si el mandato exige certeza, frená hasta confirmarlo. Sin topes configurados no se consulta la caché. La orden solo controla los encargos que pasan por ella.
 
 **Cuándo pide motivo y revisión (DH-23).** Si cambian la aceptación, el riesgo o los comandos del backlog. Si una prueba que ya existía pierde más líneas de las que gana. Si cambia o desaparece un comando que ya existía en algún `package.json`. Cuenta como prueba lo que está en una carpeta de pruebas, termina en `.test` o `.spec`, o es un control que los comandos del backlog nombran con su ruta. No nota una prueba más débil del mismo largo ni un control al que se llega por otro script.
 
@@ -50,6 +50,8 @@ Indicá la carpeta de la ejecución con `--ejecucion` o `DEVHARNESS_EJECUCION`. 
 **Resolver una revisión heredada.** En la ejecución nueva, con el objetivo y la delegación autorizados, consultá `siguiente`. Para un cierre pendiente de revisión, usá `delegar --rol revisión` con proyecto y tarea originales, sin `empezar`. La orden indica el commit completo. Encargá revisar ese commit y registrá el dictamen con `revision` y el mismo SHA. No se reescribe la ejecución anterior ni se exige un commit ficticio. Si otra ejecución observó el trabajo, hay que corregirlo.
 
 Cuando sube el riesgo a alto o crítico, el cierre requiere revisión aunque antes alcanzaran los controles. Los verificadores comunes actuales deben haber pasado sobre el cierre o sobre un cierre posterior que lo incluya. También deben coincidir el objetivo original, los verificadores propios y la aceptación. Reasignar una tarea a otro objetivo no habilita revisar el cierre anterior.
+
+Si algo que completó esta ejecución deja de contar, `siguiente` lo lista como «YA NO CUENTA», con el motivo y cómo seguir. `empezar` da el mismo motivo cuando frena una tarea que depende de ella. El estado de la tarea no cambia.
 
 Cada mandato abre una ejecución nueva y las anteriores quedan guardadas al lado, solo para leer. `siguiente` no ofrece lo que otra ya terminó, da por cumplidas esas dependencias y recuerda cómo quedó lo pausado, bloqueado u observado. También lista lo terminado sin revisar. Una tarea terminada cuenta solo si su commit sigue en la historia de la carpeta, nadie la observó, su evidencia está intacta, se sigue pidiendo lo mismo, y su registro está completo y coincide con el sellado. Si le faltan hechos se vuelve a ofrecer, con el aviso. Tampoco se le cree dentro de esa ejecución: sus cierres figuran «sin evidencia» y hay que seguir en una nueva. Una línea cortada a medio escribir no cuenta como hecho perdido. Los proyectos se reconocen por carpeta, no por nombre. No se puede empezar donde otra ejecución vigente tiene una tarea en curso o una delegación que implementa, aunque dos órdenes simultáneas de ejecuciones distintas podrían no verse.
 
@@ -87,6 +89,10 @@ Un cierre sin verificación aprobada del mismo commit no vale, aunque la línea 
 Desde DH-29, `tarea.aceptada` identifica el `commit` y conserva `datos.aceptacion` y `datos.cita`. Las aceptaciones antiguas corresponden al cierre vigente en el momento de anotarlas. En revisiones heredadas, `delegacion.iniciada` indica el `commit` y `datos.cerradaEn` identifica la ejecución de origen. Puede haber una `tarea.revisada` sin implementación en la misma ejecución. La referencia al dictamen va en `datos.referencia`. El balance usa `hito.registrado` con el identificador del objetivo en `datos.balance`.
 
 Los consumidores leen sin escribir. Deben ignorar una línea final truncada o marcada con `#cortada`, tomar cualquier otra que no se lea como un hecho perdido, descartar repetidos por `id`, informar los huecos y no dar por activa una sesión solo porque no figura terminada.
+
+### Registros de ejemplo
+
+[contrato.json](../factory/tests/contrato.json) tiene registros cortos y lo que se debe leer en cada uno: qué se vuelve a ofrecer, qué espera revisión, qué respalda cada cierre y cuál está aceptado. DevBoard repite estas reglas con su propio código, así que los prueba con una copia igual. Si cambia el significado de un hecho, agregá el caso acá, llevá la copia a DevBoard y corregí los dos. No hay un control automático de que las copias sigan iguales.
 
 ## Hilos sin ejecución
 
@@ -140,4 +146,4 @@ Las líneas dañadas se tratan como en las ejecuciones: se ignora una final trun
 - El filtro de secretos reconoce formatos comunes. No reemplaza el cuidado al escribir.
 - Vencido el tiempo del verificador, se intenta detener también a sus descendientes. Tras dos segundos sin confirmación o si falla la orden, la verificación falla y queda el PID con el motivo. Comprobá qué sigue vivo antes de reintentar, también si se interrumpió el lanzador. Los candados del sistema se liberan solos.
 - Los hilos dependen de que el agente cumpla la indicación. El que no se anota no aparece. Un agente lanzado desde la terminal de otro hilo puede heredar su id, salvo que use `--hilo`. Un entorno que no deja escribir fuera del proyecto tampoco permite anotarse.
-- La cuota sale de las cachés de T3. Con más de una hora de antigüedad figura como desconocida.
+- La cuota sale de las cachés de T3. Con más de una hora de antigüedad figura como desconocida, salvo un tope alcanzado que todavía no renovó.

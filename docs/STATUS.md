@@ -1,4 +1,17 @@
-# Estado · 2026-12-31
+# Estado · 2027-01-01
+
+## Correcciones de la revisión de DH-29 · DH-30
+
+Dos sesiones de Opus revisaron DH-29 a pedido del usuario. Encontraron que DevBoard leía el registro con las reglas anteriores y seis fallos menores en el arnés. Commits locales en `experiment/factory` y en la rama `reglas-dh29` de DevBoard, sin publicar.
+
+- **DevBoard.** Ya no conserva una aprobación descartada, entiende las revisiones heredadas, no traslada una aceptación a otra versión y tiene en cuenta el riesgo, los controles comunes y el objetivo de hoy.
+- **Contrato.** Veinte [registros de ejemplo](../factory/tests/contrato.json) se prueban en los dos repositorios. Antes del arreglo, DevBoard fallaba en doce.
+- **Arnés.** `siguiente` explica por qué algo terminado dejó de contar. `aceptar` comprueba el commit que vio el usuario. Una revisión equivocada se puede retirar después. Un tope de cuota alcanzado frena hasta que renueve.
+- **Datos reales.** Sobre una copia de las seis ejecuciones, DevBoard y DevHarness dan lo mismo en las 43 tareas, y nada cambió respecto de antes. Ninguna tenía estos casos.
+
+Falta integrar la rama de DevBoard en `develop`. Siguen pendientes los dos encargos reales de DH-29.
+
+**Aclaración sobre DH-29.** `bd78b70` juntó varias mejoras en un commit, contra lo acordado en FACTORY. `21b6a94` ajustó además la aceptación de `vara-verificador` y `vara-precisa`, ya cerradas, a lo aprobado en DH-25.
 
 ## Auditoría y cuatro entregas · DH-29
 
@@ -11,7 +24,7 @@ Base `ebbef58` en `experiment/factory`. La referencia local `origin/main` en `9d
 
 **Contraste con el historial.** Seis ejecuciones cerradas, 43 tareas, 266 salidas íntegras y ninguna aceptación de tarea anotada. Los resultados históricos se conservaron. En las tres ejecuciones posteriores a SAAS NUEVA ya se usó código con DH-25. Las tres tenían topes y ninguna registró mediciones.
 
-**Revisión independiente.** Una sesión de Astra detectó dos fallos al integrar. Reasignar una tarea a otro objetivo permitía revisar un cierre ajeno al mandato. Subir el riesgo dejaba el informe en verde. Ambos casos fallaron antes del arreglo y pasaron después. Otra sesión confirmó las dos correcciones en `bd78b70`. Falta comprobar la lectura de las revisiones heredadas en DevBoard. Las cifras y pendientes que siguen corresponden a sus respectivas revisiones.
+**Revisión independiente.** Una sesión de Astra detectó dos fallos al integrar. Reasignar una tarea a otro objetivo permitía revisar un cierre ajeno al mandato. Subir el riesgo dejaba el informe en verde. Ambos casos fallaron antes del arreglo y pasaron después. Otra sesión confirmó las dos correcciones en `bd78b70`. La lectura en DevBoard se comprobó y corrigió en DH-30. Las cifras y pendientes que siguen corresponden a sus respectivas revisiones.
 
 **Verificación en `9441538`.** Pasaron los tipos, las 113 pruebas de la fábrica, el build y la suite de distribución. La prueba que detiene un proceso y sus descendientes requirió ejecución fuera del sandbox de Windows. También se probó el rechazo de esa operación. La edición de las guías dejó 578 palabras en consulta, 1.966 en implementación y 2.691 en el método, con las 24 garantías.
 

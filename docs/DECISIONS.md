@@ -235,3 +235,13 @@ El usuario pidió «orquesta las cuatro entregas que proponés» con el arnés, 
 4. **Medición y simplificación.** Distinguir cumplimiento, defectos posteriores, intervención humana, revisión y costo observado. Actualizar las guías sin aumentar límites ni quitar garantías.
 
 La auditoría reprodujo cierres que arrastraban aceptación o revisión, una deuda imposible de resolver en la ejecución siguiente y un verificador que no terminaba. Los detalles operativos están en el [registro](registro.md). Siguen pendientes la evaluación en dos encargos reales y cualquier decisión de usar la fábrica por defecto.
+
+## DH-30 · Corregir lo que encontró la revisión de DH-29 · 2027-01-01
+
+El usuario pidió revisar la implementación con Opus y, ante los hallazgos, respondió «soluciona». Se hizo con commits locales sin subir, como en DH-29.
+
+1. **Registros de ejemplo comunes.** DevHarness y DevBoard repiten las mismas reglas en dos códigos. Cada uno las prueba ahora con una copia de los mismos casos. Se descartó compartir código, porque DevBoard no depende de este repositorio.
+2. **La versión del registro sigue en 1.** DH-29 cambió qué significan algunos hechos sin avisarle al lector. Subirla ahora haría que DevBoard rechace todos los eventos, y ninguna ejecución guardada tiene esos casos. El próximo cambio de significado lleva su caso de ejemplo en los dos repositorios.
+3. **Retirar una aprobación terminada.** Se admite después del cierre, solo para revisiones y solo para dar de baja. Antes una aprobación equivocada no se podía corregir.
+
+**Límite.** Nada comprueba que las dos copias de los casos sigan iguales.
