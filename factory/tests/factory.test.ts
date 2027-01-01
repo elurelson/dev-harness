@@ -5,6 +5,38 @@ import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
 import type { Mandato } from "../mandate.ts";
 import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, proyecto, temporal, type TareaLab } from "./lab.ts";
+import { seccion } from "../report.ts";
+import { analizarMandato } from "../mandate.ts";
+
+test("un tope de cuota se comprueba en cada delegación y queda visible aunque se rechace", (t) => {
+  const { base, c } = preparar(t, undefined, { cuotas: { codex: { primary: 90 }, otro: { weekly: 80 } } });
+  f.empezar(c, "app", "uno-1");
+  const encargar = (delegacion: string) => f.delegar(c, {
+    delegacion, proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión",
+    encargo: "Revisar", proyecto: "app", tarea: "uno-1",
+  }, base);
+  const poner = (usedPercent: number, checkedAt = c.reloj().toISOString()) =>
+    writeFileSync(join(base, "codex.json"), JSON.stringify({ usageLimits: { checkedAt, windows: [{ id: "primary", usedPercent }] } }));
+  poner(89);
+  encargar("primera");
+  poner(90);
+  assert.throws(() => encargar("segunda"), /codex.*primary.*agotada/);
+  assert.equal(f.ver(c).estado.delegaciones.size, 1);
+  poner(10, "2026-06-10T08:00:00-03:00");
+  assert.match(seccion(f.ver(c)), /90 %.*agotada/);
+  encargar("tercera");
+  const vista = f.ver(c);
+  assert.equal(vista.eventos.filter((e) => e.tipo === "cuota.medida" && e.datos["proveedor"] === "codex").length, 3);
+  assert.match(seccion(vista), /primary.*desconocida/);
+  assert.doesNotMatch(seccion(vista), /10 %/);
+});
+
+test("las cuotas solo admiten proveedores y porcentajes válidos", () => {
+  const m = mandato({ app: { ruta: process.cwd(), rama: "trabajo" } });
+  for (const cuotas of [{ "../otro": { ventana: 90 } }, { codex: { primary: "90" } }, { codex: { primary: 101 } }, { codex: null }, []]) {
+    assert.throws(() => analizarMandato(JSON.stringify({ ...m, cuotas })), /cuotas/);
+  }
+});
 
 function preparar(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }], cambios: Partial<Mandato> = {}) {
   const base = temporal(t);

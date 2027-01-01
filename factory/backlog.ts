@@ -10,16 +10,21 @@ export type Tarea = {
   id: string; titulo: string; objetivo: string; aceptacion: string;
   riesgo: Riesgo; depende: string[]; verificar: string[];
 };
-export type Backlog = { verificar: string[]; tareas: Tarea[] };
+export type Backlog = {
+  verificar: string[]; tareas: Tarea[];
+  /** Cómo dejar lista una copia recién sacada de Git. Si está, los controles corren en una copia así. Puede estar vacío. */
+  preparar: string[] | null;
+};
 
 const lista = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string" && x.trim() !== "");
 
 export function analizarBacklog(texto: string, nombre: string): Backlog {
   const fallo = (motivo: string): never => { throw new Error(`Backlog de ${nombre} inválido: ${motivo}`); };
-  let b: { v?: unknown; verificar?: unknown; tareas?: unknown };
+  let b: { v?: unknown; verificar?: unknown; tareas?: unknown; preparar?: unknown };
   try { b = JSON.parse(texto); } catch { return fallo("no es JSON"); }
   if (b?.v !== 1) fallo("versión no admitida");
   if (!lista(b.verificar) || !b.verificar.length) return fallo("falta el verificador del proyecto");
+  if (b.preparar !== undefined && !lista(b.preparar)) return fallo("preparar debe ser una lista de comandos");
   if (!Array.isArray(b.tareas)) return fallo("faltan tareas");
   const vistas = new Set<string>();
   const tareas = b.tareas.map((t: Partial<Tarea>) => {
@@ -35,7 +40,7 @@ export function analizarBacklog(texto: string, nombre: string): Backlog {
     vistas.add(t.id);
     return { id: t.id, titulo: t.titulo!, objetivo: t.objetivo!, aceptacion: t.aceptacion!, riesgo: t.riesgo!, depende, verificar };
   });
-  return { verificar: b.verificar, tareas };
+  return { verificar: b.verificar, tareas, preparar: b.preparar ?? null };
 }
 
 export function leerBacklog(ruta: string, nombre: string): Backlog | null {
@@ -45,5 +50,5 @@ export function leerBacklog(ruta: string, nombre: string): Backlog | null {
 
 /** Identifica qué se prometió al empezar, para notar si cambian la aceptación o el verificador en el camino. */
 export function huellaTarea(t: Tarea, b: Backlog): string {
-  return createHash("sha256").update(JSON.stringify([t.objetivo, t.aceptacion, t.riesgo, t.verificar, b.verificar])).digest("hex").slice(0, 16);
+  return createHash("sha256").update(JSON.stringify([t.objetivo, t.aceptacion, t.riesgo, t.verificar, b.verificar, ...(b.preparar ? [b.preparar] : [])])).digest("hex").slice(0, 16);
 }

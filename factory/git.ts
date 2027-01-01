@@ -27,6 +27,22 @@ export const raizDe = (ruta: string): string => git(ruta, "rev-parse", "--show-t
 export function desciende(ruta: string, base: string, punta: string): boolean {
   return spawnSync("git", ["-C", ruta, "merge-base", "--is-ancestor", base, punta], { windowsHide: true }).status === 0;
 }
+/** Dice si un commit está en la historia de otro, o de HEAD. Lee la historia una vez, para no llamar a Git en cada comparación. Conoce solo lo que alcanza HEAD: de un commit de afuera dice que no está. */
+export type Linaje = (commit: string, punta?: string) => boolean;
+export function linaje(ruta: string): Linaje {
+  let lineas: string[][];
+  try { lineas = git(ruta, "rev-list", "--parents", "HEAD").split("\n").map((l) => l.split(" ")); } catch { return () => false; }
+  const padres = new Map(lineas.map(([commit, ...resto]) => [commit!, resto]));
+  return (commit, punta) => {
+    if (!padres.has(commit) || punta === undefined) return padres.has(commit);
+    const vistos = new Set([punta]);
+    for (const c of vistos) {
+      if (c === commit) return true;
+      for (const padre of padres.get(c) ?? []) vistos.add(padre);
+    }
+    return false;
+  };
+}
 export function commitsDesde(ruta: string, base: string): string[] {
   return git(ruta, "log", "--format=%h %s", `${base}..HEAD`).split("\n").filter(Boolean);
 }

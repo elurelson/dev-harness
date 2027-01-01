@@ -16,7 +16,7 @@ Hacé el cambio más pequeño que demuestre un resultado completo. Para un fallo
 
 Hacé hasta tres intentos consecutivos por problema, o menos si el encargo lo fija. Repetí solo con progreso y una hipótesis nueva. Al llegar al límite, reevaluá e informá. Ante un envío incierto no reintentes.
 
-Antes de otra ronda, compará el daño probable de dejar el problema con el tiempo, cuota, mantenimiento y trabajo desplazado. Si se repiten parches, compará un diseño más simple. Si aparecen hallazgos cada vez más raros, se agrega complejidad sin utilidad o ya hubo tres revisiones seguidas con observaciones, reevaluá antes de corregir. Anotá en un hito o en STATUS el riesgo, la alternativa más simple y la decisión: continuar, simplificar, aceptar el límite dentro del mandato, postergar o eliminar. Podés continuar una sola vez, con el beneficio concreto escrito y revisando solo la corrección. Contá juntas las tareas sobre el mismo problema. Si vuelven las observaciones, simplificá, eliminá o anotá el límite y dejalo sin certificar.
+Antes de delegar o repetir, comprobá la cuota y respetá los topes. Compará el daño probable con tiempo, cuota, mantenimiento y trabajo desplazado. Ante parches repetidos, considerá simplificar. Si los hallazgos son cada vez más raros, crece la complejidad sin utilidad o hubo tres revisiones adversas seguidas, reevaluá antes de corregir. Contá juntas las tareas del mismo problema. Anotá en un hito o en STATUS riesgo, alternativa simple y decisión. Solo podés continuar una vez, con el beneficio concreto escrito y revisando solo la corrección. Si vuelven las observaciones, simplificá, eliminá o anotá el límite y dejalo sin certificar.
 
 ## Verificar
 
@@ -39,6 +39,8 @@ Buscá si el patrón se repite. Preferí prevenirlo en este orden. Dominio, tipo
 Al encargar una revisión, acotá el foco al riesgo concreto y pedí distinguir bloqueos de mejoras opcionales y proponer qué simplificar, eliminar o postergar. Solo bloquea un control obligatorio fallido o un daño que sufriría un usuario real. Lo demás se anota y no abre otra ronda. Por cada hallazgo pedí qué tiene que pasar para que ocurra, qué tan probable es en el uso previsto y qué daño causa. Lo raro se anota, salvo que pierda datos, dinero o privacidad. Contrastá el diff con el pedido original, primero conducta, seguridad y alcance, después mantenibilidad. Buscá un caso donde la prueba pasaría con un resultado incorrecto. Un desacuerdo técnico se resuelve con evidencia.
 
 Informá por separado implementación, verificación, revisión y cierre, sin promedios que oculten bloqueos. Vinculá cada criterio con evidencia, resultado y pendiente, desde el plan hasta el cierre. Registrá riesgos nuevos sin ampliar el encargo. Para algo simple basta una frase.
+
+Decí quién revisó. Si el riesgo es alto, otro programa repite la regla o se juntan varias entregas, pedí que revise otra sesión. Si no ocurre, cerrá como «sin revisar por otro».
 
 Cerrá sin pedir otra confirmación cuando el alcance esté completo, la aceptación demostrada, los controles obligatorios en verde, la revisión sin bloqueos, el trabajo protegido, la continuidad actualizada y las validaciones humanas cumplidas. Un control obligatorio fallido impide certificar aunque ya fallara antes. Si no podés certificar, informá lo pendiente y la intervención mínima. Cerrar no autoriza commit, push, publicación, despliegue ni migración.
 

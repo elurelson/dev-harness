@@ -224,3 +224,52 @@ El usuario vio que un hilo lanzado con el arnés no aparecía en DevBoard y pidi
 - **Alternativa descartada.** Que DevBoard lea los chats de T3. Dependería de cómo T3 guarda sus datos y habría que adivinar cuáles usan el arnés.
 - **Límite.** Depende de que el agente siga la instrucción. Si no la sigue, ese hilo no aparece.
 - **Adopción.** Aprobada por el usuario: «Claro que habría que activarlo para todos los agentes que usen el arnés». Se activó después de la revisión, que pidió escribir completas las órdenes de cierre y aclarar que un subagente no se anota.
+
+## DH-29 · Cuatro entregas de la auditoría · 2026-12-31
+
+El usuario pidió «orquesta las cuatro entregas que proponés» con el arnés, Opus y Astra Mid en modo automático. Autorizó «Sí, commits locales sin subir». Ese permiso corresponde a este encargo.
+
+1. **Integridad.** La aceptación queda en la versión que vio el usuario. Si se descarta al revisor, su aprobación deja de respaldar el cierre. Las observaciones siguen contando.
+2. **Continuidad.** Una ejecución autorizada puede resolver la revisión pendiente de un cierre anterior. Para reutilizarlo cuentan los controles comunes y el riesgo actual.
+3. **Autonomía.** Acotar la espera de verificadores vencidos, consultar las cuotas antes de delegar y mostrar impedimentos aunque los comandos hayan pasado.
+4. **Medición y simplificación.** Distinguir cumplimiento, defectos posteriores, intervención humana, revisión y costo observado. Actualizar las guías sin aumentar límites ni quitar garantías.
+
+La auditoría reprodujo cierres que arrastraban aceptación o revisión, una deuda imposible de resolver en la ejecución siguiente y un verificador que no terminaba. Los detalles operativos están en el [registro](registro.md). Siguen pendientes la evaluación en dos encargos reales y cualquier decisión de usar la fábrica por defecto.
+
+## DH-30 · Corregir lo que encontró la revisión de DH-29 · 2027-01-01
+
+El usuario pidió revisar la implementación con Opus y, ante los hallazgos, respondió «soluciona». Se hizo con commits locales sin subir, como en DH-29.
+
+1. **Registros de ejemplo comunes.** DevHarness y DevBoard repiten las mismas reglas en dos códigos. Cada uno las prueba ahora con una copia de los mismos casos. Se descartó compartir código, porque DevBoard no depende de este repositorio.
+2. **La versión del registro sigue en 1.** DH-29 cambió qué significan algunos hechos sin avisarle al lector. Subirla ahora haría que DevBoard rechace todos los eventos, y ninguna ejecución guardada tiene esos casos. El próximo cambio de significado lleva su caso de ejemplo en los dos repositorios.
+3. **Retirar una aprobación terminada.** Se admite después del cierre, solo para revisiones y solo para dar de baja. Antes una aprobación equivocada no se podía corregir.
+4. **Aceptar exige el commit.** Si es optativo, el camino habitual sigue aceptando la última versión aunque el usuario haya visto otra. Los registros viejos sin commit se siguen leyendo.
+5. **Dos ramas fusionadas.** Si cerraron la misma tarea y ningún cierre contiene al otro, vale el peor respaldado. Antes decidía el orden de lectura, y los dos programas podían responder distinto.
+6. **Retirar con la ejecución cerrada no pide sesión,** igual que aceptar, porque ya no se pueden iniciar. Retirar solo frena, nunca aprueba.
+7. **Una observación sobrevive al daño de su registro.** Perder la salida, un renglón o el sello no corrige lo observado. Una aprobación en el mismo caso sí deja de contar.
+
+**Límite.** Nada comprueba que las dos copias de los casos sigan iguales.
+
+## DH-31 · Probar en una copia limpia al cerrar · 2027-01-01
+
+El usuario compartió el [auditor de Cursor](https://github.com/cursor/cookbook/tree/main/software-factory/agent-readiness) y, ante las propuestas, respondió «Dale, sumá la prueba en copia limpia al cierre». Las demás ideas no están aprobadas.
+
+- **Regla.** Con `preparar` en el backlog, `cerrar` instala y prueba en una copia temporal del commit. El detalle está en el [registro](registro.md).
+- **Motivo.** Un archivo que Git ignora puede hacer pasar un control en esta PC y fallar en cualquier otra.
+- **Optativo por proyecto.** El programa no puede adivinar cómo se instala cada uno. Sin `preparar` sigue como antes y `cerrar` lo avisa.
+- **Interpretación propia.** Una preparación que falla no gasta un intento, porque puede ser la red y todavía no se probó el trabajo.
+- **Corregido tras revisarlo.** La limpieza podía borrar una carpeta ajena con el mismo nombre, y un control que cambiaba de commit podía certificar otro. Ahora la carpeta es nueva cada vez y se comprueba el commit. Un primer arreglo todavía buscaba restos de cortes anteriores y otra revisión mostró que podía borrar un repositorio puesto en ese lugar. Se eliminó esa limpieza en vez de sumarle condiciones. El costo es que un corte deja una carpeta temporal.
+- **Descartado.** Docker y el auditor completo. Pide WSL 2 en Windows y está pensado para equipos con muchos cambios por semana.
+- **Límites.** Un control que va a otra versión y vuelve puede aprobar algo que no probó. No se intenta detectar: un comando puede engañar de muchas maneras, y los elige el usuario. La copia no aísla de los programas instalados, las variables de entorno ni la red. Las carpetas de Lazo y SAAS NUEVA no se tocaron, así que todavía no la usan.
+
+## DH-32 · Decir quién revisó · 2027-01-01
+
+Un hilo anterior terminó trabajo delicado sin que lo mirara otro agente y sin avisarlo. El usuario preguntó por qué y, ante la propuesta de tres puntos, respondió «dale, hacé los tres puntos con commits locales».
+
+- **Regla.** El agente dice quién revisó. Con riesgo alto, una regla repetida en otro programa o varias entregas juntas, pide que revise otra sesión. Si no ocurre, cierra como «sin revisar por otro». Está en [entrega](../method/delivery.md).
+- **Queda anotado.** El cierre de un hilo lleva `--reviso otro`, `yo` o `nadie`. Si falta, el arnés lo recuerda y queda como «no se sabe». DevBoard lo muestra junto al hilo. El formato está en el [registro](registro.md).
+- **Errores a propósito.** Con riesgo alto o crítico, la consigna de `delegar` le pide al revisor romper hasta cinco cosas en una copia y ver si las pruebas lo notan. Lo que se escape se anota y no abre otra ronda. En DH-30 ese ensayo mostró once errores que pasaban sin aviso.
+- **Pedir, no lanzar.** Otra revisión gasta cuota, así que sigue haciendo falta la autorización del usuario o del mandato.
+- **Motivo.** La decisión de revisar quedaba en el agente y nadie se enteraba si no lo hacía.
+- **Límites.** Es una instrucción y puede no cumplirse. En un hilo, quién revisó lo dice el agente y no se comprueba. Solo una ejecución con mandato lo demuestra. Quedan 2 palabras libres en implementación.
+- **Cómo se comprueba.** Caso D13 de los [casos](../evals/cases.md).

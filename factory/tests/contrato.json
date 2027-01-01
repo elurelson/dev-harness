@@ -1,0 +1,133 @@
+{
+  "nota": "Registros de ejemplo y qué se debe leer en ellos. DevHarness y DevBoard los prueban por separado, cada uno con su copia. Este es el original y su formato está en docs/registro.md.",
+  "comun": {
+    "una en A": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@A","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una en A, riesgo alto": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"alto","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@A","datos":{"riesgo":"alto","aceptacion":"Anda","verificar":[]}}
+    ],
+    "otra en B": [
+      {"tipo":"tarea.empezada","tarea":"otra","commit":"@0","datos":{"titulo":"otra","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"otra","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"otra","commit":"@B","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "otra en B, también con u": [
+      {"tipo":"tarea.empezada","tarea":"otra","commit":"@0","datos":{"titulo":"otra","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"otra","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"otra","commit":"@B","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una, otra vez en C": [
+      {"tipo":"tarea.retomada","tarea":"una","commit":"@B","datos":{"motivo":"Corregir"}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@C","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@C","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "rev-1 mira una": [
+      {"tipo":"delegacion.iniciada","tarea":"una","datos":{"delegacion":"rev-1","proveedor":"codex","modelo":"astra","esfuerzo":"medium","rol":"revisión","encargo":"Revisar"}}
+    ],
+    "rev-1 mira A, de noche-1": [
+      {"tipo":"delegacion.iniciada","tarea":"una","commit":"@A","datos":{"delegacion":"rev-1","proveedor":"codex","modelo":"astra","esfuerzo":"medium","rol":"revisión","encargo":"Revisar","cerradaEn":"noche-1"}}
+    ],
+    "rev-1 aprueba A": [
+      {"tipo":"tarea.revisada","tarea":"una","commit":"@A","datos":{"delegacion":"rev-1","modelo":"astra","resultado":"aprobada","hallazgos":"x"}}
+    ],
+    "rev-1 observa A": [
+      {"tipo":"tarea.revisada","tarea":"una","commit":"@A","datos":{"delegacion":"rev-1","modelo":"astra","resultado":"observada","hallazgos":"x"}}
+    ],
+    "rev-1 aprueba B": [
+      {"tipo":"tarea.revisada","tarea":"una","commit":"@B","datos":{"delegacion":"rev-1","modelo":"astra","resultado":"aprobada","hallazgos":"x"}}
+    ],
+    "rev-1 sirvió": [
+      {"tipo":"delegacion.terminada","tarea":"una","datos":{"delegacion":"rev-1","resultado":"util","nota":"x"}}
+    ],
+    "rev-1 se descarta": [
+      {"tipo":"delegacion.terminada","tarea":"una","datos":{"delegacion":"rev-1","resultado":"descartada","nota":"x"}}
+    ],
+    "acepta A": [
+      {"tipo":"tarea.aceptada","tarea":"una","commit":"@A","datos":{"cita":"Dale"}}
+    ],
+    "acepta, sin decir el commit": [
+      {"tipo":"tarea.aceptada","tarea":"una","datos":{"cita":"Dale"}}
+    ],
+    "acepta B": [
+      {"tipo":"tarea.aceptada","tarea":"una","commit":"@B","datos":{"cita":"Dale"}}
+    ],
+    "una en B": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@B","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una en D": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@D","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@D","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una en D, riesgo alto": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"alto","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@D","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@D","datos":{"riesgo":"alto","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una en B, con otro pedido": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"distinta","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@B","datos":{"riesgo":"medio","aceptacion":"distinta","verificar":[]}}
+    ],
+    "una en A, con un control que falló": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":1,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@A","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "una en A, con un control sin su salida": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":0,"segundos":1,"sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@A","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "rev-1 observa B": [
+      {"tipo":"tarea.revisada","tarea":"una","commit":"@B","datos":{"delegacion":"rev-1","modelo":"astra","resultado":"observada","hallazgos":"x"}}
+    ],
+    "una en B, también con u": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@B","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "acepta D": [
+      {"tipo":"tarea.aceptada","tarea":"una","commit":"@D","datos":{"cita":"Dale"}}
+    ]
+  },
+  "casos": [
+    {"nombre":"pasó sus controles","ejecuciones":{"noche-1":["una en A"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"riesgo alto sin revisar","ejecuciones":{"noche-1":["una en A, riesgo alto"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"riesgo alto aprobado","ejecuciones":{"noche-1":["una en A, riesgo alto","rev-1 mira una","rev-1 aprueba A","rev-1 sirvió"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"revisada"},"aceptadas":[]}},
+    {"nombre":"descartar al revisor retira su aprobación","ejecuciones":{"noche-1":["una en A, riesgo alto","rev-1 mira una","rev-1 aprueba A","rev-1 se descarta"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"también si antes se había dado por útil","ejecuciones":{"noche-1":["una en A, riesgo alto","rev-1 mira una","rev-1 aprueba A","rev-1 sirvió","rev-1 se descarta"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"descartar al revisor conserva lo que observó","ejecuciones":{"noche-1":["una en A","rev-1 mira una","rev-1 observa A","rev-1 se descarta"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"aprobar lo heredado cuenta y no daña otros cierres","ejecuciones":{"noche-1":["una en A, riesgo alto"],"noche-2":["otra en B","rev-1 mira A, de noche-1","rev-1 aprueba A"]},"espera":{"ofrece":[],"porRevisar":[],"respaldo":{"noche-1/una":"revisada","noche-2/otra":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"observar lo heredado lo vuelve a ofrecer y no daña otros cierres","ejecuciones":{"noche-1":["una en A, riesgo alto"],"noche-2":["otra en B","rev-1 mira A, de noche-1","rev-1 observa A"]},"espera":{"ofrece":["una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/otra":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"descartar al revisor de lo heredado","ejecuciones":{"noche-1":["una en A, riesgo alto"],"noche-2":["rev-1 mira A, de noche-1","rev-1 aprueba A","rev-1 se descarta"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"un dictamen sobre otro commit que el encargado contradice al registro","ejecuciones":{"noche-1":["una en A, riesgo alto"],"noche-2":["otra en B","rev-1 mira A, de noche-1","rev-1 aprueba B"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/otra":"sin evidencia"},"aceptadas":[]}},
+    {"nombre":"un dictamen sin commit encargado ni tarea empezada no respalda","ejecuciones":{"noche-1":["una en A, riesgo alto"],"noche-2":["rev-1 mira una","rev-1 aprueba A"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"aceptada en su versión","ejecuciones":{"noche-1":["una en A","acepta A"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":["noche-1/una"]}},
+    {"nombre":"aceptada antes de anotar el commit","ejecuciones":{"noche-1":["una en A","acepta, sin decir el commit"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":["noche-1/una"]}},
+    {"nombre":"otra versión no hereda la aceptación","ejecuciones":{"noche-1":["una en A","acepta A","una, otra vez en C"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"aceptar otro commit contradice al registro","ejecuciones":{"noche-1":["una en A","acepta B"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"sin evidencia"},"aceptadas":[]}},
+    {"nombre":"hoy el riesgo es crítico","backlog":{"una":{"riesgo":"critico"}},"ejecuciones":{"noche-1":["una en A"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"un control común nuevo que no corrió","backlog":{"verificar":["t","u"]},"ejecuciones":{"noche-1":["una en A"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"un control común nuevo que pasó sobre un cierre posterior","backlog":{"verificar":["t","u"]},"ejecuciones":{"noche-1":["una en A"],"noche-2":["otra en B, también con u"]},"espera":{"ofrece":[],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde","noche-2/otra":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"pasó a otro objetivo","backlog":{"una":{"objetivo":"x2"}},"ejecuciones":{"noche-1":["una en A"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"cambió lo que se pide","backlog":{"una":{"aceptacion":"Otra cosa"}},"ejecuciones":{"noche-1":["una en A"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"una versión observada y otra buena, de dos ramas fusionadas","ejecuciones":{"noche-1":["una en B","rev-1 mira una","rev-1 observa B"],"noche-2":["una en D"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"lo mismo si la observada es de la última ejecución","ejecuciones":{"noche-1":["una en D"],"noche-2":["una en B","rev-1 mira una","rev-1 observa B"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"controles en verde","noche-2/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"dos ramas fusionadas y a una le falta la revisión","ejecuciones":{"noche-1":["una en D, riesgo alto"],"noche-2":["una en B"]},"espera":{"ofrece":["otra"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"dos ramas fusionadas, las dos buenas","ejecuciones":{"noche-1":["una en B"],"noche-2":["una en D"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde","noche-2/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"aceptar otro pedido no alcanza al que está observado","ejecuciones":{"noche-1":["una en A","rev-1 mira una","rev-1 observa A"],"noche-2":["una en B, con otro pedido","acepta B"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"controles en verde"},"aceptadas":["noche-2/una"]}},
+    {"nombre":"un control que falló anula la verificación","ejecuciones":{"noche-1":["una en A, con un control que falló"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"en curso"},"aceptadas":[]}},
+    {"nombre":"un control sin su salida también","ejecuciones":{"noche-1":["una en A, con un control sin su salida"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"en curso"},"aceptadas":[]}},
+    {"nombre":"ramas fusionadas, una observada y la otra sin la revisión que exige","ejecuciones":{"noche-1":["una en B","rev-1 mira una","rev-1 observa B"],"noche-2":["una en D, riesgo alto"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"ramas fusionadas y un control nuevo que pasó en una sola","backlog":{"verificar":["t","u"]},"ejecuciones":{"noche-1":["una en B, también con u"],"noche-2":["una en D"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde","noche-2/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"dañar el registro de la rama observada no la aprueba","ejecuciones":{"noche-1":["una en B","rev-1 mira una","rev-1 observa B","acepta A"],"noche-2":["una en D"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"sin evidencia","noche-2/una":"controles en verde"},"aceptadas":[]}}
+  ]
+}

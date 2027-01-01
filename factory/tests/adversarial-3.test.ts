@@ -112,3 +112,49 @@ test("una delegación dada de baja no dictamina y una tarea admite un solo imple
   dictamen(c, commit, "aprobada", "rev-2");
   assert.equal(viva(c).certificacion, "revisada");
 });
+
+test("dar de baja a quien ya dictaminó retira su aprobación y conserva lo que observó", async (t) => {
+  for (const baja of ["descartada", "cancelada"]) {
+    const { ruta, c } = preparar(t, [{ id: "uno-1", riesgo: "alto" }]);
+    const commit = confirmar(ruta, "bien");
+    const opinar = (delegacion: string, resultado: string, fin: string) => {
+      f.delegar(c, { ...ASTRA, delegacion, rol: "revisión" });
+      dictamen(c, commit, resultado, delegacion);
+      const antes = viva(c).dictamenes.get(commit);
+      f.terminarDelegacion(c, delegacion, fin, "x");
+      return [antes, viva(c).dictamenes.get(commit)];
+    };
+    await f.cerrar(c, ...P);
+    assert.deepEqual(opinar("rev-1", "aprobada", baja), [true, undefined]);
+    assert.equal(viva(c).certificacion, "pendiente de revisión");
+    assert.deepEqual(f.revisionesPendientes(f.ver(c)).map((r) => [r.tarea, r.origen, r.observada, r.delegable]), [["uno-1", "propia", false, true]]);
+    assert.deepEqual(opinar("rev-2", "observada", baja), [false, false]);
+    assert.deepEqual(opinar("rev-3", "aprobada", baja), [true, false], "vuelve a pesar la observación anterior");
+    assert.deepEqual(f.revisionesPendientes(f.ver(c)).map((r) => [r.observada, r.delegable]), [[true, false]]);
+    assert.deepEqual(opinar("rev-4", "aprobada", "util"), [true, true]);
+    assert.equal(viva(c).certificacion, "revisada");
+    assert.deepEqual(f.revisionesPendientes(f.ver(c)), []);
+  }
+});
+
+test("una aprobación dada de baja no reinicia la cuenta de revisiones observadas", (t) => {
+  const { ruta, c } = preparar(t);
+  const commit = confirmar(ruta, "bien");
+  for (const [i, resultado] of ["observada", "observada", "aprobada", "observada"].entries()) {
+    f.delegar(c, { ...ASTRA, delegacion: `rev-${i}`, rol: "revisión" });
+    dictamen(c, commit, resultado, `rev-${i}`);
+  }
+  assert.equal(f.reevaluar(f.ver(c).eventos, ...P), false);
+  f.terminarDelegacion(c, "rev-2", "descartada", "x");
+  assert.equal(f.reevaluar(f.ver(c).eventos, ...P), true);
+});
+
+test("un dictamen puede citar el resultado original del revisor", (t) => {
+  const { ruta, c } = preparar(t);
+  const commit = confirmar(ruta, "bien");
+  for (const delegacion of ["rev-1", "rev-2"]) f.delegar(c, { ...ASTRA, delegacion, rol: "revisión" });
+  const con = (delegacion: string, referencia?: string) => f.revisarTarea(c, ...P, { delegacion, commit, resultado: "aprobada", hallazgos: "x", ...(referencia !== undefined ? { referencia } : {}) });
+  assert.throws(() => con("rev-1", " "), /referencia/);
+  assert.equal(con("rev-1", "salidas/rev-1.md").datos["referencia"], "salidas/rev-1.md");
+  assert.ok(!("referencia" in con("rev-2").datos));
+});

@@ -53,6 +53,31 @@ test("un hilo se anota desde otro proyecto con una frase y el resto se deduce", 
   assert.deepEqual([ultimo.n, ultimo.resultado, ultimo.commit], [5, "a-medias", undefined]);
 });
 
+test("al cerrar queda quién revisó, y si falta se recuerda sin perder el cierre", (t) => {
+  const base = temporal(t);
+  const hilos = join(base, "hilos");
+  const env = entorno(hilos, { CODEX_THREAD_ID: "a" });
+  const ultimo = () => leer(hilos, "a").eventos.at(-1)!;
+  assert.match(correr(base, env, "empezar", "Uno").stdout, /--reviso otro\|yo\|nadie/);
+  for (const reviso of ["otro", "yo", "nadie"]) {
+    assert.doesNotMatch(correr(base, env, "terminado", "Listo", "--reviso", reviso).stdout, /revisó|No se anotó/);
+    assert.equal(ultimo().reviso, reviso);
+  }
+  // Sin el dato, o con uno que no se entiende, el cierre se anota igual y no se inventa nada.
+  for (const [n, extra] of [[5, []], [6, ["--reviso", "astra"]], [7, ["--reviso"]], [8, ["--reviso", "--hilo", "a"]], [9, ["--reviso="]]] as const) {
+    assert.match(correr(base, env, "a-medias", "Falta", ...extra).stdout, /^Anotado: a-medias\. Falta quién revisó.*«no se sabe»/);
+    assert.deepEqual([ultimo().n, ultimo().resultado, "reviso" in ultimo()], [n, "a-medias", false]);
+  }
+  // Repetir la orden lo completa: vale el último cierre.
+  correr(base, env, "a-medias", "Falta", "--reviso", "nadie");
+  assert.deepEqual([ultimo().n, ultimo().reviso], [10, "nadie"]);
+  // Solo el cierre lo lleva.
+  correr(base, env, "empezar", "Dos", "--reviso", "otro");
+  assert.equal("reviso" in ultimo(), false);
+  assert.doesNotMatch(correr(base, env, "avance", "Sigo").stdout, /revisó/);
+  assert.deepEqual(leer(hilos, "a").problemas, []);
+});
+
 test("sin Git y sin id conocido también se puede anotar", (t) => {
   const base = temporal(t);
   const suelta = join(base, "suelta");
