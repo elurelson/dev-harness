@@ -380,7 +380,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
     const correr = (comandos: string[], donde: string) => verificar(comandos, donde, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
     const comandos = [...d.backlog.verificar, ...d.tarea.verificar], preparar = d.backlog.preparar;
     const { verificaciones, ensuciada, movida } = preparar === null ? { verificaciones: await correr(comandos, t.ruta), ensuciada: [], movida: false }
-      : await enCopiaLimpia(t.ruta, punta, `${fisica(c.carpeta)} ${claveTarea(proyecto, id)}`, async (copia) => {
+      : await enCopiaLimpia(t.ruta, punta, async (copia) => {
         const previas: Verificacion[] = [];
         for (const comando of preparar) {
           const [r] = await correr([comando], copia);

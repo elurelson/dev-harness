@@ -258,9 +258,9 @@ El usuario compartió el [auditor de Cursor](https://github.com/cursor/cookbook/
 - **Motivo.** Un archivo que Git ignora puede hacer pasar un control en esta PC y fallar en cualquier otra.
 - **Optativo por proyecto.** El programa no puede adivinar cómo se instala cada uno. Sin `preparar` sigue como antes y `cerrar` lo avisa.
 - **Interpretación propia.** Una preparación que falla no gasta un intento, porque puede ser la red y todavía no se probó el trabajo.
-- **Corregido tras revisarlo.** La limpieza podía borrar una carpeta ajena con el mismo nombre, y un control que cambiaba de commit podía certificar otro. Ahora la carpeta es nueva cada vez, solo se borra lo que Git reconoce como copia propia sin cambios, y se comprueba el commit.
+- **Corregido tras revisarlo.** La limpieza podía borrar una carpeta ajena con el mismo nombre, y un control que cambiaba de commit podía certificar otro. Ahora la carpeta es nueva cada vez y se comprueba el commit. Un primer arreglo todavía buscaba restos de cortes anteriores y otra revisión mostró que podía borrar un repositorio puesto en ese lugar. Se eliminó esa limpieza en vez de sumarle condiciones. El costo es que un corte deja una carpeta temporal.
 - **Descartado.** Docker y el auditor completo. Pide WSL 2 en Windows y está pensado para equipos con muchos cambios por semana.
-- **Límites.** La copia no aísla de los programas instalados, las variables de entorno ni la red. Las carpetas de Lazo y SAAS NUEVA no se tocaron, así que todavía no la usan.
+- **Límites.** Un control que va a otra versión y vuelve puede aprobar algo que no probó. No se intenta detectar: un comando puede engañar de muchas maneras, y los elige el usuario. La copia no aísla de los programas instalados, las variables de entorno ni la red. Las carpetas de Lazo y SAAS NUEVA no se tocaron, así que todavía no la usan.
 
 ## DH-32 · Decir quién revisó · 2027-01-01
 
