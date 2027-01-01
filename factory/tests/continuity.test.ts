@@ -135,6 +135,11 @@ test("un tope alcanzado sigue frenando aunque la caché desaparezca, hasta que r
     poner(peor);
     for (const vez of [1, 2]) assert.throws(() => encargar("d-1"), /agotada \(90 %\)/, String(vez));
   }
+  // Una fecha futura no desmiente el tope ni tapa después las medidas buenas.
+  poner(medida("13:50", 10));
+  assert.throws(() => encargar("d-1"), /agotada \(90 %\)/);
+  poner(medida("13:50", 95));
+  assert.throws(() => encargar("d-1"), /agotada \(90 %\)/);
   avanzar(10);
   poner(medida("12:10", 20));
   encargar("d-1");

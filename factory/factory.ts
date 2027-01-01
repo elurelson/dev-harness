@@ -189,11 +189,12 @@ function comunesSinPasar(v: Vista, proyecto: string, cierre: CierreTarea, comune
 }
 type Hecha = { ejecucion: string; commit: string; /** No le falta ninguna revisión obligatoria. */ firme: boolean };
 type Registrado = CierreTarea & { ejecucion: string };
-/** Los cierres que demuestran lo que hoy se pide y están en esta carpeta. */
+/** Los cierres que demuestran lo que hoy se pide y están en esta carpeta. Uno observado queda aunque su registro o su salida se dañen: perderlos no lo corrige. */
 function cierresPresentes(v: Vista, proyecto: string, actual: Tarea | undefined, carpeta: string): Registrado[] {
   if (!actual) return [];
-  return versiones(v, claveTarea(proyecto, actual.id)).flatMap(({ ejecucion, tarea, danada }) => (danada || tarea.objetivo !== actual.objetivo ? []
-    : tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && historiaDe(v, carpeta)(c.commit)).map((c) => ({ ejecucion, ...c }))));
+  const clave = claveTarea(proyecto, actual.id), contiene = historiaDe(v, carpeta);
+  return versiones(v, clave).flatMap(({ ejecucion, tarea, danada }) => (tarea.objetivo !== actual.objetivo ? []
+    : tarea.cierres.filter((c) => mismoPedido(c, actual) && contiene(c.commit) && ((!danada && c.intacto) || dictamen(v, clave, c.commit) === false)).map((c) => ({ ejecucion, ...c }))));
 }
 /** Los más avanzados en la historia de Git. Son varios si dos ramas cerraron la misma tarea y después se fusionaron. */
 function puntas(cierres: readonly Registrado[], contiene: Linaje): Registrado[] {
@@ -208,13 +209,14 @@ function puntas(cierres: readonly Registrado[], contiene: Linaje): Registrado[] 
 function cierreVigente(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): (Hecha & { bien: boolean | undefined }) | null {
   const actual = backlog?.tareas.find((t) => t.id === id);
   const cierres = cierresPresentes(v, proyecto, actual, carpeta), ultimos = puntas(cierres, historiaDe(v, carpeta));
-  if (ultimos.some((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta).length)) return null;
   const juzgados = ultimos.map(({ ejecucion, commit }) => {
     const bien = dictamen(v, claveTarea(proyecto, id), commit);
     // Si hoy el riesgo es mayor, el trabajo sigue hecho pero le falta la mirada que ahora se exige.
     const exige = sensible(actual!.riesgo) || cierres.some((c) => c.commit === commit && c.exigeRevision);
     return { ejecucion, commit, bien, firme: bien === true || (bien === undefined && !exige) };
   });
+  // Una observación pesa más que un control que falta.
+  if (juzgados.every((c) => c.bien !== false) && ultimos.some((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta).length)) return null;
   const respaldo = (c: (typeof juzgados)[number]): number => (c.bien === false ? 0 : !c.firme ? 1 : c.bien === undefined ? 2 : 3);
   return juzgados.sort((a, b) => respaldo(a) - respaldo(b) || (a.commit < b.commit ? -1 : 1))[0] ?? null;
 }
@@ -422,7 +424,11 @@ export function revisarTarea(c: Contexto, proyecto: string, id: string, d: { del
     if (v.eventos.some((e) => e.tipo === "tarea.revisada" && e.datos["delegacion"] === d.delegacion)) throw new Error(`${d.delegacion} ya dictaminó. Otra revisión lleva otra delegación`);
     if (revisor.commit) {
       if (d.commit !== revisor.commit) throw new Error(`${d.delegacion} se encargó para el commit ${revisor.commit}`);
-    } else if (!/^[0-9a-f]{40}$/.test(d.commit) || !desciende(t!.ruta, t!.base, d.commit)) throw new Error("El commit revisado debe ser un SHA completo posterior a la base");
+    } else if (!/^[0-9a-f]{40}$/.test(d.commit) || !desciende(t!.ruta, t!.base, d.commit)) {
+      // Tras fusionar, lo que falta revisar puede venir de otra ejecución y no descender de esta base.
+      const carpeta = v.mandato.proyectos[proyecto]!.ruta;
+      if (cierreVigente(v, proyecto, id, leerBacklog(carpeta, proyecto), carpeta)?.commit !== d.commit) throw new Error("El commit revisado debe ser un SHA completo posterior a la base");
+    }
     return { tipo: "tarea.revisada", proyecto, tarea: id, commit: d.commit, datos: { delegacion: d.delegacion, modelo: revisor.modelo, resultado: d.resultado, hallazgos: exigirTexto(d.hallazgos, "hallazgos"), ...(d.referencia !== undefined ? { referencia: exigirTexto(d.referencia, "referencia") } : {}) } };
   });
 }
@@ -534,7 +540,7 @@ export function terminarDelegacion(c: Contexto, delegacion: string, resultado: s
     const d = v.estado.delegaciones.get(delegacion);
     // Una revisión que resultó equivocada se puede dar de baja después. Nunca al revés. Con la ejecución cerrada ya no se
     // pueden iniciar sesiones, así que no se exige una, igual que al aceptar.
-    const retira = d?.terminada && d.rol === "revisión" && deBaja(resultado) && !deBaja(d.resultado);
+    const retira = d?.rol === "revisión" && deBaja(resultado) && !deBaja(d.resultado);
     if (!retira || !v.estado.cerrada) exigirSesion(c, v);
     if (!d) throw new Error(`No existe la delegación ${delegacion}`);
     if (d.terminada && !retira) throw new Error(`La delegación ${delegacion} ya terminó`);

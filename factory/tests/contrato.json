@@ -78,7 +78,7 @@
     ],
     "una en A, con un control que falló": [
       {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
-      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":1}]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@A","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":1,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
       {"tipo":"tarea.completada","tarea":"una","commit":"@A","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
     ],
     "una en A, con un control sin su salida": [
@@ -88,6 +88,14 @@
     ],
     "rev-1 observa B": [
       {"tipo":"tarea.revisada","tarea":"una","commit":"@B","datos":{"delegacion":"rev-1","modelo":"astra","resultado":"observada","hallazgos":"x"}}
+    ],
+    "una en B, también con u": [
+      {"tipo":"tarea.empezada","tarea":"una","commit":"@0","datos":{"titulo":"una","objetivo":"x1","riesgo":"medio","aceptacion":"Anda","ruta":"@RUTA","base":"@0","definicion":"x","verificar":[]}},
+      {"tipo":"tarea.verificada","tarea":"una","commit":"@B","datos":{"resultado":"paso","verificaciones":[{"comando":"t","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"},{"comando":"u","codigo":0,"segundos":1,"salida":"salidas/t.log","sha256":"@SALIDA"}]}},
+      {"tipo":"tarea.completada","tarea":"una","commit":"@B","datos":{"riesgo":"medio","aceptacion":"Anda","verificar":[]}}
+    ],
+    "acepta D": [
+      {"tipo":"tarea.aceptada","tarea":"una","commit":"@D","datos":{"cita":"Dale"}}
     ]
   },
   "casos": [
@@ -117,6 +125,9 @@
     {"nombre":"dos ramas fusionadas, las dos buenas","ejecuciones":{"noche-1":["una en B"],"noche-2":["una en D"]},"espera":{"ofrece":["otra"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde","noche-2/una":"controles en verde"},"aceptadas":[]}},
     {"nombre":"aceptar otro pedido no alcanza al que está observado","ejecuciones":{"noche-1":["una en A","rev-1 mira una","rev-1 observa A"],"noche-2":["una en B, con otro pedido","acepta B"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"controles en verde"},"aceptadas":["noche-2/una"]}},
     {"nombre":"un control que falló anula la verificación","ejecuciones":{"noche-1":["una en A, con un control que falló"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"en curso"},"aceptadas":[]}},
-    {"nombre":"un control sin su salida también","ejecuciones":{"noche-1":["una en A, con un control sin su salida"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"en curso"},"aceptadas":[]}}
+    {"nombre":"un control sin su salida también","ejecuciones":{"noche-1":["una en A, con un control sin su salida"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"en curso"},"aceptadas":[]}},
+    {"nombre":"ramas fusionadas, una observada y la otra sin la revisión que exige","ejecuciones":{"noche-1":["una en B","rev-1 mira una","rev-1 observa B"],"noche-2":["una en D, riesgo alto"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"pendiente de revisión","noche-2/una":"pendiente de revisión"},"aceptadas":[]}},
+    {"nombre":"ramas fusionadas y un control nuevo que pasó en una sola","backlog":{"verificar":["t","u"]},"ejecuciones":{"noche-1":["una en B, también con u"],"noche-2":["una en D"]},"espera":{"ofrece":["otra","una"],"porRevisar":[],"respaldo":{"noche-1/una":"controles en verde","noche-2/una":"controles en verde"},"aceptadas":[]}},
+    {"nombre":"dañar el registro de la rama observada no la aprueba","ejecuciones":{"noche-1":["una en B","rev-1 mira una","rev-1 observa B","acepta A"],"noche-2":["una en D"]},"espera":{"ofrece":["otra","una"],"porRevisar":["una"],"respaldo":{"noche-1/una":"sin evidencia","noche-2/una":"controles en verde"},"aceptadas":[]}}
   ]
 }

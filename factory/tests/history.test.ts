@@ -55,6 +55,32 @@ test("vuelve a ofrecer lo observado y lo que ya no está en la historia", async 
   assert.deepEqual(lista(c).map(([id]) => id), ["uno-1", "dos-2"]);
 });
 
+test("tras fusionar, se puede revisar acá lo que otra ejecución cerró sin revisar", async (t) => {
+  const { ruta, uno, segunda } = preparar(t, [{ id: "uno-1", riesgo: "alto" }]);
+  const copia = join(ruta, "../copia");
+  git(ruta, "worktree", "add", "-q", "-b", "rama-2", copia);
+  f.empezar(uno, "app", "uno-1", copia);
+  const ajeno = confirmar(copia, "bien");
+  await f.cerrar(uno, "app", "uno-1");
+  git(ruta, "commit", "-q", "--allow-empty", "-m", "avance");
+  const c = segunda();
+  f.empezar(c, "app", "uno-1");
+  const propio = confirmar(ruta, "bien");
+  await f.cerrar(c, "app", "uno-1");
+  const dictar = (delegacion: string, commit: string) => {
+    f.delegar(c, { ...ENCARGO, delegacion, tarea: "uno-1" });
+    f.revisarTarea(c, "app", "uno-1", { delegacion, resultado: "aprobada", hallazgos: "sin bloqueos", commit });
+  };
+  const faltan = () => f.revisionesPendientes(f.ver(c)).map((r) => [r.ejecucion, r.commit, r.delegable]);
+  dictar("d-1", propio);
+  assert.deepEqual(faltan(), []);
+  assert.throws(() => dictar("d-2", ajeno), /posterior a la base/, "antes de fusionar no es de esta rama");
+  git(ruta, "merge", "-q", "--no-edit", "rama-2");
+  assert.deepEqual(faltan(), [["noche-1", ajeno, true]]);
+  dictar("d-3", ajeno);
+  assert.deepEqual(faltan(), []);
+});
+
 test("no escribe donde otra ejecución vigente tiene una tarea en curso", (t) => {
   const { uno, abrir } = preparar(t, [{ id: "uno-1" }, { id: "dos-2" }]);
   f.empezar(uno, "app", "uno-1");
@@ -76,6 +102,7 @@ test("una ejecución alterada no sirve de antecedente y queda informada", async 
   const c = segunda();
   assert.deepEqual(lista(c), [["uno-1", null]]);
   assert.match(f.ver(c).problemas[0]!.motivo, /no coincide con el sellado/);
+  // Lo que esa ejecución había observado de otra sí sigue frenando: se prueba en «una observación no se borra».
   const salida = cli("siguiente", "--ejecucion", c.carpeta).stdout;
   assert.match(salida, /Ejecución vencida/);
   assert.match(salida, /PENDIENTE: app\/uno-1 /);
@@ -182,6 +209,31 @@ test("sin evidencia o con el registro dañado no hay nada que revisar: se vuelve
   rechaza();
   writeFileSync(salida, original);
   f.delegar(c, { ...ENCARGO, tarea: "uno-1" });
+});
+
+test("una observación no se borra porque cambie el mandato de quien la hizo", async (t) => {
+  const { uno, segunda, abrir, pendientes, dictar } = await deuda(t);
+  const c = segunda();
+  f.delegar(c, { ...ENCARGO, tarea: "uno-1" });
+  dictar(c, "d-1", "observada");
+  assert.equal(pendientes(uno)[0]![4], true);
+  const tercera = abrir("noche-3", NOCHE_2, { fin: FIN_2 });
+  assert.equal(pendientes(tercera)[0]![4], true);
+  writeFileSync(join(c.carpeta, "mandato.json"), readFileSync(join(c.carpeta, "mandato.json"), "utf8") + " ");
+  assert.equal(pendientes(tercera)[0]![4], true);
+  assert.ok(lista(tercera).some(([id]) => id === "uno-1"));
+  f.retomar(uno, "app", "uno-1", "corregir");
+  assert.deepEqual(pendientes(uno), [], "ya se está corrigiendo");
+});
+
+test("una aprobación se retira con la ejecución cerrada aunque su encargo haya quedado abierto", async (t) => {
+  const { uno, segunda, pendientes, dictar } = await deuda(t);
+  f.delegar(uno, { ...ENCARGO, tarea: "uno-1" });
+  dictar(uno, "d-1", "aprobada");
+  f.cerrarEjecucion(uno, "fin");
+  assert.throws(() => f.terminarDelegacion(uno, "d-1", "util", "tarde"), /cerrada/);
+  f.terminarDelegacion(uno, "d-1", "descartada", "miró otra versión");
+  assert.deepEqual(pendientes(segunda()).map((p) => p[5]), [true]);
 });
 
 test("una aprobación equivocada se retira aunque ya se haya cerrado todo, y otra ejecución puede volver a revisar", async (t) => {

@@ -7,10 +7,10 @@ export type Ventana = { id: string; etiqueta: string; usado: number | null; renu
 export type Cuota = { proveedor: string; medida: string | null; ventanas: Ventana[] };
 const VIGENCIA_MIN = 60;
 
-/** Lo último que la ejecución supo de una ventana. */
-function ultimaConocida(anteriores: readonly Cuota[], proveedor: string, id: string): (Ventana & { medida: string }) | null {
+/** Lo último que la ejecución supo de una ventana. Una medida con fecha futura no dice nada. */
+function ultimaConocida(anteriores: readonly Cuota[], proveedor: string, id: string, reloj: Date): (Ventana & { medida: string }) | null {
   return anteriores.filter((q) => q.proveedor === proveedor).flatMap((q) => q.ventanas.filter((w) => w.id === id && w.usado !== null).map((w) => ({ ...w, medida: w.medida ?? q.medida ?? "" })))
-    .filter((w) => !Number.isNaN(Date.parse(w.medida))).reduce<(Ventana & { medida: string }) | null>((m, w) => (m && Date.parse(m.medida) > Date.parse(w.medida) ? m : w), null);
+    .filter((w) => Date.parse(w.medida) <= reloj.getTime()).reduce<(Ventana & { medida: string }) | null>((m, w) => (m && Date.parse(m.medida) > Date.parse(w.medida) ? m : w), null);
 }
 
 export function medirCuotas(topes: { [proveedor: string]: { [ventana: string]: number } }, reloj: Date, carpeta = join(homedir(), ".t3", "caches"), anteriores: readonly Cuota[] = []): Cuota[] {
@@ -37,8 +37,8 @@ export function medirCuotas(topes: { [proveedor: string]: { [ventana: string]: n
         const estado = usado !== null && usado >= tope && edad >= 0 && falta > 0 ? "agotada" : !vigente || usado === null ? "desconocida"
           : falta <= 0 ? "renovada" : usado >= tope ? "agotada" : "disponible";
         // Una caché ausente, incompleta o más vieja no desmiente un tope que ya se vio alcanzado.
-        const previa = ultimaConocida(anteriores, proveedor, id);
-        if (previa && previa.usado! >= tope && Date.parse(previa.renueva ?? "") > reloj.getTime() && !(usado !== null && Date.parse(medida!) >= Date.parse(previa.medida))) return { ...previa, estado: "agotada" };
+        const previa = ultimaConocida(anteriores, proveedor, id, reloj);
+        if (previa && previa.usado! >= tope && Date.parse(previa.renueva ?? "") > reloj.getTime() && !(usado !== null && edad >= 0 && Date.parse(medida!) >= Date.parse(previa.medida))) return { ...previa, estado: "agotada" };
         return { id, etiqueta: typeof v?.label === "string" ? v.label : id, usado, renueva, estado };
       }),
     };
