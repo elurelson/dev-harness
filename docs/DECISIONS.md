@@ -246,5 +246,17 @@ El usuario pidió revisar la implementación con Opus y, ante los hallazgos, res
 4. **Aceptar exige el commit.** Si es optativo, el camino habitual sigue aceptando la última versión aunque el usuario haya visto otra. Los registros viejos sin commit se siguen leyendo.
 5. **Dos ramas fusionadas.** Si cerraron la misma tarea y ningún cierre contiene al otro, vale el peor respaldado. Antes decidía el orden de lectura, y los dos programas podían responder distinto.
 6. **Retirar con la ejecución cerrada no pide sesión,** igual que aceptar, porque ya no se pueden iniciar. Retirar solo frena, nunca aprueba.
+7. **Una observación sobrevive al daño de su registro.** Perder la salida, un renglón o el sello no corrige lo observado. Una aprobación en el mismo caso sí deja de contar.
 
 **Límite.** Nada comprueba que las dos copias de los casos sigan iguales.
+
+## DH-31 · Probar en una copia limpia al cerrar · 2027-01-01
+
+El usuario compartió el [auditor de Cursor](https://github.com/cursor/cookbook/tree/main/software-factory/agent-readiness) y, ante las propuestas, respondió «Dale, sumá la prueba en copia limpia al cierre». Las demás ideas no están aprobadas.
+
+- **Regla.** Con `preparar` en el backlog, `cerrar` instala y prueba en una copia temporal del commit. El detalle está en el [registro](registro.md).
+- **Motivo.** Un archivo que Git ignora puede hacer pasar un control en esta PC y fallar en cualquier otra.
+- **Optativo por proyecto.** El programa no puede adivinar cómo se instala cada uno. Sin `preparar` sigue como antes y `cerrar` lo avisa.
+- **Interpretación propia.** Una preparación que falla no gasta un intento, porque puede ser la red y todavía no se probó el trabajo.
+- **Descartado.** Docker y el auditor completo. Pide WSL 2 en Windows y está pensado para equipos con muchos cambios por semana.
+- **Límites.** La copia no aísla de los programas instalados, las variables de entorno ni la red. Las carpetas de Lazo y SAAS NUEVA no se tocaron, así que todavía no la usan.

@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { agregar, esId, leer, type Datos, type Evento, type Nuevo, type Problema } from "./events.ts";
 import { huellaTarea, leerBacklog, RIESGOS, type Backlog, type Riesgo, type Tarea } from "./backlog.ts";
+import { enCopiaLimpia } from "./copy.ts";
 import { cabeza, commitsDesde, desciende, fisica, pendientes, raizDe, rama, repositorio, linaje, type Linaje } from "./git.ts";
 import { historia, incompleto, type Historia, type Previa } from "./history.ts";
 import { conCandado, tomar } from "./lock.ts";
@@ -333,7 +334,7 @@ export function retomar(c: Contexto, proyecto: string, id: string, motivo: strin
   });
 }
 
-export type Cierre = { evento: Evento; verificaciones: Verificacion[]; certificacion: string };
+export type Cierre = { evento: Evento; verificaciones: Verificacion[]; certificacion: string; /** Si los controles corrieron en una copia limpia y no en la carpeta de trabajo. */ limpia: boolean };
 const peorRiesgo = (a: string, b: Riesgo): Riesgo => RIESGOS[Math.max(RIESGOS.indexOf(a as Riesgo), RIESGOS.indexOf(b))]!;
 
 /** Todo lo que debe seguir siendo cierto antes y después de verificar. Devuelve el commit que se cierra. */
@@ -367,17 +368,29 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
       return { v, ...condiciones(c, v, fijarHora(c, v, c.reloj()), proyecto, id, motivoCambio) };
     });
     exigirNode(t.ruta);
-    const verificaciones = await verificar([...d.backlog.verificar, ...d.tarea.verificar], t.ruta, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
+    const correr = (comandos: string[], donde: string) => verificar(comandos, donde, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
+    const comandos = [...d.backlog.verificar, ...d.tarea.verificar], preparar = d.backlog.preparar;
+    const { verificaciones, ensuciada } = preparar === null ? { verificaciones: await correr(comandos, t.ruta), ensuciada: [] }
+      : await enCopiaLimpia(t.ruta, punta, `${fisica(c.carpeta)} ${claveTarea(proyecto, id)}`, async (copia) => {
+        const previas: Verificacion[] = [];
+        for (const comando of preparar) {
+          const [r] = await correr([comando], copia);
+          // Todavía no se probó el trabajo. Puede ser la red, así que no cuenta como un intento.
+          if (r!.codigo !== 0) throw new Error([`No se pudo preparar la copia limpia: ${comando} (${r!.codigo}), ver ${r!.salida}. No gastó un intento`, ...cierresSinConfirmar([r!])].join(" · "));
+          previas.push(r!);
+        }
+        return { verificaciones: [...previas, ...await correr(comandos, copia)], ensuciada: pendientes(copia) };
+      });
     const fallidas = verificaciones.filter((r) => r.codigo !== 0);
     let impedimento: string | null = fallidas.length ? `No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}` : null;
     if (!impedimento) {
-      const ensucio = pendientes(t.ruta);
+      const ensucio = [...ensuciada, ...pendientes(t.ruta)];
       if (ensucio.length) impedimento = `El verificador modificó el proyecto: ${ensucio.slice(0, 5).join(", ")}`;
       else if (cabeza(t.ruta) !== punta) impedimento = "Apareció otro commit durante la verificación. Repetila";
     }
     transaccion(c, () => ({
       tipo: "tarea.verificada", proyecto, tarea: id, commit: punta,
-      datos: { resultado: impedimento ? "fallo" : "paso", verificaciones, ...(impedimento ? { impedimento: impedimento.slice(0, 1000) } : {}), ...(cambio ? { definicionCambiada: motivoCambio } : {}) },
+      datos: { resultado: impedimento ? "fallo" : "paso", verificaciones, limpia: preparar !== null, ...(impedimento ? { impedimento: impedimento.slice(0, 1000) } : {}), ...(cambio ? { definicionCambiada: motivoCambio } : {}) },
     }));
     if (impedimento) throw new Error([impedimento, ...cierresSinConfirmar(fallidas)].join(" · "));
     // Riesgo alto o crítico, o un verificador cambiado en el camino, exigen un dictamen independiente de este mismo commit.
@@ -389,7 +402,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
       certificacion = actual.danada ? "sin evidencia" : certificar(dictamen(actual, claveTarea(proyecto, id), punta), vigente.t.exigeRevision || cambio || riesgo === "alto" || riesgo === "critico");
       return { tipo: "tarea.completada", proyecto, tarea: id, commit: punta, datos: { base: vigente.t.base, certificacion, riesgo, aceptacion: vigente.d.tarea.aceptacion, verificar: vigente.d.tarea.verificar } };
     });
-    return { evento, verificaciones, certificacion };
+    return { evento, verificaciones, certificacion, limpia: preparar !== null };
   } finally {
     exclusivo.soltar();
   }

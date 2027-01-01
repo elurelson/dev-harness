@@ -43,6 +43,8 @@ node factory/cli.ts ayuda
 
 **Cuándo pide motivo y revisión (DH-23).** Si cambian la aceptación, el riesgo o los comandos del backlog. Si una prueba que ya existía pierde más líneas de las que gana. Si cambia o desaparece un comando que ya existía en algún `package.json`. Cuenta como prueba lo que está en una carpeta de pruebas, termina en `.test` o `.spec`, o es un control que los comandos del backlog nombran con su ruta. No nota una prueba más débil del mismo largo ni un control al que se llega por otro script.
 
+**Copia limpia.** Si el backlog tiene `preparar`, `cerrar` saca una copia temporal del commit, corre esos comandos en orden y después los verificadores, todo ahí. Así un archivo que Git ignora y solo está en tu PC no tapa uno que falta. Con una lista vacía usa la copia sin instalar nada. Si la preparación falla, no gasta un intento, porque todavía no probó el trabajo. La copia se borra al terminar, y si un corte la deja, la reemplaza el próximo cierre de esa tarea. Sin `preparar` los verificadores corren en la carpeta de trabajo y `cerrar` lo dice. Quitar o cambiar `preparar` con una tarea empezada pide motivo y revisión. Lo que Git ignora a propósito y el control necesita, como un archivo de claves, tiene que crearlo `preparar`. La copia no aísla del resto de la PC: los programas instalados, las variables de entorno y la red siguen disponibles.
+
 **Con qué Node corre.** Antes de verificar, `cerrar` compara el `node` de la terminal con `engines.node` de `package.json` o, si no está, con la versión mayor de `.nvmrc` o `.node-version`. Si no sirve, frena sin gastar un intento. Un rango que no reconoce no frena.
 
 ## Varias ejecuciones
@@ -59,7 +61,7 @@ Cada mandato abre una ejecución nueva y las anteriores quedan guardadas al lado
 
 ## Usarlo en otro proyecto
 
-1. Copiá [examples/backlog.json](../examples/backlog.json) como `docs/backlog.json` del proyecto, escribí las tareas y hacé el commit. `verificar` lleva los comandos que deben pasar siempre. Una tarea puede sumar los suyos.
+1. Copiá [examples/backlog.json](../examples/backlog.json) como `docs/backlog.json` del proyecto, escribí las tareas y hacé el commit. `verificar` lleva los comandos que deben pasar siempre. `preparar` lleva los que instalan lo necesario en una copia recién sacada de Git, por ejemplo `npm ci`. Una tarea puede sumar los suyos.
 2. Copiá [examples/mandato.json](../examples/mandato.json) fuera del proyecto. Completá la ruta completa del proyecto, la cita del usuario, la rama, los objetivos y el fin con zona horaria. `delegacion` vacía significa que no se puede delegar. En `cuotas` va el porcentaje de uso en que se deja de usar cada proveedor.
 3. Corré `abrir`, `sesion` y `siguiente`. El mandato queda sellado, así que la copia ya no hace falta.
 

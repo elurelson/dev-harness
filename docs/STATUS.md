@@ -8,7 +8,13 @@ Dos sesiones de Opus revisaron DH-29 a pedido del usuario. Encontraron que DevBo
 - **Contrato.** Los [registros de ejemplo](../factory/tests/contrato.json) se prueban en los dos repositorios. De los primeros veinte, DevBoard fallaba en doce.
 - **Arnés.** `siguiente` explica por qué algo terminado dejó de contar. `aceptar` exige el commit que vio el usuario. Una revisión equivocada se puede retirar después. Un tope de cuota alcanzado frena hasta que renueve.
 - **Revisión con Astra.** Dictaminó «no apto» sobre la primera versión de estas correcciones. Reprodujo nueve fallos, cinco en ellas y cuatro anteriores. Se corrigieron los nueve, con siete registros de ejemplo más.
+- **Segunda revisión, con Opus.** Dictaminó «apto con reparos», sin bloqueos para el uso normal. Encontró seis fallos más, dos traídos por los arreglos, y que `siguiente` se había vuelto lento. Se corrigió todo. Lo que calcula `siguiente` en la ejecución más grande pasó de 266 llamadas a Git a 3.
+- **Errores plantados.** Se rompieron a propósito las reglas nuevas para ver si las pruebas lo notaban. Once pasaban sin aviso, y se agregaron las pruebas que faltaban.
+
+Nadie más revisó lo corregido después de la segunda revisión, ni la copia limpia (DH-31).
 - **Datos reales.** Sobre una copia de las seis ejecuciones, DevBoard y DevHarness dan lo mismo en las 43 tareas, y nada cambió respecto de antes. Ninguna tenía estos casos.
+
+**Copia limpia al cerrar (DH-31).** Un proyecto que declara `preparar` en su backlog se prueba en una copia recién sacada de Git. Ya lo declaran DevHarness y, en su rama, DevBoard. Los dos pasan enteros así. Suma 1,5 s en el primero y 11 s en el segundo.
 
 Falta integrar la rama de DevBoard en `develop`. Siguen pendientes los dos encargos reales de DH-29.
 

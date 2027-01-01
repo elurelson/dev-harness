@@ -87,6 +87,7 @@ async function principal(): Promise<void> {
       const [p, t] = pt();
       const r = await f.cerrar(c, p, t, o["motivo"]);
       listo(`Completada ${t} en ${r.evento.commit!.slice(0, 7)}, ${r.certificacion}\n${r.verificaciones.map((x) => `  pasó ${x.comando} (${x.segundos} s)`).join("\n")}`);
+      listo(r.limpia ? "Los controles corrieron en una copia limpia del commit" : "Los controles corrieron en la carpeta de trabajo. Para usar una copia limpia, agregá «preparar» a docs/backlog.json");
       break;
     }
     case "bloquear": { const [p, t] = pt(); f.detener(c, "tarea.bloqueada", p, t, o["motivo"]); listo(`Bloqueada ${t}`); break; }

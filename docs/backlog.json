@@ -1,5 +1,6 @@
 {
   "v": 1,
+  "preparar": ["npm --prefix factory ci --no-audit --no-fund"],
   "verificar": [
     "pwsh -NoProfile -File scripts/build.ps1",
     "pwsh -NoProfile -File scripts/test.ps1",

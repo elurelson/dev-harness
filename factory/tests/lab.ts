@@ -17,10 +17,10 @@ export function temporal(t: TestContext): string {
 export const git = (ruta: string, ...a: string[]): string => execFileSync("git", ["-C", ruta, "-c", "user.name=Ensayo", "-c", "user.email=ensayo@example.invalid", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 export type TareaLab = { id: string; aceptacion?: string; objetivo?: string; riesgo?: string; depende?: string[]; verificar?: string[] };
-export function escribirBacklog(ruta: string, tareas: TareaLab[], verificar = ["node verificar.mjs"]): void {
+export function escribirBacklog(ruta: string, tareas: TareaLab[], verificar = ["node verificar.mjs"], preparar?: string[]): void {
   mkdirSync(join(ruta, "docs"), { recursive: true });
   writeFileSync(join(ruta, "docs/backlog.json"), JSON.stringify({
-    v: 1, verificar,
+    v: 1, verificar, preparar,
     tareas: tareas.map((t) => ({ titulo: `Título de ${t.id}`, objetivo: "entregar", aceptacion: "Se observa el resultado", riesgo: "medio", ...t })),
   }));
 }
