@@ -11,12 +11,13 @@ Dos sesiones de Opus revisaron DH-29 a pedido del usuario. Encontraron que DevBo
 - **Segunda revisión, con Opus.** Dictaminó «apto con reparos», sin bloqueos para el uso normal. Encontró seis fallos más, dos traídos por los arreglos, y que `siguiente` se había vuelto lento. Se corrigió todo. Lo que calcula `siguiente` en la ejecución más grande pasó de 266 llamadas a Git a 3.
 - **Errores plantados.** Se rompieron a propósito las reglas nuevas para ver si las pruebas lo notaban. Once pasaban sin aviso, y se agregaron las pruebas que faltaban.
 
-Nadie más revisó lo corregido después de la segunda revisión, ni la copia limpia (DH-31).
+- **Tercera revisión, con Astra.** Dictaminó «no apto» por dos fallos de la copia limpia (DH-31). La limpieza podía borrar archivos ajenos y un control podía certificar un commit que no se probó. Los dos se corrigieron, y también `--reviso` sin valor, que perdía el cierre. De cinco errores a propósito, las pruebas notaron los cinco. Nadie más revisó todavía estas correcciones.
+- **Límites anotados.** Los encontró una revisión de una versión anterior. Hacen falta registros incompletos o editados a mano, que el programa no escribe. Si falta entero un control que la tarea declara, los dos lectores la dan en verde. Si falta la duración de un control, DevHarness acepta el cierre y DevBoard no. Si dos ejecuciones cerraron el mismo commit y la última perdió su salida, DevBoard enlaza esa.
 - **Datos reales.** Sobre una copia de las seis ejecuciones, DevBoard y DevHarness dan lo mismo en las 43 tareas, y nada cambió respecto de antes. Ninguna tenía estos casos.
 
 **Copia limpia al cerrar (DH-31).** Un proyecto que declara `preparar` en su backlog se prueba en una copia recién sacada de Git. Ya lo declaran DevHarness y, en su rama, DevBoard. Los dos pasan enteros así. Suma 1,5 s en el primero y 11 s en el segundo.
 
-**Quién revisó (DH-32).** En la rama `quien-reviso` de los dos repositorios, sin integrar. El agente dice quién revisó y pide otra sesión si el riesgo lo justifica. Los hilos lo anotan con `--reviso` y DevBoard lo muestra. En riesgo alto, la consigna al revisor suma hasta cinco errores a propósito. Pasan 158 pruebas acá y 187 en DevBoard. Solo lo revisó la sesión que lo hizo.
+**Quién revisó (DH-32).** En la rama `quien-reviso` de los dos repositorios, sin integrar. El agente dice quién revisó y pide otra sesión si el riesgo lo justifica. Los hilos lo anotan con `--reviso` y DevBoard lo muestra. En riesgo alto, la consigna al revisor suma hasta cinco errores a propósito. Pasan 160 pruebas acá y 187 en DevBoard. Astra lo revisó sin encontrar bloqueos en esta parte.
 
 Falta integrar la rama de DevBoard en `develop`. Siguen pendientes los dos encargos reales de DH-29.
 

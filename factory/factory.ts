@@ -379,7 +379,7 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
     exigirNode(t.ruta);
     const correr = (comandos: string[], donde: string) => verificar(comandos, donde, v.mandato.limites.minutosVerificador, c.carpeta, `${proyecto}-${id}-${punta.slice(0, 7)}`);
     const comandos = [...d.backlog.verificar, ...d.tarea.verificar], preparar = d.backlog.preparar;
-    const { verificaciones, ensuciada } = preparar === null ? { verificaciones: await correr(comandos, t.ruta), ensuciada: [] }
+    const { verificaciones, ensuciada, movida } = preparar === null ? { verificaciones: await correr(comandos, t.ruta), ensuciada: [], movida: false }
       : await enCopiaLimpia(t.ruta, punta, `${fisica(c.carpeta)} ${claveTarea(proyecto, id)}`, async (copia) => {
         const previas: Verificacion[] = [];
         for (const comando of preparar) {
@@ -388,13 +388,16 @@ export async function cerrar(c: Contexto, proyecto: string, id: string, motivoCa
           if (r!.codigo !== 0) throw new Error([`No se pudo preparar la copia limpia: ${comando} (${r!.codigo}), ver ${r!.salida}. No gastó un intento`, ...cierresSinConfirmar([r!])].join(" · "));
           previas.push(r!);
         }
-        return { verificaciones: [...previas, ...await correr(comandos, copia)], ensuciada: pendientes(copia) };
+        // Preparar puede correr un script que cambia de versión. Lo que se pruebe ahí no diría nada de este commit.
+        if (cabeza(copia) !== punta) throw new Error("La preparación cambió el commit de la copia, así que no se probó este. No gastó un intento");
+        return { verificaciones: [...previas, ...await correr(comandos, copia)], ensuciada: pendientes(copia), movida: cabeza(copia) !== punta };
       });
     const fallidas = verificaciones.filter((r) => r.codigo !== 0);
     let impedimento: string | null = fallidas.length ? `No pasó: ${fallidas.map((f) => `${f.comando} (${f.codigo}), ver ${f.salida}`).join(" · ")}` : null;
     if (!impedimento) {
       const ensucio = [...ensuciada, ...pendientes(t.ruta)];
       if (ensucio.length) impedimento = `El verificador modificó el proyecto: ${ensucio.slice(0, 5).join(", ")}`;
+      else if (movida) impedimento = "Un control cambió el commit de la copia, así que no se probó todo sobre este";
       else if (cabeza(t.ruta) !== punta) impedimento = "Apareció otro commit durante la verificación. Repetila";
     }
     transaccion(c, () => ({
