@@ -179,22 +179,35 @@ function comunesSinPasar(v: Vista, proyecto: string, cierre: CierreTarea, comune
   return faltan.filter((comando) => !posteriores.some((c) => paso(c, comando) && desciende(carpeta, cierre.commit, c.commit) && desciende(carpeta, c.commit, "HEAD")));
 }
 type Hecha = { ejecucion: string; commit: string; /** No le falta ninguna revisión obligatoria. */ firme: boolean };
+type Registrado = CierreTarea & { ejecucion: string };
+/** Los cierres que demuestran lo que hoy se pide y están en esta carpeta. */
+function cierresPresentes(v: Vista, proyecto: string, actual: Tarea | undefined, carpeta: string): Registrado[] {
+  if (!actual) return [];
+  return versiones(v, claveTarea(proyecto, actual.id)).flatMap(({ ejecucion, tarea, danada }) => (danada || tarea.objetivo !== actual.objetivo ? []
+    : tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && desciende(carpeta, c.commit, "HEAD")).map((c) => ({ ejecucion, ...c }))));
+}
+/** Los más avanzados en la historia de Git. Son varios si dos ramas cerraron la misma tarea y después se fusionaron. */
+function puntas(cierres: readonly Registrado[], carpeta: string): Registrado[] {
+  const unicos = cierres.filter((c, i) => cierres.findIndex((o) => o.commit === c.commit) === i);
+  return unicos.filter((c) => !unicos.some((o) => o !== c && desciende(carpeta, c.commit, o.commit)));
+}
 /**
  * El cierre que vale en esta carpeta, sin importar quién lo hizo. Decide el más avanzado en la historia de Git, porque las
- * horas de dos ejecuciones no dicen cuál corrigió a cuál. No mira si alguien lo observó.
+ * horas de dos ejecuciones no dicen cuál corrigió a cuál. Si hay varios y ninguno contiene a los otros, vale el peor
+ * respaldado: que una rama esté bien no corrige lo que se observó en la otra.
  */
 function cierreVigente(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): (Hecha & { bien: boolean | undefined }) | null {
-  const clave = claveTarea(proyecto, id), actual = backlog?.tareas.find((t) => t.id === id);
-  const cierres = versiones(v, clave).flatMap(({ ejecucion, tarea, danada }) => {
-    if (danada || tarea.objetivo !== actual?.objetivo) return [];
-    return tarea.cierres.filter((c) => c.intacto && mismoPedido(c, actual) && desciende(carpeta, c.commit, "HEAD")).map((c) => ({ ejecucion, ...c }));
+  const actual = backlog?.tareas.find((t) => t.id === id);
+  const cierres = cierresPresentes(v, proyecto, actual, carpeta), ultimos = puntas(cierres, carpeta);
+  if (ultimos.some((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta).length)) return null;
+  const juzgados = ultimos.map(({ ejecucion, commit }) => {
+    const bien = dictamen(v, claveTarea(proyecto, id), commit);
+    // Si hoy el riesgo es mayor, el trabajo sigue hecho pero le falta la mirada que ahora se exige.
+    const exige = sensible(actual!.riesgo) || cierres.some((c) => c.commit === commit && c.exigeRevision);
+    return { ejecucion, commit, bien, firme: bien === true || (bien === undefined && !exige) };
   });
-  const punta = cierres.reduce<(typeof cierres)[number] | null>((m, c) => (!m || (c.commit !== m.commit && desciende(carpeta, m.commit, c.commit)) ? c : m), null);
-  if (!punta || comunesSinPasar(v, proyecto, punta, backlog?.verificar ?? [], carpeta).length) return null;
-  const bien = dictamen(v, clave, punta.commit);
-  // Si hoy el riesgo es mayor, el trabajo sigue hecho pero le falta la mirada que ahora se exige.
-  const exige = sensible(actual?.riesgo) || cierres.some((c) => c.commit === punta.commit && c.exigeRevision);
-  return { ejecucion: punta.ejecucion, commit: punta.commit, bien, firme: bien === true || (bien === undefined && !exige) };
+  const respaldo = (c: (typeof juzgados)[number]): number => (c.bien === false ? 0 : !c.firme ? 1 : c.bien === undefined ? 2 : 3);
+  return juzgados.sort((a, b) => respaldo(a) - respaldo(b) || (a.commit < b.commit ? -1 : 1))[0] ?? null;
 }
 /** Por qué lo que esta ejecución completó ya no cuenta, y cómo seguir. Null si sigue valiendo. Mira lo mismo que `cierreVigente`, en el mismo orden. */
 function pierdeVigencia(v: Vista, proyecto: string, id: string, backlog: Backlog | null, carpeta: string): string | null {
@@ -209,7 +222,8 @@ function pierdeVigencia(v: Vista, proyecto: string, id: string, backlog: Backlog
   if (!intactos.length) return `falta la salida que la demuestra, o cambió. ${retomar}`;
   const presentes = intactos.filter((c) => desciende(carpeta, c.commit, "HEAD"));
   if (!presentes.length) return "su commit no está en esta rama. Integralo";
-  return `no pasó ${comunesSinPasar(v, proyecto, presentes.at(-1)!, backlog!.verificar, carpeta).map((x) => `«${x}»`).join(", ")}, que ahora corre en todo el proyecto. ${retomar}, o cerrá otra que incluya ese commit`;
+  const faltan = new Set(puntas(cierresPresentes(v, proyecto, actual, carpeta), carpeta).flatMap((c) => comunesSinPasar(v, proyecto, c, backlog!.verificar, carpeta)));
+  return `no pasó ${[...faltan].map((x) => `«${x}»`).join(", ")}, que ahora corre en todo el proyecto. ${retomar}, o cerrá otra que incluya ese commit`;
 }
 export type SinVigencia = { proyecto: string; tareas: string[]; motivo: string };
 /** Lo que esta ejecución completó y dejó de contar. Sin esto, lo que depende de ella desaparece sin explicación. */
@@ -592,16 +606,19 @@ export function revisionesPendientes(v: Vista): RevisionPendiente[] {
     const corte = clave.indexOf("/"), proyecto = clave.slice(0, corte), tarea = clave.slice(corte + 1);
     const ruta = v.mandato.proyectos[proyecto]!.ruta, backlog = leerBacklog(ruta, proyecto);
     const propia = v.estado.tareas.get(clave), previa = v.historia.previas.get(clave);
+    const ultima = propia ? { ejecucion: v.mandato.id, tarea: propia, danada: v.danada } : previa!;
     // Se señala el cierre que vale, no el que se tocó último.
-    const vale = hecha(v, proyecto, tarea, backlog, ruta);
-    if (vale) {
+    const vale = cierreVigente(v, proyecto, tarea, backlog, ruta);
+    if (vale?.bien === false && ultima.tarea.estado === "completada") {
+      return [{ proyecto, tarea, ejecucion: vale.ejecucion, commit: vale.commit, origen: vale.ejecucion === v.mandato.id ? "propia" : "heredada", observada: true, delegable: false, detalle: `${clave} · observada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}` }];
+    }
+    if (vale && vale.bien !== false) {
       if (vale.firme) return [];
       const objetivo = backlog?.tareas.find((t) => t.id === tarea)?.objetivo;
       const autorizada = propia !== undefined || v.mandato.objetivos.some((o) => o.id === objetivo && o.proyecto === proyecto);
       return [{ proyecto, tarea, ejecucion: vale.ejecucion, commit: vale.commit, origen: vale.ejecucion === v.mandato.id ? "propia" : "heredada", observada: false, delegable: autorizada, detalle: `${clave} · completada en ${vale.ejecucion}, commit ${vale.commit.slice(0, 7)}` }];
     }
     // Sin un cierre que valga acá, queda lo que dice el registro: el propio o, si no se empezó, el último ajeno.
-    const ultima = propia ? { ejecucion: v.mandato.id, tarea: propia, danada: v.danada } : previa!;
     const commit = ultima.tarea.commit;
     if (ultima.tarea.certificacion !== "pendiente de revisión" || !commit) return [];
     const bien = dictamen(v, clave, commit);

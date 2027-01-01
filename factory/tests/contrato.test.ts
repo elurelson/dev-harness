@@ -21,6 +21,10 @@ for (const caso of contrato.casos) test(`contrato: ${caso.nombre}`, async (t) =>
   const ruta = proyecto(base, "app", tareas);
   const marcas = new Map([["@RUTA", ruta], ["@0", git(ruta, "rev-parse", "HEAD")]]);
   for (const c of ["A", "B", "C"]) { git(ruta, "commit", "-q", "--allow-empty", "-m", c); marcas.set(`@${c}`, git(ruta, "rev-parse", "HEAD")); }
+  // D sale de A, al lado de B, y la rama termina con las dos fusionadas.
+  const unir = (m: string, ...padres: string[]): string => git(ruta, "commit-tree", "HEAD^{tree}", "-m", m, ...padres.flatMap((p) => ["-p", p]));
+  marcas.set("@D", unir("D", marcas.get("@A")!));
+  git(ruta, "reset", "-q", "--soft", unir("fusión", marcas.get("@C")!, marcas.get("@D")!));
   escribirBacklog(ruta, tareas, caso.backlog?.verificar ?? ["t"]);
   let minuto = 0;
   for (const [id, bloques] of Object.entries({ ...caso.ejecuciones, hoy: [] as string[] })) {

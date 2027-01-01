@@ -39,7 +39,7 @@ const texto = (v: unknown, falta = "desconocido"): string => (typeof v === "stri
 export const deBaja = (resultado: unknown): boolean => resultado === "cancelada" || resultado === "descartada";
 export const sensible = (riesgo: unknown): boolean => riesgo === "alto" || riesgo === "critico";
 const lista = (v: unknown): string[] | null => (Array.isArray(v) ? v.map(String) : null);
-const evidenciaCompleta = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every((x: { codigo?: unknown; sha256?: unknown }) => x?.codigo === 0 && typeof x.sha256 === "string");
+const evidenciaCompleta = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every((x: { codigo?: unknown; sha256?: unknown; salida?: unknown }) => x?.codigo === 0 && typeof x.sha256 === "string" && typeof x.salida === "string");
 export const claveTarea = (proyecto: string, tarea: string): string => `${proyecto}/${tarea}`;
 
 export function calcular(eventos: readonly Evento[]): Estado {
