@@ -48,7 +48,13 @@ export function analizarMandato(texto: string): Mandato {
   }
   if (!Array.isArray(m.delegacion) || m.delegacion.some((d) => !lleno(d?.proveedor) || !lleno(d.modelo) || !lleno(d.esfuerzo))) fallo("delegacion");
   if (!entero(m.limites?.intentos) || !entero(m.limites.minutosVerificador)) fallo("limites");
-  if (!m.cuotas || typeof m.cuotas !== "object") fallo("cuotas");
+  if (!m.cuotas || typeof m.cuotas !== "object" || Array.isArray(m.cuotas)) fallo("cuotas");
+  for (const [proveedor, ventanas] of Object.entries(m.cuotas)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(proveedor) || !ventanas || typeof ventanas !== "object" || Array.isArray(ventanas)) fallo("cuotas por proveedor");
+    for (const [id, tope] of Object.entries(ventanas)) {
+      if (!lleno(id) || !Number.isFinite(tope) || tope < 0 || tope > 100) fallo("cuotas exige porcentajes entre 0 y 100");
+    }
+  }
   return m;
 }
 

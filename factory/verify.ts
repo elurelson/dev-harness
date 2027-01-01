@@ -7,6 +7,11 @@ import { join } from "node:path";
 type Resultado = { codigo: number } | { codigo: "sin terminar"; arbolNoConfirmado?: { pid: number; motivo: string } };
 export type Verificacion = Resultado & { comando: string; segundos: number; salida: string; sha256: string };
 
+export function cierresSinConfirmar(resultados: Verificacion[]): string[] {
+  return resultados.flatMap((r) => r.codigo === "sin terminar" && r.arbolNoConfirmado
+    ? [`Cierre sin confirmar del PID ${r.arbolNoConfirmado.pid} y sus descendientes (${r.arbolNoConfirmado.motivo})`] : []);
+}
+
 async function matar(pid: number): Promise<void> {
   if (process.platform !== "win32") {
     process.kill(-pid, "SIGKILL");

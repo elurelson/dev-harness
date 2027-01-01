@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
 import type { Mandato } from "../mandate.ts";
-import { confirmar, contexto, DIRECTOR, git, mandato, MEDIODIA, proyecto, SHA, temporal, type TareaLab } from "./lab.ts";
+import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, MEDIODIA, proyecto, SHA, temporal, type TareaLab } from "./lab.ts";
 
 function preparar(t: TestContext, tareas: TareaLab[] = [{ id: "uno-1" }], cambios: Partial<Mandato> = {}) {
   const base = temporal(t);
@@ -110,4 +110,43 @@ test("la cuota vieja o ausente es desconocida, no cero", (t) => {
   poner("2026-06-10T09:00:00-03:00", 10, "2026-06-10T14:00:00-03:00");
   assert.equal(leida()[0]![1], "desconocida");
   assert.doesNotMatch(JSON.stringify(f.ver(c).eventos), /no leer/);
+});
+
+test("la aceptación vale para un cierre: al retomar queda pendiente y lo anterior se conserva", async (t) => {
+  const { ruta, c } = preparar(t);
+  f.empezar(c, "app", "uno-1");
+  const primero = confirmar(ruta, "bien");
+  await f.cerrar(c, "app", "uno-1");
+  assert.equal(f.aceptar(c, "app", "uno-1", "«Quedó bien»").commit, primero);
+  f.delegar(c, { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", rol: "revisión", encargo: "Revisar", proyecto: "app", tarea: "uno-1" });
+  f.revisarTarea(c, "app", "uno-1", { delegacion: "d-1", resultado: "observada", hallazgos: "falta un caso", commit: primero });
+  assert.equal(tarea(c).aceptada, true, "una observación no borra lo que dijo el usuario");
+  f.retomar(c, "app", "uno-1", "corregir");
+  assert.equal(tarea(c).aceptada, false);
+  // El usuario ahora pide otra cosa: la respuesta vieja queda con lo que se pedía entonces.
+  escribirBacklog(ruta, [{ id: "uno-1", aceptacion: "Otro resultado" }]);
+  const segundo = confirmar(ruta, "bien\n");
+  await f.cerrar(c, "app", "uno-1", "cambió el pedido");
+  assert.equal(tarea(c).aceptada, false, "cerrar de nuevo no hereda la respuesta");
+  const vistas = () => tarea(c).cierres.map((x) => [x.commit, x.aceptacion, x.aceptada?.cita ?? null]);
+  assert.deepEqual(vistas(), [[primero, "Se observa el resultado", "«Quedó bien»"], [segundo, "Otro resultado", null]]);
+  f.aceptar(c, "app", "uno-1", "«Ahora sí»");
+  assert.equal(tarea(c).aceptada, true);
+  assert.deepEqual(vistas().map((x) => x[2]), ["«Quedó bien»", "«Ahora sí»"]);
+});
+
+test("una aceptación anterior a anotar el commit sigue valiendo, y una de otro commit no", async (t) => {
+  const { ruta, c } = preparar(t);
+  f.empezar(c, "app", "uno-1");
+  const commit = confirmar(ruta, "bien");
+  await f.cerrar(c, "app", "uno-1");
+  f.aceptar(c, "app", "uno-1", "«Dale»");
+  const archivo = join(c.carpeta, "eventos", "opus-1.jsonl"), original = readFileSync(archivo, "utf8");
+  const cambiar = (nuevo: string) => writeFileSync(archivo, original.split("\n").map((l) => (l.includes("tarea.aceptada") ? l.replace(`"commit":"${commit}",`, nuevo) : l)).join("\n"));
+  cambiar("");
+  assert.doesNotMatch(readFileSync(archivo, "utf8").split("\n").find((l) => l.includes("tarea.aceptada"))!, /"commit"/);
+  assert.deepEqual([tarea(c).aceptada, f.ver(c).problemas], [true, []]);
+  cambiar(`"commit":"${SHA}",`);
+  assert.equal(tarea(c).aceptada, false);
+  assert.match(f.ver(c).problemas[0]!.motivo, /sin un cierre vigente de ese commit/);
 });

@@ -16,15 +16,16 @@ export function medirCuotas(topes: { [proveedor: string]: { [ventana: string]: n
       try {
         const uso = (JSON.parse(readFileSync(archivo, "utf8")) as { usageLimits?: { checkedAt?: unknown; windows?: unknown } }).usageLimits;
         if (typeof uso?.checkedAt === "string" && !Number.isNaN(Date.parse(uso.checkedAt))) medida = uso.checkedAt;
-        if (Array.isArray(uso?.windows)) leidas = uso.windows;
+        if (Array.isArray(uso?.windows)) leidas = uso.windows.filter((v) => v && typeof v === "object");
       } catch { /* caché ilegible: desconocida */ }
     }
-    const vigente = medida !== null && reloj.getTime() - Date.parse(medida) <= VIGENCIA_MIN * 60_000;
+    const edad = medida === null ? Infinity : reloj.getTime() - Date.parse(medida);
+    const vigente = edad >= 0 && edad <= VIGENCIA_MIN * 60_000;
     return {
       proveedor, medida,
       ventanas: Object.entries(ventanas).map(([id, tope]): Ventana => {
         const v = leidas.find((x) => x.id === id);
-        const usado = typeof v?.usedPercent === "number" && Number.isFinite(v.usedPercent) ? Math.round(v.usedPercent) : null;
+        const usado = typeof v?.usedPercent === "number" && v.usedPercent >= 0 && v.usedPercent <= 100 ? v.usedPercent : null;
         const renueva = typeof v?.resetsAt === "string" ? v.resetsAt : null;
         const estado = !vigente || usado === null ? "desconocida"
           : renueva && Date.parse(renueva) <= reloj.getTime() ? "renovada" : usado >= tope ? "agotada" : "disponible";

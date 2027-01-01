@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import * as f from "../factory.ts";
 import { analizarMandato } from "../mandate.ts";
+import { seccion } from "../report.ts";
 import { confirmar, contexto, DIRECTOR, escribirBacklog, git, mandato, proyecto, temporal, type TareaLab } from "./lab.ts";
 
 const ENCARGO = { delegacion: "d-1", proveedor: "codex", modelo: "astra", esfuerzo: "medium", encargo: "Hacer", proyecto: "app", tarea: "uno-1" };
@@ -102,4 +103,46 @@ test("alterar o borrar una salida guardada retira la certificación", async (t) 
   assert.equal(cert(), "controles en verde");
   rmSync(salida);
   assert.equal(cert(), "sin evidencia");
+});
+
+test("un verificador común nuevo pide volver a comprobar, salvo que ya haya pasado sobre ese trabajo", async (t) => {
+  const { ruta, a, b } = dos(t);
+  const tareas: TareaLab[] = [{ id: "uno-1" }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }];
+  confirmar(ruta, "bien");
+  await f.cerrar(a, "app", "uno-1");
+  const comunes = (...verificar: string[]) => { escribirBacklog(ruta, tareas, verificar); git(ruta, "add", "-A"); git(ruta, "commit", "-qm", "verificadores"); };
+  comunes("node verificar.mjs", "node --version");
+  assert.deepEqual([nombres(a), nombres(b)], [["dos-2"], ["uno-1", "dos-2"]]);
+  assert.throws(() => f.empezar(b, "app", "tres-3"), /depende de uno-1/);
+  // Otra tarea que incluye ese trabajo cierra con los dos: uno-1 no hace falta repetirla.
+  f.empezar(b, "app", "dos-2");
+  confirmar(ruta, "bien\n");
+  await f.cerrar(b, "app", "dos-2");
+  assert.deepEqual([nombres(a), nombres(b)], [["tres-3"], ["tres-3"]]);
+  // Pedir menos o en otro orden no invalida lo que ya se comprobó.
+  comunes("node --version", "node verificar.mjs");
+  assert.deepEqual(nombres(b), ["tres-3"]);
+  comunes("node verificar.mjs");
+  assert.deepEqual(nombres(b), ["tres-3"]);
+  comunes("node otro.mjs");
+  assert.deepEqual(nombres(b), ["uno-1"]);
+});
+
+test("si hoy el riesgo es mayor, lo terminado vale pero queda pendiente de revisión", async (t) => {
+  const { ruta, a, b } = dos(t);
+  const commit = confirmar(ruta, "bien");
+  await f.cerrar(a, "app", "uno-1");
+  const pendientes = () => [a, b].map((c) => f.revisionesPendientes(f.ver(c)).map((r) => [r.tarea, r.origen, r.commit]));
+  const conRiesgo = (riesgo: string) => { escribirBacklog(ruta, [{ id: "uno-1", riesgo }, { id: "dos-2" }, { id: "tres-3", depende: ["uno-1"] }]); git(ruta, "add", "-A"); git(ruta, "commit", "-qm", riesgo); };
+  conRiesgo("bajo");
+  assert.deepEqual(pendientes(), [[], []]);
+  conRiesgo("alto");
+  assert.deepEqual(pendientes(), [[["uno-1", "propia", commit]], [["uno-1", "heredada", commit]]]);
+  assert.equal(f.ver(a).estado.tareas.get("app/uno-1")!.certificacion, "pendiente de revisión");
+  assert.match(seccion(f.ver(a)), /Título de uno-1 .*pendiente de revisión/);
+  assert.match(seccion(f.ver(a)), /\| app \| 0 \| 0 \| 1 \| 0 \|/);
+  assert.deepEqual(nombres(b), ["dos-2", "tres-3"], "no se vuelve a implementar");
+  f.delegar(a, { ...ENCARGO, rol: "revisión" });
+  f.revisarTarea(a, "app", "uno-1", { delegacion: "d-1", resultado: "aprobada", hallazgos: "sin bloqueos", commit });
+  assert.deepEqual(pendientes(), [[], []]);
 });
