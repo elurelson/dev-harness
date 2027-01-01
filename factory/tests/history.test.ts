@@ -183,3 +183,25 @@ test("sin evidencia o con el registro dañado no hay nada que revisar: se vuelve
   writeFileSync(salida, original);
   f.delegar(c, { ...ENCARGO, tarea: "uno-1" });
 });
+
+test("una aprobación equivocada se retira aunque ya se haya cerrado todo, y otra ejecución puede volver a revisar", async (t) => {
+  const { uno, segunda, commit, pendientes, dictar } = await deuda(t);
+  f.delegar(uno, { ...ENCARGO, tarea: "uno-1" });
+  dictar(uno, "d-1", "aprobada");
+  f.terminarDelegacion(uno, "d-1", "util", "sin bloqueos");
+  f.delegar(uno, { ...ENCARGO, delegacion: "d-2", rol: "investigación", tarea: "uno-1" });
+  f.terminarDelegacion(uno, "d-2", "util", "leído");
+  f.terminarSesion(uno, "fin");
+  f.cerrarEjecucion(uno, "fin");
+  const c = segunda();
+  assert.deepEqual(pendientes(c), []);
+  for (const resultado of ["util", "parcial"]) assert.throws(() => f.terminarDelegacion(uno, "d-1", resultado, "otra vez"), /cerrada/);
+  assert.throws(() => f.terminarDelegacion(uno, "d-2", "descartada", "no es una revisión"), /cerrada/);
+  f.terminarDelegacion(uno, "d-1", "descartada", "miró otra versión");
+  assert.throws(() => f.terminarDelegacion(uno, "d-1", "cancelada", "repetida"), /cerrada/);
+  assert.equal(f.ver(uno).estado.tareas.get("app/uno-1")!.certificacion, "pendiente de revisión");
+  assert.deepEqual(pendientes(c), [["uno-1", "noche-1", commit, "heredada", false, true]]);
+  f.delegar(c, { ...ENCARGO, tarea: "uno-1" });
+  dictar(c, "d-1", "aprobada");
+  assert.deepEqual(pendientes(c), []);
+});

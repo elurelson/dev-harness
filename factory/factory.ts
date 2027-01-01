@@ -473,10 +473,12 @@ export function delegar(c: Contexto, d: { delegacion: string; proveedor: string;
 
 export function terminarDelegacion(c: Contexto, delegacion: string, resultado: string | undefined, nota: string | undefined): Evento {
   return transaccion(c, (v) => {
-    exigirSesion(c, v);
     const d = v.estado.delegaciones.get(delegacion);
+    // Una revisión que resultó equivocada se puede dar de baja después, también con la ejecución cerrada. Nunca al revés.
+    const retira = d?.terminada && d.rol === "revisión" && deBaja(resultado) && !deBaja(d.resultado);
+    if (!retira) exigirSesion(c, v);
     if (!d) throw new Error(`No existe la delegación ${delegacion}`);
-    if (d.terminada) throw new Error(`La delegación ${delegacion} ya terminó`);
+    if (d.terminada && !retira) throw new Error(`La delegación ${delegacion} ya terminó`);
     if (!["util", "parcial", "descartada", "cancelada"].includes(resultado ?? "")) throw new Error("resultado admite util, parcial, descartada o cancelada");
     return { tipo: "delegacion.terminada", ...(d.proyecto ? { proyecto: d.proyecto } : {}), ...(d.tarea ? { tarea: d.tarea } : {}), datos: { delegacion, resultado, nota: exigirTexto(nota, "nota") } };
   });
