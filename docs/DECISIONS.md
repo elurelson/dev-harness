@@ -266,7 +266,8 @@ El usuario compartió el [auditor de Cursor](https://github.com/cursor/cookbook/
 Un hilo anterior terminó trabajo delicado sin que lo mirara otro agente y sin avisarlo. El usuario preguntó por qué y, ante la propuesta de tres puntos, respondió «dale, hacé los tres puntos con commits locales».
 
 - **Regla.** El agente dice quién revisó. Con riesgo alto, una regla repetida en otro programa o varias entregas juntas, pide que revise otra sesión. Si no ocurre, cierra como «sin revisar por otro». Está en [entrega](../method/delivery.md).
+- **Queda anotado.** El cierre de un hilo lleva `--reviso otro`, `yo` o `nadie`. Si falta, el arnés lo recuerda y queda como «no se sabe». DevBoard lo muestra junto al hilo. El formato está en el [registro](registro.md).
 - **Pedir, no lanzar.** Otra revisión gasta cuota, así que sigue haciendo falta la autorización del usuario o del mandato.
 - **Motivo.** La decisión de revisar quedaba en el agente y nadie se enteraba si no lo hacía.
-- **Límites.** Es una instrucción y puede no cumplirse. Quedan 2 palabras libres en implementación.
+- **Límites.** Es una instrucción y puede no cumplirse. En un hilo, quién revisó lo dice el agente y no se comprueba. Solo una ejecución con mandato lo demuestra. Quedan 2 palabras libres en implementación.
 - **Cómo se comprueba.** Caso D13 de los [casos](../evals/cases.md).

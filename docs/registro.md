@@ -105,10 +105,10 @@ La mayoría de los hilos no tiene mandato. Para que igual se vean, quien va a ca
 ```powershell
 node C:/dev/dev-harness/factory/cli.ts hilo empezar "Corregir el total del carrito" --modelo claude-opus-5-6
 node C:/dev/dev-harness/factory/cli.ts hilo avance "Falta probar en el teléfono"
-node C:/dev/dev-harness/factory/cli.ts hilo terminado "Total corregido y probado"
+node C:/dev/dev-harness/factory/cli.ts hilo terminado "Total corregido y probado" --reviso yo
 ```
 
-El cierre puede ser `terminado`, `a-medias` o `abandonado`. La frase de `avance` es optativa. El id del hilo y la herramienta salen del entorno (T3, Codex o Claude), y la carpeta, el repositorio, la rama y los commits, de Git. Se pueden indicar con `--hilo`, `--herramienta`, `--ruta` y `--commit`. Sin id conocido, `empezar` inventa uno y lo muestra para sumarlo a las órdenes siguientes. Una frase de más de 300 caracteres se recorta y una que parece tener un secreto se rechaza.
+El cierre puede ser `terminado`, `a-medias` o `abandonado`. La frase de `avance` es optativa. El id del hilo y la herramienta salen del entorno (T3, Codex o Claude), y la carpeta, el repositorio, la rama y los commits, de Git. Se pueden indicar con `--hilo`, `--herramienta`, `--ruta` y `--commit`. Con `--reviso` el cierre dice quién revisó el trabajo: `otro` si fue otra sesión, `yo` si fue solo quien lo hizo, o `nadie`. Si falta o no se entiende, se anota igual y la respuesta pide repetir la orden con el dato (DH-32). Sin id conocido, `empezar` inventa uno y lo muestra para sumarlo a las órdenes siguientes. Una frase de más de 300 caracteres se recorta y una que parece tener un secreto se rechaza.
 
 Si algo falla, la orden dice «No se anotó», el motivo y termina con código 0. Con un Node anterior a 24 ni siquiera arranca. En los dos casos el trabajo sigue.
 
@@ -119,12 +119,13 @@ Un archivo por hilo en `.devharness/hilos/*.jsonl` del repositorio principal de 
 ```json
 {"v":1,"id":"uuid","n":1,"ts":"2026-12-31T18:36:31.491-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.empezado","texto":"Corregir el total del carrito","carpeta":"C:/copias/tienda-7","repositorio":"C:/dev/tienda","proyecto":"tienda","herramienta":"t3","modelo":"claude-opus-5-6","base":"SHA","rama":"arreglo"}
 {"v":1,"id":"uuid","n":2,"ts":"2026-12-31T18:50:02.120-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.avance","texto":"Falta probar en el teléfono","rama":"arreglo"}
-{"v":1,"id":"uuid","n":3,"ts":"2026-12-31T19:04:10.007-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.terminado","texto":"Total corregido y probado","rama":"arreglo","resultado":"terminado","commit":"SHA"}
+{"v":1,"id":"uuid","n":3,"ts":"2026-12-31T19:04:10.007-03:00","hilo":"id de la herramienta","arnes":"SHA","tipo":"hilo.terminado","texto":"Total corregido y probado","rama":"arreglo","resultado":"terminado","commit":"SHA","reviso":"yo"}
 ```
 
 - **Siempre están** `v`, `id`, `n`, `ts`, `hilo`, `arnes` y `tipo`. En `hilo.empezado`, también `texto`, `carpeta`, `repositorio`, `proyecto` y `herramienta` (`t3`, `codex`, `claude`, `desconocida` u otra indicada). En `hilo.terminado`, también `texto` y `resultado`. El resto puede faltar.
 - **`carpeta` y `repositorio`.** Difieren cuando el hilo usa una copia de trabajo aparte. Para agrupar por proyecto usá `repositorio`. `proyecto` es solo el nombre de esa carpeta, no el del mandato.
 - **`commit`.** Es el de la carpeta al terminar y falta si es igual a `base`. Si otro hilo trabajó en la misma carpeta, puede ser suyo. No prueba nada.
+- **`reviso`.** `otro`, `yo` o `nadie`, solo en `hilo.terminado`. Si falta o trae otro valor, decí «no se sabe». Lo declara el agente y nadie lo comprueba. Una revisión comprobada solo existe en una ejecución.
 - **`reloj`.** Aparece si la hora del equipo quedó atrasada, igual que en las ejecuciones.
 
 ### Cómo leerlo
@@ -135,7 +136,7 @@ Para el último trabajo de cada hilo:
 
 | Qué hay | Qué decir |
 | --- | --- |
-| `hilo.terminado` | Su `resultado`, con la frase |
+| `hilo.terminado` | Su `resultado`, con la frase y quién revisó |
 | Sin terminar y última señal de hace 30 minutos o menos | «En curso», con la hora de esa señal |
 | Sin terminar y última señal más vieja, o con fecha futura | «Sin señal desde» esa hora |
 

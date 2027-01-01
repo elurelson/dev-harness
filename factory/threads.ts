@@ -12,6 +12,8 @@ import { conCandado } from "./lock.ts";
 
 const RESULTADOS = ["terminado", "a-medias", "abandonado"] as const;
 type Resultado = (typeof RESULTADOS)[number];
+/** Quién revisó, según el propio agente: otra sesión, solo quien hizo el trabajo o nadie. */
+const REVISORES = ["otro", "yo", "nadie"] as const;
 const TIPOS = ["hilo.empezado", "hilo.avance", "hilo.terminado"] as const;
 
 export type HechoHilo = {
@@ -36,6 +38,8 @@ export type HechoHilo = {
   resultado?: Resultado;
   /** Commit de la carpeta al terminar, solo si cambió. */
   commit?: string;
+  /** Solo en `hilo.terminado`. Si falta, no se sabe. */
+  reviso?: (typeof REVISORES)[number];
   reloj?: string;
 };
 
@@ -90,7 +94,7 @@ function identificar(entorno: Entorno): { hilo?: string; herramienta: string } {
 function anotar(argumentos: string[], raiz: string, entorno: Entorno): string {
   const { values: o, positionals: [orden, ...palabras] } = parseArgs({
     args: argumentos, allowPositionals: true,
-    options: Object.fromEntries(["modelo", "herramienta", "hilo", "ruta", "commit"].map((n) => [n, { type: "string" as const }])),
+    options: Object.fromEntries(["modelo", "herramienta", "hilo", "ruta", "commit", "reviso"].map((n) => [n, { type: "string" as const }])),
   }) as { values: { [k: string]: string | undefined }; positionals: string[] };
   const resultado = RESULTADOS.find((r) => r === orden);
   if (!resultado && orden !== "empezar" && orden !== "avance") throw new Error(`las órdenes son empezar, avance, ${RESULTADOS.join(", ")}`);
@@ -106,6 +110,8 @@ function anotar(argumentos: string[], raiz: string, entorno: Entorno): string {
   const indicado = o["hilo"]?.trim() || conocido.hilo;
   if (!indicado && orden !== "empezar") throw new Error("no se sabe qué hilo es, sumá el --hilo que mostró empezar");
   const hilo = indicado ?? `sin-id-${randomUUID()}`;
+  // Un valor que no se entiende no impide anotar el cierre. Queda sin dato y se avisa.
+  const reviso = REVISORES.find((r) => r === o["reviso"]?.trim());
   const carpeta = carpetaHilos(raiz, entorno);
   const revision = existsSync(join(raiz, "REVISION")) ? readFileSync(join(raiz, "REVISION"), "utf8").trim() : probar(() => cabeza(raiz));
 
@@ -132,7 +138,7 @@ function anotar(argumentos: string[], raiz: string, entorno: Entorno): string {
     const pedido = o["commit"];
     if (pedido !== undefined && !/^[0-9a-f]{7,40}$/.test(pedido)) throw new Error("commit debe ser un SHA");
     const punta = pedido ? git(lugar, "rev-parse", "--verify", `${pedido}^{commit}`) : probar(() => cabeza(lugar));
-    return { tipo: "hilo.terminado", ...comun, resultado, commit: punta !== inicio.base ? punta : undefined };
+    return { tipo: "hilo.terminado", ...comun, resultado, commit: punta !== inicio.base ? punta : undefined, reviso };
   };
 
   mkdirSync(carpeta, { recursive: true });
@@ -141,7 +147,12 @@ function anotar(argumentos: string[], raiz: string, entorno: Entorno): string {
     return { v: 1, id: randomUUID(), n, ts, hilo, arnes: revision ?? "desconocido", ...Object.fromEntries(campos), ...reloj } as HechoHilo;
   }, new Date()), ESPERA_MS);
   const dicho = `Anotado: ${resultado ?? orden}${hecho.proyecto ? ` en ${hecho.proyecto}` : ""}`;
-  return indicado ? dicho : `${dicho}. Sumá --hilo ${hilo} a las próximas`;
+  const avisos = [
+    ...(indicado ? [] : [`Sumá --hilo ${hilo} a las próximas`]),
+    ...(orden === "empezar" ? [`Al cerrar indicá quién revisó: --reviso ${REVISORES.join("|")}`] : []),
+    ...(resultado && !reviso ? [`Falta quién revisó. Repetí esta orden con --reviso ${REVISORES.join("|")} (otra sesión, solo vos o nadie). Si no, queda como «no se sabe»`] : []),
+  ];
+  return [dicho, ...avisos].join(". ");
 }
 
 /** Devuelve qué decirle al agente. No lanza ni cambia el código de salida: figurar nunca frena un trabajo. */

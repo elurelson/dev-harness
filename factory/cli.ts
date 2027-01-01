@@ -22,7 +22,7 @@ const opciones = Object.fromEntries([
 
 const AYUDA = `Órdenes
   hilo empezar "qué vas a hacer" [--modelo]              Sin mandato. Deja a la vista qué hilo trabaja y en qué proyecto
-  hilo avance ["en qué andás"] | hilo terminado|a-medias|abandonado "cómo quedó" [--commit]
+  hilo avance ["en qué andás"] | hilo terminado|a-medias|abandonado "cómo quedó" --reviso otro|yo|nadie [--commit]
   abrir --mandato archivo            Sella la autorización y abre la ejecución
   sesion --modelo --esfuerzo --rol --herramienta [--hilo]
   siguiente | estado | retomar       Qué sigue, situación y contraste con Git tras un corte
