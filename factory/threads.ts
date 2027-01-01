@@ -92,8 +92,10 @@ function identificar(entorno: Entorno): { hilo?: string; herramienta: string } {
 }
 
 function anotar(argumentos: string[], raiz: string, entorno: Entorno): string {
+  // Sin su valor, Node rechaza la orden entera y se perdería el cierre. Así queda como si faltara el dato.
+  const args = argumentos.filter((a, i) => a !== "--reviso" || /^[^-]/.test(argumentos[i + 1] ?? ""));
   const { values: o, positionals: [orden, ...palabras] } = parseArgs({
-    args: argumentos, allowPositionals: true,
+    args, allowPositionals: true,
     options: Object.fromEntries(["modelo", "herramienta", "hilo", "ruta", "commit", "reviso"].map((n) => [n, { type: "string" as const }])),
   }) as { values: { [k: string]: string | undefined }; positionals: string[] };
   const resultado = RESULTADOS.find((r) => r === orden);

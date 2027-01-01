@@ -64,13 +64,13 @@ test("al cerrar queda quién revisó, y si falta se recuerda sin perder el cierr
     assert.equal(ultimo().reviso, reviso);
   }
   // Sin el dato, o con uno que no se entiende, el cierre se anota igual y no se inventa nada.
-  for (const [n, extra] of [[5, []], [6, ["--reviso", "astra"]]] as const) {
+  for (const [n, extra] of [[5, []], [6, ["--reviso", "astra"]], [7, ["--reviso"]], [8, ["--reviso", "--hilo", "a"]], [9, ["--reviso="]]] as const) {
     assert.match(correr(base, env, "a-medias", "Falta", ...extra).stdout, /^Anotado: a-medias\. Falta quién revisó.*«no se sabe»/);
     assert.deepEqual([ultimo().n, ultimo().resultado, "reviso" in ultimo()], [n, "a-medias", false]);
   }
   // Repetir la orden lo completa: vale el último cierre.
   correr(base, env, "a-medias", "Falta", "--reviso", "nadie");
-  assert.deepEqual([ultimo().n, ultimo().reviso], [7, "nadie"]);
+  assert.deepEqual([ultimo().n, ultimo().reviso], [10, "nadie"]);
   // Solo el cierre lo lleva.
   correr(base, env, "empezar", "Dos", "--reviso", "otro");
   assert.equal("reviso" in ultimo(), false);
